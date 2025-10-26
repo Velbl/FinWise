@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
+import 'services/google_auth_service.dart';
+import 'services/google_sheets_service.dart';
+import 'models/networth_data.dart';
+import 'widgets/networth_chart.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Google Auth Service
+  await GoogleAuthService().init();
+
   runApp(const MyApp());
 }
 
@@ -55,71 +64,271 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
+  final GoogleAuthService _authService = GoogleAuthService();
+  final GoogleSheetsService _sheetsService = GoogleSheetsService();
 
-  void _incrementCounter() {
+  bool _isSignedIn = false;
+  bool _isLoading = false;
+  String _statusMessage = 'Please sign in to access your financial data';
+  List<List<dynamic>>? _sheetData;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkSignInStatus();
+  }
+
+  void _checkSignInStatus() {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _isSignedIn = _authService.isSignedIn;
+      if (_isSignedIn) {
+        _statusMessage = 'Signed in as ${_authService.currentUser?.email}';
+      }
+    });
+  }
+
+  Future<void> _handleSignIn() async {
+    setState(() {
+      _isLoading = true;
+      _statusMessage = 'Signing in...';
+    });
+
+    final account = await _authService.signIn();
+
+    setState(() {
+      _isLoading = false;
+      if (account != null) {
+        _isSignedIn = true;
+        _statusMessage = 'Signed in as ${account.email}';
+      } else {
+        _statusMessage = 'Sign in failed. Please try again.';
+      }
+    });
+  }
+
+  Future<void> _handleSignOut() async {
+    await _authService.signOut();
+    setState(() {
+      _isSignedIn = false;
+      _statusMessage = 'Signed out successfully';
+      _sheetData = null;
+    });
+  }
+
+  Future<void> _fetchNetworthData() async {
+    if (!_isSignedIn) {
+      setState(() {
+        _statusMessage = 'Please sign in first';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _statusMessage = 'Fetching Networth data...';
+    });
+
+    final data = await _sheetsService.fetchNetworthData();
+
+    setState(() {
+      _isLoading = false;
+      if (data != null && data.isNotEmpty) {
+        _statusMessage = 'Networth data loaded successfully';
+        // Navigate to chart page
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => NetworthChartPage(data: data),
+          ),
+        );
+      } else {
+        _statusMessage = 'No Networth data found';
+      }
+    });
+  }
+
+  Future<void> _fetchSheetData() async {
+    if (!_isSignedIn) {
+      setState(() {
+        _statusMessage = 'Please sign in first';
+      });
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+      _statusMessage = 'Searching for FinWise spreadsheet...';
+    });
+
+    // Find the FinWise spreadsheet
+    final spreadsheet = await _sheetsService.findSpreadsheetByName('FinWise');
+
+    if (spreadsheet == null) {
+      setState(() {
+        _isLoading = false;
+        _statusMessage = 'No available spreadsheet';
+        _sheetData = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _statusMessage = 'Found "${spreadsheet.name}", fetching metadata...';
+    });
+
+    // Get spreadsheet metadata to find sheet names
+    final metadata = await _sheetsService.getSpreadsheetMetadata(
+      spreadsheetId: spreadsheet.id!,
+    );
+
+    if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      setState(() {
+        _isLoading = false;
+        _statusMessage = 'No available spreadsheet';
+        _sheetData = null;
+      });
+      return;
+    }
+
+    // Get the first sheet name
+    final firstSheet = metadata.sheets!.first;
+    final sheetName = firstSheet.properties?.title ?? 'Sheet1';
+
+    setState(() {
+      _statusMessage = 'Fetching data from "$sheetName"...';
+    });
+
+    // Fetch data from the first sheet
+    final data = await _sheetsService.fetchSheetData(
+      spreadsheetId: spreadsheet.id!,
+      range: '$sheetName!A:Z',
+    );
+
+    setState(() {
+      _isLoading = false;
+      if (data != null && data.isNotEmpty) {
+        _sheetData = data;
+        _statusMessage = '"${spreadsheet.name}" is successfully fetched.';
+      } else {
+        _statusMessage = 'No available spreadsheet';
+        _sheetData = null;
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
     return Scaffold(
       appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
         title: Text(widget.title),
+        actions: [
+          if (_isSignedIn)
+            IconButton(
+              icon: const Icon(Icons.logout),
+              onPressed: _handleSignOut,
+              tooltip: 'Sign Out',
+            ),
+        ],
       ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
         child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text(
-              'You have pushed the button this many times:',
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  children: [
+                    Icon(
+                      _isSignedIn ? Icons.check_circle : Icons.account_circle,
+                      size: 48,
+                      color: _isSignedIn ? Colors.green : Colors.grey,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _statusMessage,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
             ),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
+            const SizedBox(height: 16),
+            if (!_isSignedIn)
+              ElevatedButton.icon(
+                onPressed: _isLoading ? null : _handleSignIn,
+                icon: const Icon(Icons.login),
+                label: const Text('Sign in with Google'),
+              ),
+            if (_isSignedIn) ...[
+              ElevatedButton.icon(
+                onPressed: _isLoading ? null : _fetchSheetData,
+                icon: const Icon(Icons.cloud_download),
+                label: const Text('Fetch Spreadsheet Data'),
+              ),
+              const SizedBox(height: 8),
+              ElevatedButton.icon(
+                onPressed: _isLoading ? null : _fetchNetworthData,
+                icon: const Icon(Icons.show_chart),
+                label: const Text('View Networth Chart'),
+              ),
+              const SizedBox(height: 16),
+            ],
+            if (_isLoading)
+              const Center(child: CircularProgressIndicator()),
+            if (_sheetData != null) ...[
+              const SizedBox(height: 16),
+              Text(
+                'Spreadsheet Data Preview:',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: Card(
+                  child: ListView.builder(
+                    itemCount: _sheetData!.length > 10 ? 10 : _sheetData!.length,
+                    itemBuilder: (context, index) {
+                      final row = _sheetData![index];
+                      return ListTile(
+                        title: Text(
+                          row.join(' | '),
+                          style: index == 0
+                              ? const TextStyle(fontWeight: FontWeight.bold)
+                              : null,
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              Text(
+                'Showing first ${_sheetData!.length > 10 ? 10 : _sheetData!.length} of ${_sheetData!.length} rows',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
+    );
+  }
+}
+
+class NetworthChartPage extends StatelessWidget {
+  final List<NetworthData> data;
+
+  const NetworthChartPage({super.key, required this.data});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('Net Worth Chart'),
+      ),
+      body: NetworthChart(data: data),
     );
   }
 }
