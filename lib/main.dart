@@ -3,7 +3,7 @@ import 'services/google_auth_service.dart';
 import 'services/google_sheets_service.dart';
 import 'models/networth_data.dart';
 import 'widgets/networth_chart.dart';
-import 'pages/analytics_page.dart';
+import 'pages/login_page.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -41,7 +41,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const AnalyticsPage(), // Analytics page - switch back to MyHomePage(title: 'FinWise Home Page') if needed
+      home: const LoginPage(), // Login page - shows first, then navigates to AnalyticsPage after sign in
     );
   }
 }
