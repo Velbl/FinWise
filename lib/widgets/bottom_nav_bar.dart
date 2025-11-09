@@ -43,7 +43,7 @@ class BottomNavBar extends StatelessWidget {
               Expanded(
                 child: _NavBarItem(
                   icon: Icons.bar_chart,
-                  label: 'Goal',
+                  label: 'Analytics',
                   isSelected: currentIndex == 2,
                   isCenter: true,
                   onTap: () => onTap(2),

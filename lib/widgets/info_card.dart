@@ -57,51 +57,96 @@ class InfoCard extends StatelessWidget {
 }
 
 class SpendingVsIncomeCard extends StatelessWidget {
-  final double amount;
+  final double? plannedAmount;
+  final double actualAmount;
 
   const SpendingVsIncomeCard({
     super.key,
-    required this.amount,
+    this.plannedAmount,
+    required this.actualAmount,
   });
 
   @override
   Widget build(BuildContext context) {
+    // Calculate bar heights - max height 50, proportional to amounts
+    final maxAmount = plannedAmount != null
+        ? (plannedAmount! > actualAmount ? plannedAmount! : actualAmount)
+        : actualAmount;
+
+    final plannedHeight = plannedAmount != null && maxAmount > 0
+        ? (plannedAmount! / maxAmount * 50).clamp(20.0, 50.0)
+        : 0.0;
+
+    final actualHeight = maxAmount > 0
+        ? (actualAmount / maxAmount * 50).clamp(20.0, 50.0)
+        : 20.0;
+
     return Stack(
       children: [
-        // Main content - bars centered
+        // Bars centered
         Center(
           child: Row(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Container(
-                width: 24,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF4ECDC4),
-                  borderRadius: BorderRadius.circular(4),
+              if (plannedAmount != null) ...[
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 20,
+                      height: plannedHeight,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF4ECDC4),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Plan',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.5),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 24,
-                height: 28,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFF6B6B).withOpacity(0.6),
-                  borderRadius: BorderRadius.circular(4),
-                ),
+                const SizedBox(width: 8),
+              ],
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 20,
+                    height: actualHeight,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF6B6B).withValues(alpha: 0.8),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Actual',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.5),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
         ),
-        // Value on top right
+        // Actual expenses value on top right
         Positioned(
           top: 0,
           right: 0,
           child: Text(
-            '€${formatNumber(amount)}',
+            '€${formatNumber(actualAmount)}',
             style: const TextStyle(
-              color: Colors.white,
+              color: Color(0xFFFF6B6B),
               fontSize: 14,
               fontWeight: FontWeight.w500,
             ),
@@ -165,6 +210,11 @@ class GoalProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // If progress >= 1.0, goal is met (green), otherwise red
+    final isGoalMet = progress >= 1.0;
+    final progressColor = isGoalMet ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final displayProgress = progress.clamp(0.0, 1.0);
+
     return Center(
       child: SizedBox(
         width: 80,
@@ -175,12 +225,10 @@ class GoalProgressCard extends StatelessWidget {
               width: 80,
               height: 80,
               child: CircularProgressIndicator(
-                value: progress,
+                value: displayProgress,
                 strokeWidth: 8,
-                backgroundColor: Colors.white.withOpacity(0.1),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFF4ECDC4),
-                ),
+                backgroundColor: Colors.white.withValues(alpha: 0.1),
+                valueColor: AlwaysStoppedAnimation<Color>(progressColor),
               ),
             ),
             Center(

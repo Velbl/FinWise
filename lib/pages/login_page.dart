@@ -16,18 +16,23 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void initState() {
     super.initState();
-    _checkSignInStatus();
+    // Check sign-in status after the first frame is built
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkSignInStatus();
+    });
   }
 
   Future<void> _checkSignInStatus() async {
     // Check if user is already signed in
-    if (_authService.isSignedIn) {
+    if (_authService.isSignedIn && mounted) {
       _navigateToHome();
     }
   }
 
   void _navigateToHome() {
     if (!mounted) return;
+
+    // Use pushReplacement to prevent going back to login
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (context) => const AnalyticsPage(),

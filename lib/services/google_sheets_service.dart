@@ -153,6 +153,239 @@ class GoogleSheetsService {
     }
   }
 
+  /// Update a cell value in a spreadsheet
+  Future<bool> updateCellValue({
+    required String spreadsheetId,
+    required String range,
+    required dynamic value,
+  }) async {
+    try {
+      final client = await _authService.getAuthenticatedClient();
+
+      if (client == null) {
+        print('Not authenticated. Please sign in first.');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+      final valueRange = sheets.ValueRange(
+        values: [[value]],
+      );
+
+      await sheetsApi.spreadsheets.values.update(
+        valueRange,
+        spreadsheetId,
+        range,
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      return true;
+    } catch (error) {
+      print('Error updating cell: $error');
+      return false;
+    }
+  }
+
+  /// Update the latest Incomes value in Networth table
+  Future<bool> updateLatestIncome(double newValue) async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch the data to find the Networth table and latest row
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:H',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Finances sheet');
+        return false;
+      }
+
+      // Find the Networth table by looking for "Period" header
+      int networthStartIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty &&
+            data[i][0].toString().toLowerCase().contains('period')) {
+          networthStartIndex = i;
+          break;
+        }
+      }
+
+      if (networthStartIndex == -1) {
+        print('Networth table not found in Finances sheet');
+        return false;
+      }
+
+      // Find the last row with data
+      int lastDataRow = networthStartIndex + 1;
+      for (int i = networthStartIndex + 1; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+        lastDataRow = i;
+      }
+
+      // Update the Incomes column (column B, index 1) in the last data row
+      // Row number in Sheets is 1-indexed, so add 1
+      final range = '$sheetName!B${lastDataRow + 1}';
+      return await updateCellValue(
+        spreadsheetId: spreadsheet.id!,
+        range: range,
+        value: newValue,
+      );
+    } catch (error) {
+      print('Error updating latest income: $error');
+      return false;
+    }
+  }
+
+  /// Update the Total in Life Expenses table (cell L2 in Finances sheet)
+  Future<bool> updateLifeExpensesTotal(double newValue) async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Update cell L2 directly (Life Expenses Total)
+      final range = '$sheetName!L2';
+
+      return await updateCellValue(
+        spreadsheetId: spreadsheet.id!,
+        range: range,
+        value: newValue,
+      );
+    } catch (error) {
+      print('Error updating life expenses total: $error');
+      return false;
+    }
+  }
+
+  /// Fetch the latest month's Savings plan from the Plan sheet
+  Future<double?> fetchLatestPlanSavings() async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get spreadsheet metadata to find the Plan sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      // Find the Plan sheet
+      final planSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = planSheet.properties?.title ?? 'Plan';
+
+      // Fetch the Plan table data
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:Z',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Plan sheet');
+        return null;
+      }
+
+      // Find the Plan table by looking for "Savings" row
+      int savingsRowIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty &&
+            data[i][0].toString().toLowerCase() == 'savings') {
+          savingsRowIndex = i;
+          break;
+        }
+      }
+
+      if (savingsRowIndex == -1) {
+        print('Savings row not found in Plan table');
+        return null;
+      }
+
+      // Find the last column with data in the Savings row (latest month)
+      int lastColumnIndex = -1;
+      for (int j = data[savingsRowIndex].length - 1; j >= 0; j--) {
+        if (data[savingsRowIndex][j].toString().trim().isNotEmpty &&
+            data[savingsRowIndex][j].toString().toLowerCase() != 'savings') {
+          lastColumnIndex = j;
+          break;
+        }
+      }
+
+      if (lastColumnIndex == -1) {
+        print('No savings plan data found');
+        return null;
+      }
+
+      // Parse and return the savings plan value
+      final savingsValue = data[savingsRowIndex][lastColumnIndex].toString();
+      return double.tryParse(savingsValue.replaceAll(',', ''));
+    } catch (error) {
+      print('Error fetching plan savings: $error');
+      return null;
+    }
+  }
+
   /// Fetch Networth data from the Finances sheet
   Future<List<NetworthData>?> fetchNetworthData() async {
     try {

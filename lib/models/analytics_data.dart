@@ -1,3 +1,5 @@
+import 'networth_data.dart';
+
 /// Model classes for Analytics data
 class AnalyticsData {
   final List<ChartPoint> balanceHistory;
@@ -11,6 +13,10 @@ class AnalyticsData {
   final double goalProgress;
   final double netWorth;
   final List<ChartPoint> netWorthHistory;
+  final String? currentPeriod; // e.g., "Jan 2024"
+  final List<NetworthData> rawData; // Store raw data for statistics
+  final double? plannedSavings; // Planned savings from Plan sheet
+  final double actualExpenses; // Actual expenses (life + expenses)
 
   AnalyticsData({
     required this.balanceHistory,
@@ -24,7 +30,95 @@ class AnalyticsData {
     required this.goalProgress,
     required this.netWorth,
     required this.netWorthHistory,
+    this.currentPeriod,
+    required this.rawData,
+    this.plannedSavings,
+    required this.actualExpenses,
   });
+
+  /// Factory method to create AnalyticsData from NetworthData list
+  /// Uses Savings column for balance history
+  /// Uses NetWorth column for net worth trend
+  /// Uses Life + Expenses for spending vs income value
+  factory AnalyticsData.fromNetworthData(List<NetworthData> networthData) {
+    if (networthData.isEmpty) {
+      return AnalyticsData.mock();
+    }
+
+    // Create balance history from Savings column
+    final balanceHistory = <ChartPoint>[];
+    for (int i = 0; i < networthData.length; i++) {
+      balanceHistory.add(ChartPoint(
+        i.toDouble(),
+        networthData[i].savings,
+        label: networthData[i].period,
+      ));
+    }
+
+    // Create net worth history from NetWorth column
+    final netWorthHistory = <ChartPoint>[];
+    for (int i = 0; i < networthData.length; i++) {
+      netWorthHistory.add(ChartPoint(
+        i.toDouble(),
+        networthData[i].networth,
+        label: networthData[i].period,
+      ));
+    }
+
+    // Get latest values
+    final latestData = networthData.last;
+    final currentBalance = latestData.savings;
+    final currentNetWorth = latestData.networth;
+
+    // Calculate change in balance (if we have at least 2 data points)
+    double changeAmount = 0;
+    double changePercentage = 0;
+    if (networthData.length > 1) {
+      final previousBalance = networthData[networthData.length - 2].savings;
+      changeAmount = currentBalance - previousBalance;
+      if (previousBalance > 0) {
+        changePercentage = (changeAmount / previousBalance * 100);
+      }
+    }
+
+    // Calculate spending vs income: Life + Expenses
+    final spendingVsIncome = latestData.life + latestData.expenses;
+
+    // Calculate total income and expenses from latest period
+    final totalIncome = latestData.incomes;
+    final totalExpenses = latestData.expenses + latestData.life;
+    final actualExpenses = latestData.expenses + latestData.life;
+
+    // Determine biggest expense category (Life vs Expenses)
+    final biggestExpenseCategory = latestData.life > latestData.expenses
+        ? ExpenseCategory('Life', latestData.life)
+        : ExpenseCategory('Expenses', latestData.expenses);
+
+    // Goal progress will be calculated in analytics_page when we have plannedSavings
+    // For now, use a placeholder
+    final goalProgress = 0.0;
+
+    // Get current period from latest data (format the period string)
+    final currentPeriod = latestData.period;
+
+    return AnalyticsData(
+      balanceHistory: balanceHistory,
+      currentBalance: currentBalance,
+      changeAmount: changeAmount,
+      changePercentage: changePercentage,
+      totalIncome: totalIncome,
+      totalExpenses: totalExpenses,
+      spendingVsIncome: spendingVsIncome,
+      biggestExpenseCategory: biggestExpenseCategory,
+      goalProgress: goalProgress,
+      netWorth: currentNetWorth,
+      netWorthHistory: netWorthHistory,
+      currentPeriod: currentPeriod,
+      rawData: networthData,
+      plannedSavings: null, // Will be set in analytics_page
+      actualExpenses: actualExpenses,
+    );
+  }
 
   /// Factory method to create mock data for demo purposes
   factory AnalyticsData.mock() {
@@ -55,6 +149,10 @@ class AnalyticsData {
         ChartPoint(4, 12100),
         ChartPoint(5, 12430),
       ],
+      currentPeriod: 'Nov 2025',
+      rawData: [],
+      plannedSavings: 2000,
+      actualExpenses: 3457,
     );
   }
 }
@@ -62,8 +160,9 @@ class AnalyticsData {
 class ChartPoint {
   final double x;
   final double y;
+  final String? label; // Period label (e.g., "Jan 2024")
 
-  ChartPoint(this.x, this.y);
+  ChartPoint(this.x, this.y, {this.label});
 }
 
 class ExpenseCategory {
