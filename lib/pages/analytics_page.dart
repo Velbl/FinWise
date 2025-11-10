@@ -359,23 +359,25 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               children: [
                 Expanded(
                   child: InfoCard(
-                    title: 'Spending vs Income',
+                    title: 'Asset Allocation',
                     height: cardHeight,
-                    content: SpendingVsIncomeCard(
-                      plannedAmount: _analyticsData.plannedSavings,
-                      actualAmount: filteredData.actualExpenses,
+                    content: AssetAllocationCard(
+                      savings: filteredData.currentBalance,
+                      portfolio: filteredData.rawData.isNotEmpty
+                          ? filteredData.rawData.last.portfolio
+                          : 0,
+                      assets: filteredData.rawData.isNotEmpty
+                          ? filteredData.rawData.last.assets
+                          : 0,
                     ),
                   ),
                 ),
                 SizedBox(width: cardSpacing),
                 Expanded(
                   child: InfoCard(
-                    title: 'Biggest Expense Category',
+                    title: 'Portfolio',
                     height: cardHeight,
-                    content: BiggestExpenseCard(
-                      category: filteredData.biggestExpenseCategory.name,
-                      amount: filteredData.biggestExpenseCategory.amount,
-                    ),
+                    content: const PortfolioCard(),
                   ),
                 ),
               ],

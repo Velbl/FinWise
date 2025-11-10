@@ -405,3 +405,193 @@ class NetWorthTrendCard extends StatelessWidget {
     );
   }
 }
+
+class AssetAllocationCard extends StatelessWidget {
+  final double savings;
+  final double portfolio;
+  final double assets;
+
+  const AssetAllocationCard({
+    super.key,
+    required this.savings,
+    required this.portfolio,
+    required this.assets,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = savings + portfolio + assets;
+
+    if (total == 0) {
+      return const Center(
+        child: Text(
+          'No allocation data',
+          style: TextStyle(
+            color: Color(0xFF9CA3AF),
+            fontSize: 12,
+          ),
+        ),
+      );
+    }
+
+    final savingsPercent = (savings / total * 100);
+    final portfolioPercent = (portfolio / total * 100);
+    final assetsPercent = (assets / total * 100);
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 58,
+          height: 58,
+          child: CustomPaint(
+            painter: AssetAllocationPainter(
+              savingsPercent: savingsPercent,
+              portfolioPercent: portfolioPercent,
+              assetsPercent: assetsPercent,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _buildLegendItem(const Color(0xFF4A9FFF), savingsPercent),
+            const SizedBox(width: 4),
+            _buildLegendItem(const Color(0xFFB084CC), portfolioPercent),
+            const SizedBox(width: 4),
+            _buildLegendItem(const Color(0xFF4ECDC4), assetsPercent),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLegendItem(Color color, double percent) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 6,
+          height: 6,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 2),
+        Text(
+          '${percent.toInt()}%',
+          style: const TextStyle(
+            color: Color(0xFF9CA3AF),
+            fontSize: 8,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class AssetAllocationPainter extends CustomPainter {
+  final double savingsPercent;
+  final double portfolioPercent;
+  final double assetsPercent;
+
+  AssetAllocationPainter({
+    required this.savingsPercent,
+    required this.portfolioPercent,
+    required this.assetsPercent,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    // Convert percentages to radians
+    final savingsAngle = (savingsPercent / 100) * 2 * 3.14159;
+    final portfolioAngle = (portfolioPercent / 100) * 2 * 3.14159;
+    final assetsAngle = (assetsPercent / 100) * 2 * 3.14159;
+
+    double startAngle = -3.14159 / 2; // Start from top
+
+    // Draw Savings segment (blue)
+    final savingsPaint = Paint()
+      ..color = const Color(0xFF4A9FFF)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      savingsAngle,
+      true,
+      savingsPaint,
+    );
+    startAngle += savingsAngle;
+
+    // Draw Portfolio segment (purple)
+    final portfolioPaint = Paint()
+      ..color = const Color(0xFFB084CC)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      portfolioAngle,
+      true,
+      portfolioPaint,
+    );
+    startAngle += portfolioAngle;
+
+    // Draw Assets segment (mint)
+    final assetsPaint = Paint()
+      ..color = const Color(0xFF4ECDC4)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      startAngle,
+      assetsAngle,
+      true,
+      assetsPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(AssetAllocationPainter oldDelegate) {
+    return oldDelegate.savingsPercent != savingsPercent ||
+        oldDelegate.portfolioPercent != portfolioPercent ||
+        oldDelegate.assetsPercent != assetsPercent;
+  }
+}
+
+class PortfolioCard extends StatelessWidget {
+  const PortfolioCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.account_balance_wallet,
+            color: Color(0xFFB084CC),
+            size: 32,
+          ),
+          SizedBox(height: 8),
+          Text(
+            'Coming Soon',
+            style: TextStyle(
+              color: Color(0xFF9CA3AF),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
