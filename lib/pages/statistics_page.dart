@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
+import '../services/app_settings_service.dart';
 import '../widgets/analytics_chart.dart';
 import '../widgets/multi_line_chart.dart';
 
@@ -20,10 +21,10 @@ class StatisticsPage extends StatefulWidget {
   State<StatisticsPage> createState() => _StatisticsPageState();
 }
 
-// Helper function to format numbers with euro symbol
+// Helper function to format numbers with settings service
 String formatNumber(double number) {
-  final formatter = NumberFormat('#,##0', 'de_DE');
-  return '€${formatter.format(number)}';
+  final settings = AppSettingsService();
+  return settings.formatCurrency(number);
 }
 
 class _StatisticsPageState extends State<StatisticsPage> {
@@ -254,9 +255,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final horizontalPadding = screenWidth > 600 ? 40.0 : 16.0;
-    final chartData = _getChartData();
-    final currentValue = _getCurrentValue();
-    final currentPeriod = _filteredAnalyticsData.currentPeriod ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFF14161F),
@@ -276,24 +274,33 @@ class _StatisticsPageState extends State<StatisticsPage> {
           ),
         ),
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 16),
-              _buildPeriodSelector(),
-              const SizedBox(height: 16),
-              _buildMetricSelector(),
-              const SizedBox(height: 24),
-              _buildMainChart(currentValue, currentPeriod, chartData),
-              const SizedBox(height: 24),
-              _buildDataTable(),
-              const SizedBox(height: 24),
-            ],
-          ),
-        ),
+      body: ListenableBuilder(
+        listenable: AppSettingsService(),
+        builder: (context, child) {
+          final chartData = _getChartData();
+          final currentValue = _getCurrentValue();
+          final currentPeriod = _filteredAnalyticsData.currentPeriod ?? '';
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 16),
+                  _buildPeriodSelector(),
+                  const SizedBox(height: 16),
+                  _buildMetricSelector(),
+                  const SizedBox(height: 24),
+                  _buildMainChart(currentValue, currentPeriod, chartData),
+                  const SizedBox(height: 24),
+                  _buildDataTable(),
+                  const SizedBox(height: 24),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -585,36 +592,44 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 break;
             }
 
-            return Container(
-              margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: isSelected ? lineColor.withValues(alpha: 0.15) : Colors.transparent,
-                borderRadius: BorderRadius.circular(8),
-                border: isSelected
-                    ? Border.all(color: lineColor, width: 1.5)
-                    : null,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    data.period,
-                    style: TextStyle(
-                      color: isSelected ? lineColor : const Color(0xFF9CA3AF),
-                      fontSize: 14,
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  _selectedDataIndex = index;
+                });
+                _scrollToSelectedItem(index);
+              },
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: isSelected ? lineColor.withValues(alpha: 0.15) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(8),
+                  border: isSelected
+                      ? Border.all(color: lineColor, width: 1.5)
+                      : null,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      data.period,
+                      style: TextStyle(
+                        color: isSelected ? lineColor : const Color(0xFF9CA3AF),
+                        fontSize: 14,
+                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                      ),
                     ),
-                  ),
-                  Text(
-                    formatNumber(value),
-                    style: TextStyle(
-                      color: isSelected ? lineColor : Colors.white,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                    Text(
+                      formatNumber(value),
+                      style: TextStyle(
+                        color: isSelected ? lineColor : Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             );
                 }).toList(),
