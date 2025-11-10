@@ -287,10 +287,11 @@ class BudgetCard extends StatelessWidget {
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 80,
-          height: 80,
+          width: 58,
+          height: 58,
           child: CustomPaint(
             painter: PieChartPainter(
               percentage: percentage.clamp(0, 100),
@@ -301,22 +302,24 @@ class BudgetCard extends StatelessWidget {
                 '${percentage.toInt()}%',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 18,
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
         Text(
           '€${formatNumber(actualLife)} / €${formatNumber(plannedLife!)}',
           style: const TextStyle(
             color: Color(0xFF9CA3AF),
-            fontSize: 10,
+            fontSize: 9,
             fontWeight: FontWeight.w500,
           ),
           textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

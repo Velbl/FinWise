@@ -387,6 +387,7 @@ class GoogleSheetsService {
   }
 
   /// Fetch the latest planned Life expenses from the Plan sheet
+  /// Reads from the Life column in the Plan table (columnar structure)
   Future<double?> fetchLatestPlanLife() async {
     try {
       // Find the FinWise spreadsheet
@@ -415,7 +416,7 @@ class GoogleSheetsService {
 
       final sheetName = planSheet.properties?.title ?? 'Plan';
 
-      // Fetch the Plan table data
+      // Fetch the Plan table data (fetch more columns to include Life)
       final data = await fetchSheetData(
         spreadsheetId: spreadsheet.id!,
         range: '$sheetName!A:Z',
@@ -426,41 +427,190 @@ class GoogleSheetsService {
         return null;
       }
 
-      // Find the Plan table by looking for "Life" row
-      int lifeRowIndex = -1;
+      // Find the Plan table header row (looking for "Period" in column A)
+      int headerRowIndex = -1;
       for (int i = 0; i < data.length; i++) {
         if (data[i].isNotEmpty &&
-            data[i][0].toString().toLowerCase() == 'life') {
-          lifeRowIndex = i;
+            data[i][0].toString().toLowerCase().contains('period')) {
+          headerRowIndex = i;
           break;
         }
       }
 
-      if (lifeRowIndex == -1) {
-        print('Life row not found in Plan table');
+      if (headerRowIndex == -1) {
+        print('Plan table header not found (no Period column)');
         return null;
       }
 
-      // Find the last column with data in the Life row (latest month)
-      int lastColumnIndex = -1;
-      for (int j = data[lifeRowIndex].length - 1; j >= 0; j--) {
-        if (data[lifeRowIndex][j].toString().trim().isNotEmpty &&
-            data[lifeRowIndex][j].toString().toLowerCase() != 'life') {
-          lastColumnIndex = j;
+      // Find the "Life" column index in the header row
+      // Note: There might be "Life%" column, so we need exact match for "Life" only
+      int lifeColumnIndex = -1;
+      for (int j = 0; j < data[headerRowIndex].length; j++) {
+        final headerValue = data[headerRowIndex][j].toString().trim().toLowerCase();
+        // Match "Life" or "Life:" (case-insensitive), but not "Life%" or other variants
+        if (headerValue == 'life' || headerValue == 'life:') {
+          lifeColumnIndex = j;
           break;
         }
       }
 
-      if (lastColumnIndex == -1) {
-        print('No life plan data found');
+      if (lifeColumnIndex == -1) {
+        print('Life column not found in Plan table header. Header: ${data[headerRowIndex]}');
         return null;
       }
 
-      // Parse and return the life plan value
-      final lifeValue = data[lifeRowIndex][lastColumnIndex].toString();
-      return double.tryParse(lifeValue.replaceAll(',', ''));
+      print('Found Life column at index $lifeColumnIndex');
+
+      // Find the last row with data (latest period)
+      int lastRowIndex = -1;
+      for (int i = data.length - 1; i > headerRowIndex; i--) {
+        if (i < data.length &&
+            data[i].isNotEmpty &&
+            data[i][0].toString().trim().isNotEmpty) {
+          lastRowIndex = i;
+          break;
+        }
+      }
+
+      if (lastRowIndex == -1) {
+        print('No data rows found in Plan table');
+        return null;
+      }
+
+      print('Found last row at index $lastRowIndex');
+
+      // Get the Life value from the last row
+      if (lifeColumnIndex >= data[lastRowIndex].length) {
+        print('Life column index $lifeColumnIndex is out of bounds for row $lastRowIndex');
+        return null;
+      }
+
+      final lifeValue = data[lastRowIndex][lifeColumnIndex].toString();
+      print('Life value from Plan sheet: $lifeValue');
+
+      // Remove €, €, commas, and any whitespace before parsing
+      final cleanValue = lifeValue.replaceAll('€', '').replaceAll('€', '').replaceAll(',', '').trim();
+      print('Cleaned Life value: $cleanValue');
+      return double.tryParse(cleanValue);
     } catch (error) {
       print('Error fetching plan life: $error');
+      return null;
+    }
+  }
+
+  /// Fetch the actual Life expenses total from the Life Expenses table in Finances sheet
+  /// Reads from the "Total" column in the Life Expenses table
+  Future<double?> fetchActualLifeExpenses() async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch data from Finances sheet
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:Z',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Finances sheet');
+        return null;
+      }
+
+      // Find the Life Expenses table header row
+      // Looking for a row that contains "Life Expenses" or similar
+      int lifeExpensesHeaderIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          final firstCell = data[i][0].toString().toLowerCase().trim();
+          // Look for header row of Life Expenses table (might have category names)
+          // We'll look for the "Total" column header in the same or next row
+          for (int j = 0; j < data[i].length; j++) {
+            final cellValue = data[i][j].toString().toLowerCase().trim();
+            if (cellValue == 'total' || cellValue == 'total:') {
+              // Check if this is part of Life Expenses table
+              // by checking previous rows for "Life Expenses" or similar
+              bool isLifeExpensesTable = false;
+              for (int k = (i - 5 < 0 ? 0 : i - 5); k < i; k++) {
+                final rowText = data[k].join(' ').toLowerCase();
+                if (rowText.contains('life') && rowText.contains('expense')) {
+                  isLifeExpensesTable = true;
+                  break;
+                }
+              }
+
+              if (isLifeExpensesTable || i < 10) { // Assume it's near the top
+                lifeExpensesHeaderIndex = i;
+                break;
+              }
+            }
+          }
+          if (lifeExpensesHeaderIndex != -1) break;
+        }
+      }
+
+      if (lifeExpensesHeaderIndex == -1) {
+        print('Life Expenses table Total column not found');
+        return null;
+      }
+
+      // Find the "Total" column index
+      int totalColumnIndex = -1;
+      for (int j = 0; j < data[lifeExpensesHeaderIndex].length; j++) {
+        final cellValue = data[lifeExpensesHeaderIndex][j].toString().toLowerCase().trim();
+        if (cellValue == 'total' || cellValue == 'total:') {
+          totalColumnIndex = j;
+          break;
+        }
+      }
+
+      if (totalColumnIndex == -1) {
+        print('Total column not found in Life Expenses table');
+        return null;
+      }
+
+      print('Found Total column at index $totalColumnIndex in row $lifeExpensesHeaderIndex');
+
+      // Get the value from the row right after the header (should be the total)
+      // Typically Life Expenses table has: Header row, then Total row
+      int totalRowIndex = lifeExpensesHeaderIndex + 1;
+
+      if (totalRowIndex >= data.length || totalColumnIndex >= data[totalRowIndex].length) {
+        print('Total value row out of bounds');
+        return null;
+      }
+
+      final totalValue = data[totalRowIndex][totalColumnIndex].toString();
+      print('Actual Life expenses total: $totalValue');
+
+      // Remove €, €, commas, and any whitespace before parsing
+      final cleanValue = totalValue.replaceAll('€', '').replaceAll('€', '').replaceAll(',', '').trim();
+      print('Cleaned actual Life value: $cleanValue');
+      return double.tryParse(cleanValue);
+    } catch (error) {
+      print('Error fetching actual life expenses: $error');
       return null;
     }
   }

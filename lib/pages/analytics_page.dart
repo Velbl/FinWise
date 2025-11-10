@@ -50,11 +50,14 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         final plannedSavings = await _sheetsService.fetchLatestPlanSavings();
         final plannedLife = await _sheetsService.fetchLatestPlanLife();
 
+        // Fetch actual Life expenses from Finances sheet Life Expenses table
+        final actualLife = await _sheetsService.fetchActualLifeExpenses();
+
         // Create analytics data
         var analyticsData = AnalyticsData.fromNetworthData(networthData);
 
         // Update with planned data if available
-        if (plannedSavings != null || plannedLife != null) {
+        if (plannedSavings != null || plannedLife != null || actualLife != null) {
           // Calculate goal progress: if actualExpenses <= plannedSavings, goal is achieved
           // Progress = 1.0 - (actualExpenses / plannedSavings)
           // If actualExpenses == plannedSavings → 0%
@@ -81,7 +84,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             plannedSavings: plannedSavings,
             actualExpenses: analyticsData.actualExpenses,
             plannedLife: plannedLife,
-            actualLife: analyticsData.actualLife,
+            actualLife: actualLife ?? analyticsData.actualLife, // Use fetched value or fallback
           );
         }
 
@@ -447,7 +450,7 @@ class _PeriodButton extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFF4ECDC4).withOpacity(0.15)
+              ? const Color(0xFF4ECDC4).withValues(alpha: 0.15)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           border: isSelected
@@ -459,7 +462,7 @@ class _PeriodButton extends StatelessWidget {
           style: TextStyle(
             color: isSelected
                 ? const Color(0xFF4ECDC4)
-                : Colors.white.withOpacity(0.5),
+                : Colors.white.withValues(alpha: 0.5),
             fontSize: 14,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
           ),
