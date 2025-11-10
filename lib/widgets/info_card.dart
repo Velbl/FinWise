@@ -248,6 +248,128 @@ class GoalProgressCard extends StatelessWidget {
   }
 }
 
+class BudgetCard extends StatelessWidget {
+  final double? plannedLife;
+  final double actualLife;
+
+  const BudgetCard({
+    super.key,
+    this.plannedLife,
+    required this.actualLife,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (plannedLife == null || plannedLife == 0) {
+      return const Center(
+        child: Text(
+          'No budget data',
+          style: TextStyle(
+            color: Color(0xFF9CA3AF),
+            fontSize: 12,
+          ),
+        ),
+      );
+    }
+
+    // Calculate percentage: actual / planned * 100
+    final percentage = (actualLife / plannedLife!) * 100;
+
+    // Determine color based on percentage
+    Color pieColor;
+    if (percentage >= 100) {
+      pieColor = const Color(0xFFFF6B6B); // Coral - over budget
+    } else if (percentage >= 90) {
+      pieColor = const Color(0xFFFFB84D); // Yellow - warning
+    } else {
+      pieColor = const Color(0xFF4ECDC4); // Mint - good
+    }
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 80,
+          height: 80,
+          child: CustomPaint(
+            painter: PieChartPainter(
+              percentage: percentage.clamp(0, 100),
+              color: pieColor,
+            ),
+            child: Center(
+              child: Text(
+                '${percentage.toInt()}%',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '€${formatNumber(actualLife)} / €${formatNumber(plannedLife!)}',
+          style: const TextStyle(
+            color: Color(0xFF9CA3AF),
+            fontSize: 10,
+            fontWeight: FontWeight.w500,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+}
+
+class PieChartPainter extends CustomPainter {
+  final double percentage;
+  final Color color;
+
+  PieChartPainter({required this.percentage, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    // Background circle (gray)
+    final backgroundPaint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.1)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawCircle(center, radius, backgroundPaint);
+
+    // Percentage arc (colored)
+    final arcPaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final sweepAngle = (percentage / 100) * 2 * 3.14159; // Convert to radians
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -3.14159 / 2, // Start from top (-90 degrees)
+      sweepAngle,
+      true,
+      arcPaint,
+    );
+
+    // Inner white circle to create donut effect
+    final innerPaint = Paint()
+      ..color = const Color(0xFF1E2432)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawCircle(center, radius * 0.65, innerPaint);
+  }
+
+  @override
+  bool shouldRepaint(PieChartPainter oldDelegate) {
+    return oldDelegate.percentage != percentage || oldDelegate.color != color;
+  }
+}
+
 class NetWorthTrendCard extends StatelessWidget {
   final Widget chart;
   final double amount;

@@ -46,20 +46,21 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       final networthData = await _sheetsService.fetchNetworthData();
 
       if (networthData != null && networthData.isNotEmpty) {
-        // Fetch planned savings from Plan sheet
+        // Fetch planned data from Plan sheet
         final plannedSavings = await _sheetsService.fetchLatestPlanSavings();
+        final plannedLife = await _sheetsService.fetchLatestPlanLife();
 
-        // Create analytics data with planned savings
+        // Create analytics data
         var analyticsData = AnalyticsData.fromNetworthData(networthData);
 
-        // Update with planned savings if available
-        if (plannedSavings != null) {
+        // Update with planned data if available
+        if (plannedSavings != null || plannedLife != null) {
           // Calculate goal progress: if actualExpenses <= plannedSavings, goal is achieved
           // Progress = 1.0 - (actualExpenses / plannedSavings)
           // If actualExpenses == plannedSavings → 0%
           // If actualExpenses < plannedSavings → positive %
           // If actualExpenses > plannedSavings → negative % (clamped to 0)
-          final goalProgress = plannedSavings > 0
+          final goalProgress = plannedSavings != null && plannedSavings > 0
               ? (1.0 - (analyticsData.actualExpenses / plannedSavings)).clamp(0.0, 1.0)
               : 0.0;
 
@@ -79,6 +80,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             rawData: analyticsData.rawData,
             plannedSavings: plannedSavings,
             actualExpenses: analyticsData.actualExpenses,
+            plannedLife: plannedLife,
+            actualLife: analyticsData.actualLife,
           );
         }
 
@@ -379,10 +382,11 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               children: [
                 Expanded(
                   child: InfoCard(
-                    title: 'Goal Progress',
+                    title: 'Budget',
                     height: cardHeight,
-                    content: GoalProgressCard(
-                      progress: _analyticsData.goalProgress,
+                    content: BudgetCard(
+                      plannedLife: _analyticsData.plannedLife,
+                      actualLife: _analyticsData.actualLife,
                     ),
                   ),
                 ),

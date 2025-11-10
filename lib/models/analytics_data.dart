@@ -17,6 +17,8 @@ class AnalyticsData {
   final List<NetworthData> rawData; // Store raw data for statistics
   final double? plannedSavings; // Planned savings from Plan sheet
   final double actualExpenses; // Actual expenses (life + expenses)
+  final double? plannedLife; // Planned Life expenses from Plan sheet
+  final double actualLife; // Actual Life expenses from Performance sheet
 
   AnalyticsData({
     required this.balanceHistory,
@@ -34,6 +36,8 @@ class AnalyticsData {
     required this.rawData,
     this.plannedSavings,
     required this.actualExpenses,
+    this.plannedLife,
+    required this.actualLife,
   });
 
   /// Factory method to create AnalyticsData from NetworthData list
@@ -89,6 +93,7 @@ class AnalyticsData {
     final totalIncome = latestData.incomes;
     final totalExpenses = latestData.expenses + latestData.life;
     final actualExpenses = latestData.expenses + latestData.life;
+    final actualLife = latestData.life;
 
     // Determine biggest expense category (Life vs Expenses)
     final biggestExpenseCategory = latestData.life > latestData.expenses
@@ -118,6 +123,8 @@ class AnalyticsData {
       rawData: networthData,
       plannedSavings: null, // Will be set in analytics_page
       actualExpenses: actualExpenses,
+      plannedLife: null, // Will be set in analytics_page
+      actualLife: actualLife,
     );
   }
 
@@ -184,6 +191,8 @@ class AnalyticsData {
       rawData: [],
       plannedSavings: 2000,
       actualExpenses: 3457,
+      plannedLife: 1500,
+      actualLife: 1200,
     );
   }
 }

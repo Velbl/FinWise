@@ -386,6 +386,85 @@ class GoogleSheetsService {
     }
   }
 
+  /// Fetch the latest planned Life expenses from the Plan sheet
+  Future<double?> fetchLatestPlanLife() async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get spreadsheet metadata to find the Plan sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      // Find the Plan sheet
+      final planSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = planSheet.properties?.title ?? 'Plan';
+
+      // Fetch the Plan table data
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:Z',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Plan sheet');
+        return null;
+      }
+
+      // Find the Plan table by looking for "Life" row
+      int lifeRowIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty &&
+            data[i][0].toString().toLowerCase() == 'life') {
+          lifeRowIndex = i;
+          break;
+        }
+      }
+
+      if (lifeRowIndex == -1) {
+        print('Life row not found in Plan table');
+        return null;
+      }
+
+      // Find the last column with data in the Life row (latest month)
+      int lastColumnIndex = -1;
+      for (int j = data[lifeRowIndex].length - 1; j >= 0; j--) {
+        if (data[lifeRowIndex][j].toString().trim().isNotEmpty &&
+            data[lifeRowIndex][j].toString().toLowerCase() != 'life') {
+          lastColumnIndex = j;
+          break;
+        }
+      }
+
+      if (lastColumnIndex == -1) {
+        print('No life plan data found');
+        return null;
+      }
+
+      // Parse and return the life plan value
+      final lifeValue = data[lifeRowIndex][lastColumnIndex].toString();
+      return double.tryParse(lifeValue.replaceAll(',', ''));
+    } catch (error) {
+      print('Error fetching plan life: $error');
+      return null;
+    }
+  }
+
   /// Fetch Networth data from the Finances sheet
   Future<List<NetworthData>?> fetchNetworthData() async {
     try {
