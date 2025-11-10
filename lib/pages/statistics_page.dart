@@ -111,8 +111,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
     'all': Color(0xFF4ECDC4), // Default color for "all"
     'incomes': Color(0xFF4ECDC4),
     'savings': Color(0xFF4A9FFF),
-    'portfolio': Color(0xFFFFB84D),
-    'assets': Color(0xFF9B59B6),
+    'portfolio': Color(0xFFB084CC),
+    'assets': Color(0xFFFF8C42),
     'expenses': Color(0xFFFF6B6B),
     'life': Color(0xFFE74C3C),
     'networth': Color(0xFF2ECC71),

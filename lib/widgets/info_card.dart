@@ -461,7 +461,7 @@ class AssetAllocationCard extends StatelessWidget {
             const SizedBox(width: 4),
             _buildLegendItem(const Color(0xFFB084CC), portfolioPercent),
             const SizedBox(width: 4),
-            _buildLegendItem(const Color(0xFF4ECDC4), assetsPercent),
+            _buildLegendItem(const Color(0xFFFF8C42), assetsPercent),
           ],
         ),
       ],
@@ -545,9 +545,9 @@ class AssetAllocationPainter extends CustomPainter {
     );
     startAngle += portfolioAngle;
 
-    // Draw Assets segment (mint)
+    // Draw Assets segment (orange)
     final assetsPaint = Paint()
-      ..color = const Color(0xFF4ECDC4)
+      ..color = const Color(0xFFFF8C42)
       ..style = PaintingStyle.fill;
 
     canvas.drawArc(

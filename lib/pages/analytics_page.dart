@@ -359,7 +359,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               children: [
                 Expanded(
                   child: InfoCard(
-                    title: 'Asset Allocation',
+                    title: 'Net Worth Breakdown',
                     height: cardHeight,
                     content: AssetAllocationCard(
                       savings: filteredData.currentBalance,
@@ -415,7 +415,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       content: NetWorthTrendCard(
                         chart: MiniLineChart(
                           data: filteredData.netWorthHistory,
-                          lineColor: const Color(0xFF4A9FFF),
+                          lineColor: const Color(0xFF4ECDC4),
                         ),
                         amount: filteredData.netWorth,
                       ),

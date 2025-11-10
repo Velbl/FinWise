@@ -34,8 +34,8 @@ class _MultiLineChartState extends State<MultiLineChart>
   final Map<String, Color> _metricColors = {
     'incomes': const Color(0xFF4ECDC4),
     'savings': const Color(0xFF4A9FFF),
-    'portfolio': const Color(0xFFFFB84D),
-    'assets': const Color(0xFF9B59B6),
+    'portfolio': const Color(0xFFB084CC),
+    'assets': const Color(0xFFFF8C42),
     'expenses': const Color(0xFFFF6B6B),
     'life': const Color(0xFFE74C3C),
     'networth': const Color(0xFF2ECC71),
