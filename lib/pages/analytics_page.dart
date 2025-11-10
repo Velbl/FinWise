@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
-import '../models/networth_data.dart';
 import '../services/google_sheets_service.dart';
 import '../widgets/analytics_chart.dart';
 import '../widgets/info_card.dart';
@@ -104,8 +103,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   void _onPeriodSelected(TimePeriod period) {
     setState(() {
       _selectedPeriod = period;
-      // In a real app, you would fetch new data based on the selected period
     });
+  }
+
+  /// Get filtered analytics data based on selected time period
+  AnalyticsData get _filteredAnalyticsData {
+    return _analyticsData.filterByPeriod(_selectedPeriod);
   }
 
   void _onNavBarTap(int index) async {
@@ -243,14 +246,15 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Widget _buildMainChart(double availableHeight) {
-    final isPositive = _analyticsData.changeAmount >= 0;
+    final filteredData = _filteredAnalyticsData;
+    final isPositive = filteredData.changeAmount >= 0;
     final changeColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         // Calculate adaptive chart height based on available screen space
         // Reserve space for: header(40) + period(60) + info cards(280) + spacing(80) + bottom nav(90)
-        final reservedSpace = 550.0;
+        const reservedSpace = 550.0;
         final adaptiveHeight = (availableHeight - reservedSpace).clamp(200.0, 350.0);
 
         final chartHeight = constraints.maxWidth > 600 ? 250.0 : adaptiveHeight;
@@ -264,6 +268,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 builder: (context) => StatisticsPage(
                   analyticsData: _analyticsData,
                   initialMetric: 'savings',
+                  selectedPeriod: _selectedPeriod,
                 ),
               ),
             );
@@ -285,7 +290,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             child: Stack(
               children: [
                 AnalyticsChart(
-                  data: _analyticsData.balanceHistory,
+                  data: filteredData.balanceHistory,
                   lineColor: const Color(0xFF4A9FFF),
                 ),
                 Positioned(
@@ -295,7 +300,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        formatNumber(_analyticsData.currentBalance),
+                        formatNumber(filteredData.currentBalance),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: balanceFontSize,
@@ -306,7 +311,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       Row(
                         children: [
                           Text(
-                            '${isPositive ? '+' : ''}${formatNumber(_analyticsData.changeAmount)} ',
+                            '${isPositive ? '+' : ''}${formatNumber(filteredData.changeAmount)} ',
                             style: TextStyle(
                               color: changeColor,
                               fontSize: 14,
@@ -314,7 +319,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                             ),
                           ),
                           Text(
-                            '(${isPositive ? '+' : ''}${_analyticsData.changePercentage.toStringAsFixed(0)}%)',
+                            '(${isPositive ? '+' : ''}${filteredData.changePercentage.toStringAsFixed(0)}%)',
                             style: TextStyle(
                               color: changeColor.withValues(alpha: 0.7),
                               fontSize: 14,
@@ -335,6 +340,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Widget _buildInfoCards() {
+    final filteredData = _filteredAnalyticsData;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final cardHeight = constraints.maxWidth > 600 ? 160.0 : 130.0;
@@ -350,7 +357,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                     height: cardHeight,
                     content: SpendingVsIncomeCard(
                       plannedAmount: _analyticsData.plannedSavings,
-                      actualAmount: _analyticsData.actualExpenses,
+                      actualAmount: filteredData.actualExpenses,
                     ),
                   ),
                 ),
@@ -360,8 +367,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                     title: 'Biggest Expense Category',
                     height: cardHeight,
                     content: BiggestExpenseCard(
-                      category: _analyticsData.biggestExpenseCategory.name,
-                      amount: _analyticsData.biggestExpenseCategory.amount,
+                      category: filteredData.biggestExpenseCategory.name,
+                      amount: filteredData.biggestExpenseCategory.amount,
                     ),
                   ),
                 ),
@@ -388,6 +395,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         MaterialPageRoute(
                           builder: (context) => StatisticsPage(
                             analyticsData: _analyticsData,
+                            selectedPeriod: _selectedPeriod,
                           ),
                         ),
                       );
@@ -397,10 +405,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                       height: cardHeight,
                       content: NetWorthTrendCard(
                         chart: MiniLineChart(
-                          data: _analyticsData.netWorthHistory,
+                          data: filteredData.netWorthHistory,
                           lineColor: const Color(0xFF4A9FFF),
                         ),
-                        amount: _analyticsData.netWorth,
+                        amount: filteredData.netWorth,
                       ),
                     ),
                   ),

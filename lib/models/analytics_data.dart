@@ -71,13 +71,14 @@ class AnalyticsData {
     final currentNetWorth = latestData.networth;
 
     // Calculate change in balance (if we have at least 2 data points)
+    // Change is calculated from FIRST to LAST data point in the range
     double changeAmount = 0;
     double changePercentage = 0;
     if (networthData.length > 1) {
-      final previousBalance = networthData[networthData.length - 2].savings;
-      changeAmount = currentBalance - previousBalance;
-      if (previousBalance > 0) {
-        changePercentage = (changeAmount / previousBalance * 100);
+      final firstBalance = networthData.first.savings;
+      changeAmount = currentBalance - firstBalance;
+      if (firstBalance > 0) {
+        changePercentage = (changeAmount / firstBalance * 100);
       }
     }
 
@@ -96,7 +97,7 @@ class AnalyticsData {
 
     // Goal progress will be calculated in analytics_page when we have plannedSavings
     // For now, use a placeholder
-    final goalProgress = 0.0;
+    const goalProgress = 0.0;
 
     // Get current period from latest data (format the period string)
     final currentPeriod = latestData.period;
@@ -118,6 +119,36 @@ class AnalyticsData {
       plannedSavings: null, // Will be set in analytics_page
       actualExpenses: actualExpenses,
     );
+  }
+
+  /// Filter raw data based on the selected time period
+  /// Returns a new AnalyticsData object with filtered data
+  AnalyticsData filterByPeriod(TimePeriod period) {
+    if (period == TimePeriod.all || rawData.isEmpty) {
+      return this; // Return unchanged if "All" is selected or no data
+    }
+
+    final monthsToFilter = period.monthsToFilter;
+    if (monthsToFilter == null) {
+      return this;
+    }
+
+    // Calculate how many data points to keep
+    // We need +1 month to calculate the change properly
+    // For example, for 1M we need 2 months (current + previous)
+    // This gives us the data points needed to show change over the period
+    final dataPointsNeeded = monthsToFilter + 1;
+
+    final filteredData = rawData.length <= dataPointsNeeded
+        ? rawData
+        : rawData.sublist(rawData.length - dataPointsNeeded);
+
+    // Create new AnalyticsData from filtered data
+    if (filteredData.isEmpty) {
+      return this;
+    }
+
+    return AnalyticsData.fromNetworthData(filteredData);
   }
 
   /// Factory method to create mock data for demo purposes
@@ -173,7 +204,6 @@ class ExpenseCategory {
 }
 
 enum TimePeriod {
-  oneWeek('1W'),
   oneMonth('1M'),
   sixMonths('6M'),
   oneYear('1Y'),
@@ -181,4 +211,18 @@ enum TimePeriod {
 
   final String label;
   const TimePeriod(this.label);
+
+  /// Returns the number of months to filter (null means all)
+  int? get monthsToFilter {
+    switch (this) {
+      case TimePeriod.oneMonth:
+        return 1;
+      case TimePeriod.sixMonths:
+        return 6;
+      case TimePeriod.oneYear:
+        return 12;
+      case TimePeriod.all:
+        return null;
+    }
+  }
 }

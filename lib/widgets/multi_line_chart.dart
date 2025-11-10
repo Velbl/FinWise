@@ -241,18 +241,30 @@ class _MultiLineChartState extends State<MultiLineChart>
 
                   final data = widget.data[index];
                   final period = data.period;
+                  final netWorthValue = _formatEuro(data.networth);
 
                   // Return tooltip items for all touched spots (one per line)
                   return touchedBarSpots.map((spot) {
                     // Only show tooltip on the first line to avoid clutter
                     if (spot.barIndex == 0) {
                       return LineTooltipItem(
-                        period,
+                        netWorthValue,
                         const TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
                         ),
+                        textAlign: TextAlign.center,
+                        children: [
+                          TextSpan(
+                            text: '\n$period',
+                            style: const TextStyle(
+                              color: Color(0xFF9CA3AF),
+                              fontWeight: FontWeight.w500,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
                       );
                     } else {
                       return LineTooltipItem(

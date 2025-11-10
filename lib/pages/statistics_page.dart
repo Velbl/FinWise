@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
-import '../models/networth_data.dart';
 import '../widgets/analytics_chart.dart';
 import '../widgets/multi_line_chart.dart';
 
 class StatisticsPage extends StatefulWidget {
   final AnalyticsData analyticsData;
   final String? initialMetric; // Optional initial metric to display
+  final TimePeriod? selectedPeriod; // Optional period passed from Analytics page
 
   const StatisticsPage({
     super.key,
     required this.analyticsData,
     this.initialMetric,
+    this.selectedPeriod,
   });
 
   @override
@@ -26,14 +27,73 @@ String formatNumber(double number) {
 }
 
 class _StatisticsPageState extends State<StatisticsPage> {
-  TimePeriod _selectedPeriod = TimePeriod.oneMonth;
+  late TimePeriod _selectedPeriod;
   late String _selectedMetric; // all, incomes, savings, portfolio, assets, expenses, life, networth
   int? _selectedDataIndex; // Track which data point is selected
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
+    _selectedPeriod = widget.selectedPeriod ?? TimePeriod.oneMonth;
     _selectedMetric = widget.initialMetric ?? 'all';
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// Scroll to the selected item in the Data History list
+  /// Only scrolls if the item is not visible on screen
+  void _scrollToSelectedItem(int selectedIndex) {
+    if (_selectedMetric == 'all') return; // All Metrics doesn't have scrollable list
+
+    if (!_scrollController.hasClients) return;
+
+    // Calculate the position to scroll to
+    // Each item has height of ~48px (10+12+10 padding + 16 text height)
+    // Plus 12px margin bottom = ~60px total per item
+    const itemHeight = 60.0;
+    final dataLength = _filteredAnalyticsData.rawData.length;
+
+    // Items are displayed in reversed order, so calculate reverse index
+    final reverseIndex = dataLength - 1 - selectedIndex;
+
+    // Calculate item position in the list
+    final itemTopPosition = reverseIndex * itemHeight;
+    final itemBottomPosition = itemTopPosition + itemHeight;
+
+    // Get current scroll position and visible viewport
+    final currentScrollPosition = _scrollController.offset;
+    final viewportHeight = _scrollController.position.viewportDimension;
+    final visibleTop = currentScrollPosition;
+    final visibleBottom = currentScrollPosition + viewportHeight;
+
+    // Check if item is already visible
+    final isVisible = itemTopPosition >= visibleTop && itemBottomPosition <= visibleBottom;
+
+    if (!isVisible) {
+      // Item is not visible, scroll to make it the last visible item (at bottom)
+      // Position it so the item's bottom is at the bottom of the viewport
+      final targetScrollPosition = (itemBottomPosition - viewportHeight).clamp(
+        0.0,
+        _scrollController.position.maxScrollExtent,
+      );
+
+      _scrollController.animateTo(
+        targetScrollPosition,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+    // If item is already visible, don't scroll
+  }
+
+  /// Get filtered analytics data based on selected time period
+  AnalyticsData get _filteredAnalyticsData {
+    return widget.analyticsData.filterByPeriod(_selectedPeriod);
   }
 
   final Map<String, String> _metricLabels = {
@@ -59,7 +119,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
   };
 
   List<ChartPoint> _getChartData() {
-    final data = widget.analyticsData.rawData;
+    final data = _filteredAnalyticsData.rawData;
     final chartPoints = <ChartPoint>[];
 
     for (int i = 0; i < data.length; i++) {
@@ -94,8 +154,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   double _getCurrentValue() {
-    if (widget.analyticsData.rawData.isEmpty) return 0;
-    final latestData = widget.analyticsData.rawData.last;
+    if (_filteredAnalyticsData.rawData.isEmpty) return 0;
+    final latestData = _filteredAnalyticsData.rawData.last;
 
     switch (_selectedMetric) {
       case 'incomes':
@@ -117,13 +177,86 @@ class _StatisticsPageState extends State<StatisticsPage> {
     }
   }
 
+  // Calculate change amount for the selected metric
+  double _getChangeAmount() {
+    final data = _filteredAnalyticsData.rawData;
+    if (data.length < 2) return 0;
+
+    final firstData = data.first;
+    final lastData = data.last;
+
+    switch (_selectedMetric) {
+      case 'all':
+        // For "all" metrics view, show net worth change
+        return lastData.networth - firstData.networth;
+      case 'incomes':
+        return lastData.incomes - firstData.incomes;
+      case 'savings':
+        return lastData.savings - firstData.savings;
+      case 'portfolio':
+        return lastData.portfolio - firstData.portfolio;
+      case 'assets':
+        return lastData.assets - firstData.assets;
+      case 'expenses':
+        return lastData.expenses - firstData.expenses;
+      case 'life':
+        return lastData.life - firstData.life;
+      case 'networth':
+        return lastData.networth - firstData.networth;
+      default:
+        return 0;
+    }
+  }
+
+  // Calculate change percentage for the selected metric
+  double _getChangePercentage() {
+    final data = _filteredAnalyticsData.rawData;
+    if (data.length < 2) return 0;
+
+    final firstData = data.first;
+    double firstValue = 0;
+
+    switch (_selectedMetric) {
+      case 'all':
+        // For "all" metrics view, show net worth change percentage
+        firstValue = firstData.networth;
+        break;
+      case 'incomes':
+        firstValue = firstData.incomes;
+        break;
+      case 'savings':
+        firstValue = firstData.savings;
+        break;
+      case 'portfolio':
+        firstValue = firstData.portfolio;
+        break;
+      case 'assets':
+        firstValue = firstData.assets;
+        break;
+      case 'expenses':
+        firstValue = firstData.expenses;
+        break;
+      case 'life':
+        firstValue = firstData.life;
+        break;
+      case 'networth':
+        firstValue = firstData.networth;
+        break;
+    }
+
+    if (firstValue == 0) return 0;
+
+    final changeAmount = _getChangeAmount();
+    return (changeAmount / firstValue * 100);
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final horizontalPadding = screenWidth > 600 ? 40.0 : 16.0;
     final chartData = _getChartData();
     final currentValue = _getCurrentValue();
-    final currentPeriod = widget.analyticsData.currentPeriod ?? '';
+    final currentPeriod = _filteredAnalyticsData.currentPeriod ?? '';
 
     return Scaffold(
       backgroundColor: const Color(0xFF14161F),
@@ -162,6 +295,34 @@ class _StatisticsPageState extends State<StatisticsPage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildChangeInfo() {
+    final changeAmount = _getChangeAmount();
+    final changePercentage = _getChangePercentage();
+    final isPositive = changeAmount >= 0;
+    final changeColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+
+    return Row(
+      children: [
+        Text(
+          '${isPositive ? '+' : ''}${formatNumber(changeAmount)} ',
+          style: TextStyle(
+            color: changeColor,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        Text(
+          '(${isPositive ? '+' : ''}${changePercentage.toStringAsFixed(0)}%)',
+          style: TextStyle(
+            color: changeColor.withValues(alpha: 0.7),
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
     );
   }
 
@@ -255,12 +416,15 @@ class _StatisticsPageState extends State<StatisticsPage> {
             children: [
               if (_selectedMetric == 'all')
                 MultiLineChart(
-                  data: widget.analyticsData.rawData,
+                  data: _filteredAnalyticsData.rawData,
                   selectedIndex: _selectedDataIndex,
                   onTouchCallback: (index) {
                     setState(() {
                       _selectedDataIndex = index;
                     });
+                    if (index != null) {
+                      _scrollToSelectedItem(index);
+                    }
                   },
                 )
               else if (chartData.isNotEmpty)
@@ -272,17 +436,23 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     setState(() {
                       _selectedDataIndex = index;
                     });
+                    if (index != null) {
+                      _scrollToSelectedItem(index);
+                    }
                   },
                 ),
-              if (_selectedMetric != 'all')
-                Positioned(
+              // Show value and change info for all metrics (including 'all')
+              Positioned(
                 top: 0,
                 left: 0,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // For 'all' metrics, show Net Worth; for others, show current value
                     Text(
-                      formatNumber(currentValue),
+                      _selectedMetric == 'all'
+                        ? formatNumber(_filteredAnalyticsData.netWorth)
+                        : formatNumber(currentValue),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: balanceFontSize,
@@ -290,14 +460,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      _metricLabels[_selectedMetric] ?? '',
-                      style: const TextStyle(
-                        color: Color(0xFF9CA3AF),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
+                    _buildChangeInfo(),
                   ],
                 ),
               ),
@@ -311,8 +474,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
   Widget _buildDataTable() {
     // For "All Metrics", show only the selected point (or latest if none selected)
     if (_selectedMetric == 'all') {
-      final dataIndex = _selectedDataIndex ?? widget.analyticsData.rawData.length - 1;
-      final data = widget.analyticsData.rawData[dataIndex];
+      final dataIndex = _selectedDataIndex ?? _filteredAnalyticsData.rawData.length - 1;
+      final data = _filteredAnalyticsData.rawData[dataIndex];
 
       return Container(
         constraints: const BoxConstraints(
@@ -363,6 +526,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
     // For single metrics, show list with highlighting
     return Container(
+      constraints: const BoxConstraints(
+        maxHeight: 400, // Max height to make it scrollable
+      ),
       decoration: BoxDecoration(
         color: const Color(0xFF1E2432),
         borderRadius: BorderRadius.circular(20),
@@ -370,6 +536,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
             'Data History',
@@ -380,7 +547,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
             ),
           ),
           const SizedBox(height: 16),
-          ...widget.analyticsData.rawData.asMap().entries.toList().reversed.map((entry) {
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              child: Column(
+                children: _filteredAnalyticsData.rawData.asMap().entries.toList().reversed.map((entry) {
             final index = entry.key;
             final data = entry.value;
             final isSelected = _selectedDataIndex == index;
@@ -446,7 +617,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 ],
               ),
             );
-          }).toList(),
+                }).toList(),
+              ),
+            ),
+          ),
         ],
       ),
     );
