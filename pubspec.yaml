@@ -21,6 +21,7 @@ dependencies:
   extension_google_sign_in_as_googleapis_auth: ^2.0.12
   fl_chart: ^0.66.0
   intl: ^0.18.1
+  shared_preferences: ^2.2.2
 
 dev_dependencies:
   flutter_test:

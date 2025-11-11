@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../services/google_sheets_service.dart';
+import '../services/app_settings_service.dart';
+import '../widgets/bottom_nav_bar.dart';
 
 class IncomesPage extends StatefulWidget {
   const IncomesPage({super.key});
@@ -56,12 +58,16 @@ class _IncomesPageState extends State<IncomesPage> {
     }
   }
 
-  Future<void> _updateIncome(double amount) async {
+  Future<void> _updateIncome(double amountInSelectedCurrency) async {
     setState(() {
       _isLoading = true;
     });
 
-    final newIncome = _currentIncome + amount;
+    // Convert from selected currency to EUR before saving
+    final settings = AppSettingsService();
+    final amountInEur = settings.convertToEur(amountInSelectedCurrency);
+
+    final newIncome = _currentIncome + amountInEur;
 
     try {
       final success = await _sheetsService.updateLatestIncome(newIncome);
@@ -74,7 +80,7 @@ class _IncomesPageState extends State<IncomesPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                amount > 0 ? 'Income added successfully' : 'Income removed successfully',
+                amountInEur > 0 ? 'Income added successfully' : 'Income removed successfully',
               ),
               backgroundColor: const Color(0xFF4ECDC4),
             ),
@@ -113,6 +119,8 @@ class _IncomesPageState extends State<IncomesPage> {
   }
 
   void _showAddDialog() {
+    final currencySymbol = _getCurrencySymbol();
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -125,15 +133,15 @@ class _IncomesPageState extends State<IncomesPage> {
           controller: _amountController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Enter amount',
-            hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '€ ',
-            prefixStyle: TextStyle(color: Color(0xFF4ECDC4)),
-            enabledBorder: UnderlineInputBorder(
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            prefixText: '$currencySymbol ',
+            prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
+            enabledBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Color(0xFF4ECDC4)),
             ),
-            focusedBorder: UnderlineInputBorder(
+            focusedBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
             ),
           ),
@@ -165,6 +173,8 @@ class _IncomesPageState extends State<IncomesPage> {
   }
 
   void _showRemoveDialog() {
+    final currencySymbol = _getCurrencySymbol();
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -177,15 +187,15 @@ class _IncomesPageState extends State<IncomesPage> {
           controller: _amountController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'Enter amount',
-            hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '€ ',
-            prefixStyle: TextStyle(color: Color(0xFFFF6B6B)),
-            enabledBorder: UnderlineInputBorder(
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            prefixText: '$currencySymbol ',
+            prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+            enabledBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Color(0xFFFF6B6B)),
             ),
-            focusedBorder: UnderlineInputBorder(
+            focusedBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
             ),
           ),
@@ -217,8 +227,20 @@ class _IncomesPageState extends State<IncomesPage> {
   }
 
   String _formatNumber(double number) {
-    final formatter = NumberFormat('#,##0', 'de_DE');
-    return '€${formatter.format(number)}';
+    final settings = AppSettingsService();
+    return settings.formatCurrency(number);
+  }
+
+  String _getCurrencySymbol() {
+    final settings = AppSettingsService();
+    return settings.currency.symbol;
+  }
+
+  void _onNavBarTap(int index) {
+    // Handle navigation - currently just close the page on other tab taps
+    if (index != 0) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -241,7 +263,13 @@ class _IncomesPageState extends State<IncomesPage> {
           ),
         ),
       ),
-      body: _isLoading
+      body: Column(
+        children: [
+          Expanded(
+            child: ListenableBuilder(
+              listenable: AppSettingsService(),
+              builder: (context, child) {
+                return _isLoading
           ? const Center(
               child: CircularProgressIndicator(
                 color: Color(0xFF4ECDC4),
@@ -355,7 +383,16 @@ class _IncomesPageState extends State<IncomesPage> {
                       ],
                     ),
                   ),
-                ),
+                );
+              },
+            ),
+          ),
+          BottomNavBar(
+            currentIndex: 0, // Incomes tab
+            onTap: _onNavBarTap,
+          ),
+        ],
+      ),
     );
   }
 }

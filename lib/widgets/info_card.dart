@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../services/app_settings_service.dart';
 
-// Helper function to format numbers with dot separators
+// Helper function to format numbers using settings service
 String formatNumber(double number) {
-  final formatter = NumberFormat('#,##0', 'de_DE');
-  return formatter.format(number);
+  final settings = AppSettingsService();
+  return settings.formatCurrency(number);
 }
 
 class InfoCard extends StatelessWidget {
@@ -311,7 +312,7 @@ class BudgetCard extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          '€${formatNumber(actualLife)} / €${formatNumber(plannedLife!)}',
+          '${formatNumber(actualLife)} / ${formatNumber(plannedLife!)}',
           style: const TextStyle(
             color: Color(0xFF9CA3AF),
             fontSize: 9,
@@ -394,7 +395,7 @@ class NetWorthTrendCard extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          '€${formatNumber(amount)}',
+          formatNumber(amount),
           style: const TextStyle(
             color: Colors.white,
             fontSize: 14,

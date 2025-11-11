@@ -1,0 +1,116 @@
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
+
+/// Supported currencies
+enum Currency {
+  eur('EUR', '€', 'de_DE'),
+  usd('USD', '\$', 'en_US'),
+  rsd('RSD', 'RSD', 'sr_RS');
+
+  final String code;
+  final String symbol;
+  final String locale;
+
+  const Currency(this.code, this.symbol, this.locale);
+}
+
+/// App settings service for managing currency and privacy settings
+class AppSettingsService extends ChangeNotifier {
+  static final AppSettingsService _instance = AppSettingsService._internal();
+  factory AppSettingsService() => _instance;
+  AppSettingsService._internal();
+
+  Currency _currency = Currency.eur;
+  bool _hideValues = false;
+  SharedPreferences? _prefs;
+
+  Currency get currency => _currency;
+  bool get hideValues => _hideValues;
+
+  /// Initialize settings from shared preferences
+  Future<void> initialize() async {
+    _prefs = await SharedPreferences.getInstance();
+
+    // Load currency
+    final currencyCode = _prefs?.getString('currency') ?? 'EUR';
+    _currency = Currency.values.firstWhere(
+      (c) => c.code == currencyCode,
+      orElse: () => Currency.eur,
+    );
+
+    // Load hide values setting
+    _hideValues = _prefs?.getBool('hideValues') ?? false;
+
+    notifyListeners();
+  }
+
+  /// Set currency
+  Future<void> setCurrency(Currency currency) async {
+    _currency = currency;
+    await _prefs?.setString('currency', currency.code);
+    notifyListeners();
+  }
+
+  /// Toggle hide values
+  Future<void> toggleHideValues() async {
+    _hideValues = !_hideValues;
+    await _prefs?.setBool('hideValues', _hideValues);
+    notifyListeners();
+  }
+
+  // Exchange rates (relative to EUR as base)
+  static const Map<Currency, double> _exchangeRates = {
+    Currency.eur: 1.0,
+    Currency.usd: 1.08, // 1 EUR = 1.08 USD
+    Currency.rsd: 117.0, // 1 EUR = 117 RSD
+  };
+
+  /// Convert value from EUR to selected currency
+  double convertFromEur(double valueInEur) {
+    return valueInEur * (_exchangeRates[_currency] ?? 1.0);
+  }
+
+  /// Convert value from selected currency to EUR
+  double convertToEur(double valueInCurrency) {
+    return valueInCurrency / (_exchangeRates[_currency] ?? 1.0);
+  }
+
+  /// Format currency value based on current settings
+  String formatCurrency(double value, {bool forceShow = false, bool isPercentage = false}) {
+    // If hiding values and not a percentage, show ****
+    if (_hideValues && !forceShow && !isPercentage) {
+      return '****';
+    }
+
+    // If it's a percentage, format as percentage
+    if (isPercentage) {
+      return '${value.toStringAsFixed(0)}%';
+    }
+
+    // Convert currency
+    final convertedValue = convertFromEur(value);
+
+    // Use appropriate formatting based on currency
+    final formatter = _getFormatter();
+    final formattedNumber = formatter.format(convertedValue.abs());
+
+    if (_currency == Currency.usd) {
+      return '${_currency.symbol}$formattedNumber';
+    } else if (_currency == Currency.eur) {
+      return '${_currency.symbol}$formattedNumber';
+    } else {
+      return '$formattedNumber ${_currency.symbol}';
+    }
+  }
+
+  /// Format percentage (always visible even when hiding values)
+  String formatPercentage(double value) {
+    return formatCurrency(value, isPercentage: true);
+  }
+
+  /// Get number formatter for current currency
+  NumberFormat _getFormatter() {
+    return NumberFormat('#,##0.00', _currency.locale);
+  }
+}

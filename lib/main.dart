@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'services/google_auth_service.dart';
 import 'services/google_sheets_service.dart';
+import 'services/app_settings_service.dart';
 import 'models/networth_data.dart';
 import 'widgets/networth_chart.dart';
 import 'pages/login_page.dart';
@@ -8,8 +9,9 @@ import 'pages/login_page.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Google Auth Service
+  // Initialize services
   await GoogleAuthService().init();
+  await AppSettingsService().initialize();
 
   runApp(const MyApp());
 }

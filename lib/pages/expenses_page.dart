@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../services/google_sheets_service.dart';
+import '../services/app_settings_service.dart';
+import '../widgets/bottom_nav_bar.dart';
+import 'fixed_expenses_config_page.dart';
 
 class ExpensesPage extends StatefulWidget {
   const ExpensesPage({super.key});
@@ -12,14 +14,15 @@ class ExpensesPage extends StatefulWidget {
 class _ExpensesPageState extends State<ExpensesPage> {
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
   final TextEditingController _amountController = TextEditingController();
-  double _currentExpenses = 0;
+  double _currentLifeExpenses = 0;
+  double _currentFixedExpenses = 0;
   bool _isLoading = true;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _loadCurrentExpenses();
+    _loadExpenses();
   }
 
   @override
@@ -28,27 +31,30 @@ class _ExpensesPageState extends State<ExpensesPage> {
     super.dispose();
   }
 
-  Future<void> _loadCurrentExpenses() async {
+  Future<void> _loadExpenses() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     try {
+      // Load Life expenses
       final networthData = await _sheetsService.fetchNetworthData();
 
       if (networthData != null && networthData.isNotEmpty) {
-        setState(() {
-          // Life column contains the Total from Life Expenses table
-          _currentExpenses = networthData.last.life;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _errorMessage = 'No data found';
-          _isLoading = false;
-        });
+        _currentLifeExpenses = networthData.last.life;
       }
+
+      // Load Fixed expenses
+      final fixedExpenses = await _sheetsService.fetchFixedExpenses();
+
+      if (fixedExpenses != null) {
+        _currentFixedExpenses = fixedExpenses.values.fold(0.0, (sum, amount) => sum + amount);
+      }
+
+      setState(() {
+        _isLoading = false;
+      });
     } catch (e) {
       setState(() {
         _errorMessage = 'Error loading data: $e';
@@ -57,25 +63,29 @@ class _ExpensesPageState extends State<ExpensesPage> {
     }
   }
 
-  Future<void> _updateExpenses(double amount) async {
+  Future<void> _updateLifeExpenses(double amountInSelectedCurrency) async {
     setState(() {
       _isLoading = true;
     });
 
-    final newExpenses = _currentExpenses + amount;
+    // Convert from selected currency to EUR before saving
+    final settings = AppSettingsService();
+    final amountInEur = settings.convertToEur(amountInSelectedCurrency);
+
+    final newExpenses = _currentLifeExpenses + amountInEur;
 
     try {
       final success = await _sheetsService.updateLifeExpensesTotal(newExpenses);
 
       if (success) {
         // Reload data to get updated values from spreadsheet
-        await _loadCurrentExpenses();
+        await _loadExpenses();
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                amount > 0 ? 'Expense added successfully' : 'Expense removed successfully',
+                amountInEur > 0 ? 'Life expense added successfully' : 'Life expense removed successfully',
               ),
               backgroundColor: const Color(0xFF4ECDC4),
             ),
@@ -89,7 +99,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Failed to update expenses'),
+              content: Text('Failed to update life expenses'),
               backgroundColor: Color(0xFFFF6B6B),
             ),
           );
@@ -113,28 +123,31 @@ class _ExpensesPageState extends State<ExpensesPage> {
     _amountController.clear();
   }
 
-  void _showAddDialog() {
+  void _showAddLifeExpenseDialog() {
+    final currencySymbol = _getCurrencySymbol();
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
         title: const Text(
-          'Add Expense',
+          'Add Life Expense',
           style: TextStyle(color: Colors.white),
         ),
         content: TextField(
           controller: _amountController,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
+          autofocus: true,
+          decoration: InputDecoration(
             hintText: 'Enter amount',
-            hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '€ ',
-            prefixStyle: TextStyle(color: Color(0xFFFF6B6B)),
-            enabledBorder: UnderlineInputBorder(
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            prefixText: '$currencySymbol ',
+            prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+            enabledBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Color(0xFFFF6B6B)),
             ),
-            focusedBorder: UnderlineInputBorder(
+            focusedBorder: const UnderlineInputBorder(
               borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
             ),
           ),
@@ -152,7 +165,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
               final amount = double.tryParse(_amountController.text);
               if (amount != null && amount > 0) {
                 Navigator.pop(context);
-                _updateExpenses(amount);
+                _updateLifeExpenses(amount);
               }
             },
             child: const Text(
@@ -165,61 +178,110 @@ class _ExpensesPageState extends State<ExpensesPage> {
     );
   }
 
-  void _showRemoveDialog() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Remove Expense',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: TextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          decoration: const InputDecoration(
-            hintText: 'Enter amount',
-            hintStyle: TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '€ ',
-            prefixStyle: TextStyle(color: Color(0xFF4ECDC4)),
-            enabledBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-            ),
-            focusedBorder: UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final amount = double.tryParse(_amountController.text);
-              if (amount != null && amount > 0) {
-                Navigator.pop(context);
-                _updateExpenses(-amount);
-              }
-            },
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
-            ),
-          ),
-        ],
-      ),
-    );
+  String _formatNumber(double number) {
+    final settings = AppSettingsService();
+    return settings.formatCurrency(number);
   }
 
-  String _formatNumber(double number) {
-    final formatter = NumberFormat('#,##0', 'de_DE');
-    return '€${formatter.format(number)}';
+  String _getCurrencySymbol() {
+    final settings = AppSettingsService();
+    return settings.currency.symbol;
+  }
+
+  void _onNavBarTap(int index) {
+    // Handle navigation - currently just close the page on other tab taps
+    if (index != 1) {
+      Navigator.pop(context);
+    }
+  }
+
+  Widget _buildExpenseCard({
+    required String title,
+    required String subtitle,
+    required double amount,
+    required Color color,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: const Color(0xFF1E2432),
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.2),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                color: color,
+                size: 48,
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Color(0xFF9CA3AF),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _formatNumber(amount),
+                style: TextStyle(
+                  color: color,
+                  fontSize: 36,
+                  fontWeight: FontWeight.bold,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: Color(0xFF9CA3AF),
+                  fontSize: 12,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    'Tap to manage',
+                    style: TextStyle(
+                      color: color.withValues(alpha: 0.7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  Icon(
+                    Icons.arrow_forward,
+                    color: color.withValues(alpha: 0.7),
+                    size: 16,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -242,121 +304,95 @@ class _ExpensesPageState extends State<ExpensesPage> {
           ),
         ),
       ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Color(0xFF4ECDC4),
-              ),
-            )
-          : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Color(0xFFFF6B6B),
-                          size: 64,
+      body: Column(
+        children: [
+          Expanded(
+            child: ListenableBuilder(
+              listenable: AppSettingsService(),
+              builder: (context, child) {
+                return _isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF4ECDC4),
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: _loadCurrentExpenses,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF4ECDC4),
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              : SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Current Life Expenses',
-                          style: TextStyle(
-                            color: Color(0xFF9CA3AF),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _formatNumber(_currentExpenses),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 48,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 48),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: _showAddDialog,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF6B6B),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                      )
+                    : _errorMessage != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: Color(0xFFFF6B6B),
+                                    size: 64,
                                   ),
-                                ),
-                                icon: const Icon(Icons.add),
-                                label: const Text(
-                                  'Add Expense',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _errorMessage!,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                    ),
+                                    textAlign: TextAlign.center,
                                   ),
-                                ),
+                                  const SizedBox(height: 24),
+                                  ElevatedButton(
+                                    onPressed: _loadExpenses,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF4ECDC4),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
                               ),
                             ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: _showRemoveDialog,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF4ECDC4),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
+                          )
+                        : SafeArea(
+                            child: Column(
+                              children: [
+                                // Life Expenses Card (Top)
+                                _buildExpenseCard(
+                                  title: 'Life Expenses',
+                                  subtitle: 'Variable day-to-day costs',
+                                  amount: _currentLifeExpenses,
+                                  color: const Color(0xFFFF6B6B),
+                                  icon: Icons.shopping_cart,
+                                  onTap: _showAddLifeExpenseDialog,
                                 ),
-                                icon: const Icon(Icons.remove),
-                                label: const Text(
-                                  'Remove Expense',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+
+                                // Fixed Expenses Card (Bottom)
+                                _buildExpenseCard(
+                                  title: 'Fixed Expenses',
+                                  subtitle: 'Rent, bills, and recurring costs',
+                                  amount: _currentFixedExpenses,
+                                  color: const Color(0xFF4ECDC4),
+                                  icon: Icons.receipt_long,
+                                  onTap: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const FixedExpensesConfigPage(),
+                                      ),
+                                    );
+                                    // Reload data when returning from configuration page
+                                    _loadExpenses();
+                                  },
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+                          );
+              },
+            ),
+          ),
+          BottomNavBar(
+            currentIndex: 1, // Expenses tab
+            onTap: _onNavBarTap,
+          ),
+        ],
+      ),
     );
   }
 }

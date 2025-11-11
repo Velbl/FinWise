@@ -2,12 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
 import '../services/google_sheets_service.dart';
+import '../services/app_settings_service.dart';
 import '../widgets/analytics_chart.dart';
 import '../widgets/info_card.dart';
 import '../widgets/bottom_nav_bar.dart';
+import '../widgets/settings_button.dart';
 import 'statistics_page.dart';
 import 'incomes_page.dart';
 import 'expenses_page.dart';
+import 'goals_page.dart';
+import 'portfolio_page.dart';
+import 'net_worth_breakdown_page.dart';
+import 'budget_config_page.dart';
 
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
@@ -16,10 +22,10 @@ class AnalyticsPage extends StatefulWidget {
   State<AnalyticsPage> createState() => _AnalyticsPageState();
 }
 
-// Helper function to format numbers with dot separators and euro symbol
+// Helper function to format numbers with settings service
 String formatNumber(double number) {
-  final formatter = NumberFormat('#,##0', 'de_DE');
-  return '€${formatter.format(number)}';
+  final settings = AppSettingsService();
+  return settings.formatCurrency(number);
 }
 
 class _AnalyticsPageState extends State<AnalyticsPage> {
@@ -138,8 +144,23 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     } else if (index == 2) {
       // Analytics - already on this page
       return;
+    } else if (index == 3) {
+      // Goals
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const GoalsPage()),
+      );
+      // Reload data when returning from Goals page
+      _loadData();
+    } else if (index == 4) {
+      // Portfolio
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const PortfolioPage()),
+      );
+      // Reload data when returning from Portfolio page
+      _loadData();
     }
-    // TODO: Add navigation for index 3 (Goal) and 4 (Portfolio) when implemented
   }
 
   @override
@@ -227,13 +248,22 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Widget _buildHeader() {
-    return const Text(
-      'Analytics',
-      style: TextStyle(
-        color: Colors.white,
-        fontSize: 28,
-        fontWeight: FontWeight.bold,
-      ),
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        const Text(
+          'Analytics',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 28,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        ListenableBuilder(
+          listenable: AppSettingsService(),
+          builder: (context, child) => const SettingsButton(),
+        ),
+      ],
     );
   }
 
@@ -256,7 +286,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     final isPositive = filteredData.changeAmount >= 0;
     final changeColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
-    return LayoutBuilder(
+    return ListenableBuilder(
+      listenable: AppSettingsService(),
+      builder: (context, child) {
+        return LayoutBuilder(
       builder: (context, constraints) {
         // Calculate adaptive chart height based on available screen space
         // Reserve space for: header(40) + period(60) + info cards(280) + spacing(80) + bottom nav(90)
@@ -342,33 +375,58 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           ),
         );
       },
+        );
+      },
     );
   }
 
   Widget _buildInfoCards() {
     final filteredData = _filteredAnalyticsData;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final cardHeight = constraints.maxWidth > 600 ? 160.0 : 130.0;
-        final cardSpacing = constraints.maxWidth > 600 ? 20.0 : 12.0;
+    return ListenableBuilder(
+      listenable: AppSettingsService(),
+      builder: (context, child) {
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final cardHeight = constraints.maxWidth > 600 ? 160.0 : 130.0;
+            final cardSpacing = constraints.maxWidth > 600 ? 20.0 : 12.0;
 
-        return Column(
+            return Column(
           children: [
             Row(
               children: [
                 Expanded(
-                  child: InfoCard(
-                    title: 'Net Worth Breakdown',
-                    height: cardHeight,
-                    content: AssetAllocationCard(
-                      savings: filteredData.currentBalance,
-                      portfolio: filteredData.rawData.isNotEmpty
-                          ? filteredData.rawData.last.portfolio
-                          : 0,
-                      assets: filteredData.rawData.isNotEmpty
-                          ? filteredData.rawData.last.assets
-                          : 0,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => NetWorthBreakdownPage(
+                            savings: filteredData.currentBalance,
+                            portfolio: filteredData.rawData.isNotEmpty
+                                ? filteredData.rawData.last.portfolio
+                                : 0,
+                            assets: filteredData.rawData.isNotEmpty
+                                ? filteredData.rawData.last.assets
+                                : 0,
+                            analyticsData: _analyticsData,
+                            selectedPeriod: _selectedPeriod,
+                          ),
+                        ),
+                      );
+                    },
+                    child: InfoCard(
+                      title: 'Net Worth Breakdown',
+                      height: cardHeight,
+                      content: AssetAllocationCard(
+                        savings: filteredData.currentBalance,
+                        portfolio: filteredData.rawData.isNotEmpty
+                            ? filteredData.rawData.last.portfolio
+                            : 0,
+                        assets: filteredData.rawData.isNotEmpty
+                            ? filteredData.rawData.last.assets
+                            : 0,
+                      ),
                     ),
                   ),
                 ),
@@ -386,12 +444,27 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             Row(
               children: [
                 Expanded(
-                  child: InfoCard(
-                    title: 'Budget',
-                    height: cardHeight,
-                    content: BudgetCard(
-                      plannedLife: _analyticsData.plannedLife,
-                      actualLife: _analyticsData.actualLife,
+                  child: GestureDetector(
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => BudgetConfigPage(
+                            plannedLife: _analyticsData.plannedLife,
+                            actualLife: _analyticsData.actualLife,
+                          ),
+                        ),
+                      );
+                      // Reload data when returning from Budget config page
+                      _loadData();
+                    },
+                    child: InfoCard(
+                      title: 'Budget',
+                      height: cardHeight,
+                      content: BudgetCard(
+                        plannedLife: _analyticsData.plannedLife,
+                        actualLife: _analyticsData.actualLife,
+                      ),
                     ),
                   ),
                 ),
@@ -425,6 +498,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               ],
             ),
           ],
+        );
+          },
         );
       },
     );
