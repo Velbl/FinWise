@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/networth_data.dart';
+import '../services/app_settings_service.dart';
 
 class NetworthChart extends StatelessWidget {
   final List<NetworthData> data;
@@ -15,6 +16,8 @@ class NetworthChart extends StatelessWidget {
         child: Text('No data available for chart'),
       );
     }
+
+    final hideValues = AppSettingsService().hideValues;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +45,7 @@ class NetworthChart extends StatelessWidget {
                 titlesData: FlTitlesData(
                   show: true,
                   rightTitles: const AxisTitles(
-                    sideTitles: const SideTitles(showTitles: false),
+                    sideTitles: SideTitles(showTitles: false),
                   ),
                   topTitles: const AxisTitles(
                     sideTitles: SideTitles(showTitles: false),
@@ -100,36 +103,43 @@ class NetworthChart extends StatelessWidget {
                     'Incomes',
                     Colors.green,
                     (d) => d.incomes,
+                    hideValues,
                   ),
                   _createLineChartBarData(
                     'Savings',
                     Colors.blue,
                     (d) => d.savings,
+                    hideValues,
                   ),
                   _createLineChartBarData(
                     'Portfolio',
                     Colors.purple,
                     (d) => d.portfolio,
+                    hideValues,
                   ),
                   _createLineChartBarData(
                     'Assets',
                     Colors.orange,
                     (d) => d.assets,
+                    hideValues,
                   ),
                   _createLineChartBarData(
                     'Expenses',
                     Colors.red,
                     (d) => d.expenses,
+                    hideValues,
                   ),
                   _createLineChartBarData(
                     'Life',
                     Colors.pink,
                     (d) => d.life,
+                    hideValues,
                   ),
                   _createLineChartBarData(
                     'Networth',
                     Colors.teal,
                     (d) => d.networth,
+                    hideValues,
                   ),
                 ],
                 lineTouchData: LineTouchData(
@@ -169,6 +179,7 @@ class NetworthChart extends StatelessWidget {
     String label,
     Color color,
     double Function(NetworthData) valueExtractor,
+    bool hideValues,
   ) {
     return LineChartBarData(
       spots: data.asMap().entries.map((entry) {
@@ -182,7 +193,7 @@ class NetworthChart extends StatelessWidget {
       barWidth: 3,
       isStrokeCapRound: true,
       dotData: FlDotData(
-        show: true,
+        show: !hideValues,
         getDotPainter: (spot, percent, barData, index) {
           return FlDotCirclePainter(
             radius: 4,

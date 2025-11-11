@@ -331,7 +331,10 @@ class NetworthChartPage extends StatelessWidget {
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         title: const Text('Net Worth Chart'),
       ),
-      body: NetworthChart(data: data),
+      body: ListenableBuilder(
+        listenable: AppSettingsService(),
+        builder: (context, child) => NetworthChart(data: data),
+      ),
     );
   }
 }
