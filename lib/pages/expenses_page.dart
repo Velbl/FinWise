@@ -3,6 +3,7 @@ import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/bottom_nav_bar.dart';
 import 'fixed_expenses_config_page.dart';
+import 'loan_calculator_page.dart';
 
 class ExpensesPage extends StatefulWidget {
   const ExpensesPage({super.key});
@@ -363,7 +364,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                                   onTap: _showAddLifeExpenseDialog,
                                 ),
 
-                                // Fixed Expenses Card (Bottom)
+                                // Fixed Expenses Card (Middle)
                                 _buildExpenseCard(
                                   title: 'Fixed Expenses',
                                   subtitle: 'Rent, bills, and recurring costs',
@@ -379,6 +380,23 @@ class _ExpensesPageState extends State<ExpensesPage> {
                                     );
                                     // Reload data when returning from configuration page
                                     _loadExpenses();
+                                  },
+                                ),
+
+                                // Loans Card (Bottom)
+                                _buildExpenseCard(
+                                  title: 'Loans',
+                                  subtitle: 'Calculate apartment & other loans',
+                                  amount: 0,
+                                  color: const Color(0xFFFFA500),
+                                  icon: Icons.calculate,
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => const LoanCalculatorPage(),
+                                      ),
+                                    );
                                   },
                                 ),
                               ],

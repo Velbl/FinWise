@@ -7,6 +7,25 @@ FinWise is a comprehensive and user-friendly mobile application designed to empo
 ### 1. Expense Tracking and Budgeting
 FinWise allows users to track their expenses effortlessly, categorizing them for better visibility and analysis. The app provides a budgeting feature that enables users to set spending limits, monitor progress against planned budgets with visual indicators, and stay on track with their financial goals.
 
+**Expense Categories:**
+- **Life Expenses**: Variable day-to-day costs
+- **Fixed Expenses**: Rent, bills, and recurring costs
+- **Loans**: Comprehensive apartment loan calculator with advanced features
+
+#### Apartment Loan Calculator
+A professional mortgage calculator with advanced features:
+- **Apartment Price & Down Payment**: Input total price and down payment percentage with auto-calculated loan amount
+- **Flexible Early Payments**: Schedule one-time early payments at specific months
+- **Two Payment Strategies**:
+  - **Reduce Term**: Pay off the loan faster while keeping the same monthly payment
+  - **Reduce Payment**: Lower monthly payments after early payments while maintaining the loan term
+- **Comprehensive Amortization Table**: Month-by-month breakdown of principal, interest, and remaining balance
+- **Interactive Charts**:
+  - Balance over time with three scenario comparison
+  - Time savings visualization with bracket annotations
+  - Principal vs interest breakdown
+- **Detailed Comparison**: Side-by-side analysis of all three scenarios showing time saved and interest saved
+
 ### 2. Income Management
 Users can conveniently add and manage their income sources with support for multiple currencies (EUR, USD, RSD). Income values are automatically converted and stored in a standardized format while being displayed in the user's preferred currency.
 
@@ -71,7 +90,19 @@ FinWise prioritizes the security and privacy of users' financial data:
 
 ## Recent Updates
 
-### Currency Configuration & Privacy (Latest)
+### Apartment Loan Calculator (Latest)
+- **Complete loan calculator** with apartment price and down payment percentage input
+- **Flexible early payment scheduling** - add multiple one-time payments at specific months
+- **Dual strategy comparison**:
+  - Reduce Term: Pay off faster, save time
+  - Reduce Payment: Lower monthly cost, same duration
+- **Three-scenario visualization** on interactive charts with time difference brackets
+- **Full amortization tables** showing month-by-month payment breakdown
+- **Smart calculations** that recalculate payments dynamically for reduce payment strategy
+- **Visual indicators** for early payment months with orange highlights
+- **Professional UI** matching app design with color-coded strategies
+
+### Currency Configuration & Privacy
 - Added multi-currency support (EUR, USD, RSD)
 - Implemented privacy mode to hide financial values
 - All graphs and statistics now respect currency settings
