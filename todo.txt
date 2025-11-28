@@ -1,9 +1,1 @@
-Implemente new features:
-1. Make Net Worth Breakdown clickable. When user clicks on it it shall see zoomed n pie diagram with more details (labels, percentages and values). From there user can click on part of the chart which will lead to the Statistics graph relevant to the selection (Assets, Savings, Portfolio).
-2. Make Budget clickable. When user clicks on it, it shall open new page with large pie diagram (on top) and configuration view (bellow) in which user can configure planned monthly Savings and Investments.
-User can configure it in amount or percentages.
-Change of planned Savings or Investments will update pie diagram accordigly and also update the excel columns in Plan sheet -> Plan table in current month.
-In this table you have columns such as Period:	Incomes %	Incomes:	Savings %	Savings:	Investments %	Investments:	Expenses %	Expenses:	Life%	Life:
-User can manipulate only with Savings%, Savings, Investments% and Investments columns, other ones are updated accordingly.
-3. Add new Goals page which will be linked to the Goals button on bottom nav bar. User can add a new goal, use design from the goals_page_design.png (without the top bar with periods, this is not relevant). User can have multiple goals.
-4. In Expenses and Incomes pages please make both buttons equal (Remove Expenses is higher than Add Expense).
+- In Expenses and Incomes pages please make both buttons equal (Remove Expenses is higher than Add Expense)

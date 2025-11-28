@@ -11,7 +11,7 @@ class GoogleAuthService {
     scopes: [
       'email',
       'https://www.googleapis.com/auth/spreadsheets', // Changed from readonly to allow write
-      'https://www.googleapis.com/auth/drive.readonly',
+      'https://www.googleapis.com/auth/drive.file', // Changed to allow file creation
     ],
     clientId: '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',
     serverClientId: '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',

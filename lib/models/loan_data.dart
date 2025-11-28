@@ -6,6 +6,58 @@ enum PaymentStrategy {
   reducePayment, // Reduce monthly payment, keep term same
 }
 
+/// Type of interest rate for the loan
+enum InterestRateType {
+  fixed,      // Fixed interest rate for entire term
+  variable,   // Variable interest rate for entire term
+  combined,   // Combination of fixed and variable rates
+}
+
+/// Configuration for combined interest rate (fixed + variable periods)
+class CombinedInterestRateConfig {
+  final double fixedRate;
+  final double variableRate;
+  final int fixedPeriodMonths;  // Number of months at fixed rate
+
+  CombinedInterestRateConfig({
+    required this.fixedRate,
+    required this.variableRate,
+    required this.fixedPeriodMonths,
+  });
+
+  /// Create config from years instead of months
+  factory CombinedInterestRateConfig.fromYears({
+    required double fixedRate,
+    required double variableRate,
+    required double fixedPeriodYears,
+  }) {
+    return CombinedInterestRateConfig(
+      fixedRate: fixedRate,
+      variableRate: variableRate,
+      fixedPeriodMonths: (fixedPeriodYears * 12).round(),
+    );
+  }
+
+  /// Create config from percentage of total term
+  factory CombinedInterestRateConfig.fromPercentage({
+    required double fixedRate,
+    required double variableRate,
+    required double fixedPeriodPercent,
+    required int totalTermMonths,
+  }) {
+    return CombinedInterestRateConfig(
+      fixedRate: fixedRate,
+      variableRate: variableRate,
+      fixedPeriodMonths: ((fixedPeriodPercent / 100) * totalTermMonths).round(),
+    );
+  }
+
+  /// Get the interest rate for a specific month
+  double getRateForMonth(int month) {
+    return month <= fixedPeriodMonths ? fixedRate : variableRate;
+  }
+}
+
 /// Represents a one-time early payment at a specific month
 class EarlyPayment {
   final int month;
@@ -128,6 +180,7 @@ class LoanCalculator {
     double monthlyExtraPayment = 0,
     List<EarlyPayment> earlyPayments = const [],
     PaymentStrategy? strategy,
+    CombinedInterestRateConfig? combinedRateConfig,
   }) {
     final monthlyPayment = calculateMonthlyPayment(
       loanAmount: loanAmount,
@@ -135,7 +188,6 @@ class LoanCalculator {
       termMonths: termMonths,
     );
 
-    final monthlyRate = annualInterestRate / 100 / 12;
     final payments = <LoanPayment>[];
     double remainingBalance = loanAmount;
     double currentMonthlyPayment = monthlyPayment;
@@ -148,6 +200,10 @@ class LoanCalculator {
     }
 
     while (remainingBalance > 0.01 && month <= termMonths * 2) {
+      // Get interest rate for this month (supports combined rates)
+      final currentAnnualRate = combinedRateConfig?.getRateForMonth(month) ?? annualInterestRate;
+      final monthlyRate = currentAnnualRate / 100 / 12;
+
       // Interest for this month
       final interestPayment = remainingBalance * monthlyRate;
 
@@ -230,12 +286,14 @@ class LoanCalculator {
     required int termMonths,
     double monthlyExtraPayment = 0,
     List<EarlyPayment> earlyPayments = const [],
+    CombinedInterestRateConfig? combinedRateConfig,
   }) {
     final standardScenario = generateAmortizationSchedule(
       scenarioName: 'Standard Payment',
       loanAmount: loanAmount,
       annualInterestRate: annualInterestRate,
       termMonths: termMonths,
+      combinedRateConfig: combinedRateConfig,
     );
 
     final reduceTermScenario = generateAmortizationSchedule(
@@ -246,6 +304,7 @@ class LoanCalculator {
       monthlyExtraPayment: monthlyExtraPayment,
       earlyPayments: earlyPayments,
       strategy: PaymentStrategy.reduceTerm,
+      combinedRateConfig: combinedRateConfig,
     );
 
     final reducePaymentScenario = generateAmortizationSchedule(
@@ -256,6 +315,7 @@ class LoanCalculator {
       monthlyExtraPayment: monthlyExtraPayment,
       earlyPayments: earlyPayments,
       strategy: PaymentStrategy.reducePayment,
+      combinedRateConfig: combinedRateConfig,
     );
 
     return LoanComparison(

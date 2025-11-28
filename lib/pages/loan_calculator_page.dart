@@ -1,6 +1,11 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../models/loan_data.dart';
 import '../services/app_settings_service.dart';
+import '../services/loan_export_service.dart';
+import '../services/google_drive_service.dart';
 
 class LoanCalculatorPage extends StatefulWidget {
   const LoanCalculatorPage({super.key});
@@ -14,13 +19,21 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
   final _apartmentPriceController = TextEditingController(text: '300000');
   final _downPaymentController = TextEditingController(text: '20');
   final _interestRateController = TextEditingController(text: '3.5');
+  final _variableRateController = TextEditingController(text: '4.0');
   final _termYearsController = TextEditingController(text: '30');
   final _extraPaymentController = TextEditingController(text: '0');
+  final _fixedPeriodController = TextEditingController(text: '5');
 
   LoanComparison? _comparison;
-  late TabController _tabController;
   bool _isCalculated = false;
+  bool _isExporting = false;
   List<EarlyPayment> _earlyPayments = [];
+  InterestRateType _rateType = InterestRateType.fixed;
+  bool _useYearsForFixedPeriod = true; // true = years, false = percentage
+  bool _showMonthlyView = true; // true = monthly view, false = yearly view
+  int _selectedGraphType = 0; // 0 = Remaining Balance, 1 = Principal vs Interest
+  int? _selectedPaymentIndex; // For graph-to-list interaction
+  final ScrollController _amortizationScrollController = ScrollController();
 
   double get _loanAmount {
     final apartmentPrice = double.tryParse(_apartmentPriceController.text) ?? 0;
@@ -41,19 +54,15 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
   }
 
   @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-  }
-
-  @override
   void dispose() {
     _apartmentPriceController.dispose();
     _downPaymentController.dispose();
     _interestRateController.dispose();
+    _variableRateController.dispose();
     _termYearsController.dispose();
     _extraPaymentController.dispose();
-    _tabController.dispose();
+    _fixedPeriodController.dispose();
+    _amortizationScrollController.dispose();
     super.dispose();
   }
 
@@ -64,6 +73,29 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
       final termYears = int.parse(_termYearsController.text);
       final extraPayment = double.tryParse(_extraPaymentController.text) ?? 0;
 
+      // Handle combined rate configuration
+      CombinedInterestRateConfig? combinedConfig;
+      if (_rateType == InterestRateType.combined) {
+        final fixedRate = double.parse(_interestRateController.text);
+        final variableRate = double.parse(_variableRateController.text);
+        final fixedPeriodValue = double.parse(_fixedPeriodController.text);
+
+        if (_useYearsForFixedPeriod) {
+          combinedConfig = CombinedInterestRateConfig.fromYears(
+            fixedRate: fixedRate,
+            variableRate: variableRate,
+            fixedPeriodYears: fixedPeriodValue,
+          );
+        } else {
+          combinedConfig = CombinedInterestRateConfig.fromPercentage(
+            fixedRate: fixedRate,
+            variableRate: variableRate,
+            fixedPeriodPercent: fixedPeriodValue,
+            totalTermMonths: termYears * 12,
+          );
+        }
+      }
+
       setState(() {
         _comparison = LoanCalculator.comparePaymentOptions(
           loanAmount: loanAmount,
@@ -71,6 +103,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
           termMonths: termYears * 12,
           monthlyExtraPayment: extraPayment,
           earlyPayments: _earlyPayments,
+          combinedRateConfig: combinedConfig,
         );
         _isCalculated = true;
       });
@@ -109,6 +142,168 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
     return settings.currency.symbol;
   }
 
+  String _formatMonthDisplay(int month) {
+    // Calculate the date based on the current month
+    final startDate = DateTime.now();
+    final targetDate = DateTime(startDate.year, startDate.month + month - 1, 1);
+
+    // Format as "index - Month Year" (e.g., "1 - August 2025")
+    final monthNames = [
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
+    ];
+
+    return '$month - ${monthNames[targetDate.month - 1]} ${targetDate.year}';
+  }
+
+  Future<String?> _showFileNameDialog(String extension) async {
+    final defaultName = 'Loan_Analysis_${DateFormat('yyyy-MM-dd_HH-mm-ss').format(DateTime.now())}';
+    final controller = TextEditingController(text: defaultName);
+
+    return showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1E2432),
+          title: const Text(
+            'Export Document',
+            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Enter file name:',
+                style: TextStyle(color: Colors.white70, fontSize: 14),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: controller,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  hintText: 'Enter file name',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  suffixText: '.$extension',
+                  suffixStyle: const TextStyle(color: Colors.white70),
+                  filled: true,
+                  fillColor: const Color(0xFF14161F),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Color(0xFF4ECDC4)),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Color(0xFF4ECDC4)),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    borderSide: const BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Colors.white70),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final fileName = controller.text.trim();
+                if (fileName.isEmpty) {
+                  Navigator.of(context).pop(defaultName);
+                } else {
+                  Navigator.of(context).pop(fileName);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF4ECDC4),
+              ),
+              child: const Text(
+                'Export',
+                style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _exportAsExcel() async {
+    if (_comparison == null) {
+      print('ERROR: Cannot export - comparison is null');
+      return;
+    }
+
+    // Show filename dialog
+    final baseName = await _showFileNameDialog('xlsx');
+    if (baseName == null) return; // User cancelled
+
+    print('DEBUG: Starting Excel export...');
+    setState(() => _isExporting = true);
+
+    try {
+      print('DEBUG: Creating export service...');
+      final exportService = LoanExportService(
+        currencySymbol: _getCurrencySymbol(),
+        locale: 'de_DE',
+      );
+
+      final fileName = '$baseName.xlsx';
+      print('DEBUG: Generating Excel file: $fileName');
+
+      final excelBytes = await exportService.generateExcel(
+        comparison: _comparison!,
+        loanAmount: _loanAmount,
+        apartmentPrice: double.parse(_apartmentPriceController.text),
+        downPayment: _downPaymentAmount,
+        annualInterestRate: double.parse(_interestRateController.text),
+        termYears: int.parse(_termYearsController.text),
+      );
+
+      print('DEBUG: Excel generated successfully (${excelBytes.length} bytes)');
+      print('DEBUG: Uploading to Google Drive...');
+
+      final driveService = GoogleDriveService();
+      final fileId = await driveService.uploadExcelFile(
+        fileBytes: excelBytes,
+        fileName: fileName,
+      );
+
+      print('DEBUG: Upload complete, file ID: $fileId');
+
+      if (mounted && fileId != null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Excel file exported successfully: $fileName'),
+            backgroundColor: const Color(0xFF4ECDC4),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error exporting Excel: $e'),
+            backgroundColor: const Color(0xFFFF6B6B),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -139,6 +334,8 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
               const SizedBox(height: 24),
               if (_isCalculated && _comparison != null) ...[
                 _buildSummaryCards(),
+                const SizedBox(height: 16),
+                _buildExportButtons(),
                 const SizedBox(height: 24),
                 _buildTabView(),
               ],
@@ -262,12 +459,115 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
               ),
             ),
             const SizedBox(height: 16),
+            // Interest Rate Type Selector
+            const Text(
+              'Interest Rate Type',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF14161F),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: const Color(0xFF2D3748),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _buildRateTypeButton('Fixed', InterestRateType.fixed),
+                  ),
+                  Expanded(
+                    child: _buildRateTypeButton('Combined', InterestRateType.combined),
+                  ),
+                  Expanded(
+                    child: _buildRateTypeButton('Variable', InterestRateType.variable),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
             _buildTextField(
               controller: _interestRateController,
-              label: 'Annual Interest Rate',
+              label: _rateType == InterestRateType.combined ? 'Fixed Interest Rate' : 'Annual Interest Rate',
               suffix: '%',
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
+            if (_rateType == InterestRateType.combined) ...[
+              const SizedBox(height: 16),
+              _buildTextField(
+                controller: _variableRateController,
+                label: 'Variable Interest Rate',
+                suffix: '%',
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: _buildTextField(
+                      controller: _fixedPeriodController,
+                      label: 'Fixed Rate Period',
+                      suffix: _useYearsForFixedPeriod ? 'years' : '%',
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Unit',
+                          style: TextStyle(
+                            color: Color(0xFF9CA3AF),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          height: 56,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF14161F),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: const Color(0xFF2D3748),
+                              width: 1,
+                            ),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<bool>(
+                              value: _useYearsForFixedPeriod,
+                              dropdownColor: const Color(0xFF1E2432),
+                              style: const TextStyle(color: Colors.white, fontSize: 16),
+                              isExpanded: true,
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              items: const [
+                                DropdownMenuItem(value: true, child: Text('Years')),
+                                DropdownMenuItem(value: false, child: Text('%')),
+                              ],
+                              onChanged: (value) {
+                                setState(() {
+                                  _useYearsForFixedPeriod = value!;
+                                });
+                              },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             _buildTextField(
               controller: _termYearsController,
@@ -417,6 +717,69 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildExportButtons() {
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: _isExporting ? null : _exportAsExcel,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: const Color(0xFF4ECDC4),
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0xFF2D3748),
+          padding: const EdgeInsets.symmetric(vertical: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          elevation: 0,
+        ),
+        icon: _isExporting
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Icon(Icons.table_chart, size: 20),
+        label: Text(
+          _isExporting ? 'Exporting...' : 'Export to Excel',
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRateTypeButton(String label, InterestRateType type) {
+    final isSelected = _rateType == type;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _rateType = type;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF4ECDC4) : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: isSelected ? Colors.white : const Color(0xFF9CA3AF),
+            fontSize: 14,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+          ),
+        ),
+      ),
     );
   }
 
@@ -605,92 +968,205 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
   }
 
   Widget _buildTabView() {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E2432),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            decoration: const BoxDecoration(
-              border: Border(
-                bottom: BorderSide(
-                  color: Color(0xFF2D3748),
-                  width: 1,
-                ),
+    return SizedBox(
+      height: 800, // Fixed height to constrain the Expanded widgets
+      child: Container(
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E2432),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            // Header with title and graph selector
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Amortization',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF14161F),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFF4ECDC4), width: 1),
+                    ),
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<int>(
+                        value: _selectedGraphType,
+                        dropdownColor: const Color(0xFF14161F),
+                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                        icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF4ECDC4), size: 20),
+                        items: const [
+                          DropdownMenuItem(value: 0, child: Text('Balance')),
+                          DropdownMenuItem(value: 1, child: Text('Principal/Interest')),
+                        ],
+                        onChanged: (value) {
+                          setState(() {
+                            _selectedGraphType = value!;
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: TabBar(
-              controller: _tabController,
-              indicatorColor: const Color(0xFF4ECDC4),
-              labelColor: const Color(0xFF4ECDC4),
-              unselectedLabelColor: const Color(0xFF9CA3AF),
-              labelStyle: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-              ),
-              tabs: const [
-                Tab(text: 'Amortization'),
-                Tab(text: 'Charts'),
-                Tab(text: 'Summary'),
-              ],
+            // Graph (top half - 50%)
+            Expanded(
+              flex: 1,
+              child: _buildChart(),
             ),
-          ),
-          SizedBox(
-            height: 500,
-            child: TabBarView(
-              controller: _tabController,
-              children: [
-                _buildAmortizationTable(),
-                _buildChartsView(),
-                _buildSummaryView(),
-              ],
+            const Divider(color: Color(0xFF2D3748), height: 1),
+            // Amortization list (bottom half - 50%)
+            Expanded(
+              flex: 1,
+              child: _buildAmortizationList(),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildAmortizationTable() {
+  Widget _buildChart() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: _selectedGraphType == 0
+          ? _buildBalanceLineChart()
+          : _buildPrincipalInterestStackedChart(),
+    );
+  }
+
+  Widget _buildAmortizationList() {
     final scenario = _comparison!.acceleratedScenario.monthlyExtraPayment > 0 ||
             _comparison!.acceleratedScenario.earlyPayments.isNotEmpty
         ? _comparison!.acceleratedScenario
         : _comparison!.standardScenario;
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(16),
-      itemCount: scenario.payments.length,
-      itemBuilder: (context, index) {
-        final payment = scenario.payments[index];
-        return _buildPaymentRow(payment);
-      },
+    // Filter payments based on view mode
+    final payments = _showMonthlyView
+        ? scenario.payments
+        : scenario.payments.where((p) => p.month % 12 == 0 || p.month == scenario.payments.last.month).toList();
+
+    return Column(
+      children: [
+        // Toggle button for month/year view
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E2432),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF4ECDC4), width: 1.5),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _showMonthlyView = true;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: _showMonthlyView ? const Color(0xFF4ECDC4) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Monthly',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: _showMonthlyView ? const Color(0xFF14161F) : const Color(0xFF9CA3AF),
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _showMonthlyView = false;
+                      });
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      decoration: BoxDecoration(
+                        color: !_showMonthlyView ? const Color(0xFF4ECDC4) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        'Yearly',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: !_showMonthlyView ? const Color(0xFF14161F) : const Color(0xFF9CA3AF),
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            controller: _amortizationScrollController,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: payments.length,
+            itemBuilder: (context, index) {
+              final payment = payments[index];
+              final isSelected = _selectedPaymentIndex != null && payment.month == _selectedPaymentIndex;
+              return _buildPaymentRow(payment, isSelected);
+            },
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildPaymentRow(LoanPayment payment) {
+  Widget _buildPaymentRow(LoanPayment payment, bool isSelected) {
     final hasOneTimePayment = payment.oneTimePayment > 0;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFF14161F),
+        color: isSelected ? const Color(0xFF4ECDC4).withValues(alpha: 0.15) : const Color(0xFF14161F),
         borderRadius: BorderRadius.circular(12),
         border: hasOneTimePayment
             ? Border.all(
                 color: const Color(0xFFFFA500).withValues(alpha: 0.5),
                 width: 2,
               )
-            : null,
+            : isSelected
+                ? Border.all(
+                    color: const Color(0xFF4ECDC4),
+                    width: 2,
+                  )
+                : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -701,7 +1177,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
               Row(
                 children: [
                   Text(
-                    'Month ${payment.month}',
+                    _formatMonthDisplay(payment.month),
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -815,225 +1291,341 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage> with SingleTick
     );
   }
 
-  Widget _buildChartsView() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          _buildBalanceChart(),
-          const SizedBox(height: 24),
-          _buildPaymentBreakdownChart(),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBalanceChart() {
+  Widget _buildBalanceLineChart() {
     final standard = _comparison!.standardScenario;
     final reduceTerm = _comparison!.reduceTermScenario;
     final reducePayment = _comparison!.reducePaymentScenario;
     final hasExtraPayment = reduceTerm.monthlyExtraPayment > 0 || reduceTerm.earlyPayments.isNotEmpty;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Remaining Balance Over Time',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
+    // Sample data points (every 12 months for performance)
+    final sampleInterval = 12;
+    final maxPoints = (standard.payments.length / sampleInterval).ceil();
+
+    return LineChart(
+      LineChartData(
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: true,
+          horizontalInterval: _getBalanceInterval(standard.payments.first.remainingBalance),
+          verticalInterval: (maxPoints / 5).ceilToDouble(),
+          getDrawingHorizontalLine: (value) => FlLine(
+            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            strokeWidth: 1,
+          ),
+          getDrawingVerticalLine: (value) => FlLine(
+            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            strokeWidth: 1,
           ),
         ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 200,
-          child: CustomPaint(
-            size: const Size(double.infinity, 200),
-            painter: BalanceChartPainter(
-              standardPayments: standard.payments,
-              reduceTermPayments: hasExtraPayment ? reduceTerm.payments : null,
-              reducePaymentPayments: hasExtraPayment ? reducePayment.payments : null,
+        titlesData: FlTitlesData(
+          show: true,
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 30,
+              interval: (maxPoints / 5).ceilToDouble(),
+              getTitlesWidget: (value, meta) {
+                final monthIndex = value.toInt() * sampleInterval;
+                final years = (monthIndex / 12).floor();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '${years}y',
+                    style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10),
+                  ),
+                );
+              },
+            ),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: _getBalanceInterval(standard.payments.first.remainingBalance),
+              reservedSize: 50,
+              getTitlesWidget: (value, meta) {
+                return Text(
+                  NumberFormat.compact().format(value),
+                  style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10),
+                );
+              },
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 16,
-          runSpacing: 8,
-          children: [
-            _buildLegendItem('Standard', const Color(0xFF9CA3AF)),
-            if (hasExtraPayment) ...[
-              _buildLegendItem('Reduce Term (-${_comparison!.reduceTermTimeSaved}mo)', const Color(0xFF4ECDC4)),
-              _buildLegendItem('Reduce Payment', const Color(0xFFFFA500)),
-            ],
-          ],
+        borderData: FlBorderData(
+          show: true,
+          border: Border.all(color: const Color(0xFF2D3748)),
         ),
-      ],
-    );
-  }
+        minX: 0,
+        maxX: maxPoints.toDouble() - 1,
+        minY: 0,
+        maxY: standard.payments.first.remainingBalance * 1.1,
+        lineBarsData: [
+          _createBalanceLineData(standard.payments, const Color(0xFF9CA3AF), sampleInterval),
+          if (hasExtraPayment)
+            _createBalanceLineData(reduceTerm.payments, const Color(0xFF4ECDC4), sampleInterval),
+          if (hasExtraPayment)
+            _createBalanceLineData(reducePayment.payments, const Color(0xFFFFA500), sampleInterval),
+        ],
+        lineTouchData: LineTouchData(
+          enabled: true,
+          touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
+            if (response != null && response.lineBarSpots != null && response.lineBarSpots!.isNotEmpty) {
+              final spot = response.lineBarSpots!.first;
+              final monthIndex = (spot.x.toInt() * sampleInterval).clamp(0, standard.payments.length - 1);
+              setState(() {
+                _selectedPaymentIndex = monthIndex + 1; // month is 1-indexed
+              });
+              _scrollToPayment(monthIndex);
+            }
+          },
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipItems: (List<LineBarSpot> touchedSpots) {
+              return touchedSpots.map((spot) {
+                final monthIndex = spot.x.toInt() * sampleInterval;
+                final years = (monthIndex / 12).floor();
+                final months = monthIndex % 12;
+                final period = years > 0 ? '${years}y ${months}m' : '${months}m';
 
-  Widget _buildLegendItem(String label, Color color) {
-    return Row(
-      children: [
-        Container(
-          width: 16,
-          height: 3,
-          color: color,
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Color(0xFF9CA3AF),
-            fontSize: 12,
+                String strategyName;
+                if (spot.barIndex == 0) {
+                  strategyName = 'Standard';
+                } else if (spot.barIndex == 1) {
+                  strategyName = 'Reduce Term';
+                } else {
+                  strategyName = 'Reduce Payment';
+                }
+
+                return LineTooltipItem(
+                  '$strategyName\\n$period\\n${_formatCurrency(spot.y)}',
+                  const TextStyle(color: Colors.white, fontSize: 11),
+                );
+              }).toList();
+            },
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildPaymentBreakdownChart() {
+  LineChartBarData _createBalanceLineData(List<LoanPayment> payments, Color color, int sampleInterval) {
+    final spots = <FlSpot>[];
+    for (int i = 0; i < payments.length; i += sampleInterval) {
+      final spotIndex = i ~/ sampleInterval;
+      spots.add(FlSpot(spotIndex.toDouble(), payments[i].remainingBalance));
+    }
+    // Add final payment
+    if (payments.length % sampleInterval != 0) {
+      final finalIndex = (payments.length / sampleInterval).floor();
+      spots.add(FlSpot(finalIndex.toDouble(), payments.last.remainingBalance));
+    }
+
+    return LineChartBarData(
+      spots: spots,
+      isCurved: true,
+      color: color,
+      barWidth: 3,
+      isStrokeCapRound: true,
+      dotData: FlDotData(
+        show: true,
+        getDotPainter: (spot, percent, barData, index) {
+          return FlDotCirclePainter(
+            radius: 3,
+            color: color,
+            strokeWidth: 0,
+          );
+        },
+      ),
+      belowBarData: BarAreaData(show: false),
+    );
+  }
+
+  double _getBalanceInterval(double maxBalance) {
+    if (maxBalance > 100000) return 50000;
+    if (maxBalance > 50000) return 25000;
+    if (maxBalance > 20000) return 10000;
+    return 5000;
+  }
+
+  void _scrollToPayment(int monthIndex) {
     final scenario = _comparison!.acceleratedScenario.monthlyExtraPayment > 0 ||
             _comparison!.acceleratedScenario.earlyPayments.isNotEmpty
         ? _comparison!.acceleratedScenario
         : _comparison!.standardScenario;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Principal vs Interest Over Time',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
+    final payments = _showMonthlyView
+        ? scenario.payments
+        : scenario.payments.where((p) => p.month % 12 == 0 || p.month == scenario.payments.last.month).toList();
+
+    // Find the index in the filtered list
+    final targetMonth = monthIndex + 1;
+    final listIndex = payments.indexWhere((p) => p.month == targetMonth);
+
+    if (listIndex >= 0 && _amortizationScrollController.hasClients) {
+      final itemHeight = 180.0; // Approximate height of each payment row
+      final scrollPosition = listIndex * itemHeight;
+      _amortizationScrollController.animateTo(
+        scrollPosition,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  Widget _buildPrincipalInterestStackedChart() {
+    final scenario = _comparison!.acceleratedScenario.monthlyExtraPayment > 0 ||
+            _comparison!.acceleratedScenario.earlyPayments.isNotEmpty
+        ? _comparison!.reduceTermScenario
+        : _comparison!.standardScenario;
+
+    // Sample data points (every 12 months for performance)
+    final sampleInterval = 12;
+    final maxPoints = (scenario.payments.length / sampleInterval).ceil();
+    final maxPayment = scenario.payments.map((p) => p.principal + p.interest).reduce((a, b) => a > b ? a : b);
+
+    return LineChart(
+      LineChartData(
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: true,
+          horizontalInterval: _getPaymentInterval(maxPayment),
+          verticalInterval: (maxPoints / 5).ceilToDouble(),
+          getDrawingHorizontalLine: (value) => FlLine(
+            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            strokeWidth: 1,
+          ),
+          getDrawingVerticalLine: (value) => FlLine(
+            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            strokeWidth: 1,
           ),
         ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 200,
-          child: CustomPaint(
-            size: const Size(double.infinity, 200),
-            painter: PaymentBreakdownChartPainter(
-              payments: scenario.payments,
+        titlesData: FlTitlesData(
+          show: true,
+          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 30,
+              interval: (maxPoints / 5).ceilToDouble(),
+              getTitlesWidget: (value, meta) {
+                final monthIndex = value.toInt() * sampleInterval;
+                final years = (monthIndex / 12).floor();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    '${years}y',
+                    style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10),
+                  ),
+                );
+              },
+            ),
+          ),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              interval: _getPaymentInterval(maxPayment),
+              reservedSize: 50,
+              getTitlesWidget: (value, meta) {
+                return Text(
+                  NumberFormat.compact().format(value),
+                  style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 10),
+                );
+              },
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _buildLegendItem('Principal', const Color(0xFF4ECDC4)),
-            const SizedBox(width: 24),
-            _buildLegendItem('Interest', const Color(0xFFFF6B6B)),
-          ],
+        borderData: FlBorderData(
+          show: true,
+          border: Border.all(color: const Color(0xFF2D3748)),
         ),
-      ],
+        minX: 0,
+        maxX: maxPoints.toDouble() - 1,
+        minY: 0,
+        maxY: maxPayment * 1.1,
+        lineBarsData: [
+          // Total (Principal + Interest) as filled area
+          _createStackedAreaData(scenario.payments, sampleInterval, true),
+          // Principal only as filled area on top
+          _createStackedAreaData(scenario.payments, sampleInterval, false),
+        ],
+        lineTouchData: LineTouchData(
+          enabled: true,
+          touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
+            if (response != null && response.lineBarSpots != null && response.lineBarSpots!.isNotEmpty) {
+              final spot = response.lineBarSpots!.first;
+              final monthIndex = (spot.x.toInt() * sampleInterval).clamp(0, scenario.payments.length - 1);
+              setState(() {
+                _selectedPaymentIndex = monthIndex + 1;
+              });
+              _scrollToPayment(monthIndex);
+            }
+          },
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipItems: (List<LineBarSpot> touchedSpots) {
+              if (touchedSpots.isEmpty) return [];
+              final spot = touchedSpots.first;
+              final monthIndex = spot.x.toInt() * sampleInterval;
+              final payment = scenario.payments[monthIndex.clamp(0, scenario.payments.length - 1)];
+              final years = (monthIndex / 12).floor();
+              final months = monthIndex % 12;
+              final period = years > 0 ? '${years}y ${months}m' : '${months}m';
+
+              return [
+                LineTooltipItem(
+                  '$period\\nPrincipal: ${_formatCurrency(payment.principal)}\\nInterest: ${_formatCurrency(payment.interest)}',
+                  const TextStyle(color: Colors.white, fontSize: 11),
+                ),
+              ];
+            },
+          ),
+        ),
+      ),
     );
   }
 
-  Widget _buildSummaryView() {
-    final standard = _comparison!.standardScenario;
-    final accelerated = _comparison!.acceleratedScenario;
-    final hasExtraPayment = accelerated.monthlyExtraPayment > 0 || accelerated.earlyPayments.isNotEmpty;
+  LineChartBarData _createStackedAreaData(List<LoanPayment> payments, int sampleInterval, bool isTotal) {
+    final spots = <FlSpot>[];
+    for (int i = 0; i < payments.length; i += sampleInterval) {
+      final spotIndex = i ~/ sampleInterval;
+      final payment = payments[i];
+      final value = isTotal
+          ? payment.principal + payment.interest
+          : payment.principal;
+      spots.add(FlSpot(spotIndex.toDouble(), value));
+    }
+    // Add final payment
+    if (payments.length % sampleInterval != 0) {
+      final finalIndex = (payments.length / sampleInterval).floor();
+      final payment = payments.last;
+      final value = isTotal
+          ? payment.principal + payment.interest
+          : payment.principal;
+      spots.add(FlSpot(finalIndex.toDouble(), value));
+    }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _buildSummarySection(
-          'Standard Payment Plan',
-          [
-            _buildSummaryRow('Monthly Payment', _formatCurrency(standard.payments.first.payment)),
-            _buildSummaryRow('Number of Payments', '${standard.actualTermMonths} months'),
-            _buildSummaryRow('Total Principal', _formatCurrency(standard.loanAmount)),
-            _buildSummaryRow('Total Interest', _formatCurrency(standard.totalInterestPaid)),
-            _buildSummaryRow('Total Paid', _formatCurrency(standard.totalPaid)),
-          ],
-        ),
-        if (hasExtraPayment) ...[
-          const SizedBox(height: 24),
-          _buildSummarySection(
-            'Accelerated Payment Plan',
-            [
-              _buildSummaryRow('Monthly Payment', _formatCurrency(accelerated.payments.first.payment)),
-              if (accelerated.monthlyExtraPayment > 0)
-                _buildSummaryRow('Extra Payment', _formatCurrency(accelerated.monthlyExtraPayment)),
-              if (accelerated.monthlyExtraPayment > 0)
-                _buildSummaryRow(
-                    'Total Monthly', _formatCurrency(accelerated.payments.first.payment + accelerated.monthlyExtraPayment)),
-              if (accelerated.earlyPayments.isNotEmpty)
-                _buildSummaryRow('One-Time Payments', '${accelerated.earlyPayments.length} scheduled'),
-              if (accelerated.totalEarlyPayments > 0)
-                _buildSummaryRow('Total Early Payments', _formatCurrency(accelerated.totalEarlyPayments)),
-              _buildSummaryRow('Number of Payments', '${accelerated.actualTermMonths} months'),
-              _buildSummaryRow('Total Interest', _formatCurrency(accelerated.totalInterestPaid)),
-              _buildSummaryRow('Total Paid', _formatCurrency(accelerated.totalPaid)),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _buildSummarySection(
-            'Savings',
-            [
-              _buildSummaryRow('Time Saved', '${_comparison!.timeSavedMonths} months', const Color(0xFF4ECDC4)),
-              _buildSummaryRow('Interest Saved', _formatCurrency(_comparison!.interestSavings), const Color(0xFF4ECDC4)),
-            ],
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildSummarySection(String title, List<Widget> children) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF14161F),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          ...children,
-        ],
+    return LineChartBarData(
+      spots: spots,
+      isCurved: true,
+      color: isTotal ? const Color(0xFFFF6B6B) : const Color(0xFF4ECDC4),
+      barWidth: 0,
+      isStrokeCapRound: true,
+      dotData: const FlDotData(show: false),
+      belowBarData: BarAreaData(
+        show: true,
+        color: isTotal
+            ? const Color(0xFFFF6B6B).withValues(alpha: 0.3)
+            : const Color(0xFF4ECDC4).withValues(alpha: 0.5),
       ),
     );
   }
 
-  Widget _buildSummaryRow(String label, String value, [Color? valueColor]) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFF9CA3AF),
-              fontSize: 14,
-            ),
-          ),
-          Text(
-            value,
-            style: TextStyle(
-              color: valueColor ?? Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
+  double _getPaymentInterval(double maxPayment) {
+    if (maxPayment > 5000) return 2000;
+    if (maxPayment > 2000) return 1000;
+    if (maxPayment > 1000) return 500;
+    return 200;
   }
 }
 
@@ -1247,88 +1839,417 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
   }
 }
 
+// Interactive widget for balance chart with touch tooltip
+class InteractiveBalanceChart extends StatefulWidget {
+  final List<LoanPayment> standardPayments;
+  final List<LoanPayment>? reduceTermPayments;
+  final List<LoanPayment>? reducePaymentPayments;
+  final String Function(double) formatCurrency;
+
+  const InteractiveBalanceChart({
+    super.key,
+    required this.standardPayments,
+    this.reduceTermPayments,
+    this.reducePaymentPayments,
+    required this.formatCurrency,
+  });
+
+  @override
+  State<InteractiveBalanceChart> createState() => _InteractiveBalanceChartState();
+}
+
+class _InteractiveBalanceChartState extends State<InteractiveBalanceChart> {
+  Offset? _touchPosition;
+  int? _selectedYearIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTapDown: (details) {
+            _updateSelection(details.localPosition);
+          },
+          onPanUpdate: (details) {
+            _updateSelection(details.localPosition);
+          },
+          onPanEnd: (_) {
+            setState(() {
+              _touchPosition = null;
+              _selectedYearIndex = null;
+            });
+          },
+          child: Stack(
+            children: [
+              SizedBox(
+                height: 300,
+                child: CustomPaint(
+                  size: const Size(double.infinity, 300),
+                  painter: BalanceChartPainter(
+                    standardPayments: widget.standardPayments,
+                    reduceTermPayments: widget.reduceTermPayments,
+                    reducePaymentPayments: widget.reducePaymentPayments,
+                    selectedYearIndex: _selectedYearIndex,
+                  ),
+                ),
+              ),
+              if (_touchPosition != null && _selectedYearIndex != null)
+                Positioned(
+                  left: _touchPosition!.dx + 10,
+                  top: _touchPosition!.dy,
+                  child: _buildTooltip(),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 16,
+          runSpacing: 8,
+          children: [
+            _buildLegendItem('Standard', const Color(0xFF9CA3AF)),
+            if (widget.reduceTermPayments != null) ...[
+              _buildLegendItem('Reduce Term', const Color(0xFF4ECDC4)),
+              _buildLegendItem('Reduce Payment', const Color(0xFFFFA500)),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _updateSelection(Offset localPosition) {
+    const chartLeft = 60.0;
+    const chartTop = 30.0;
+    final chartRight = context.size!.width - 10.0;
+    final chartBottom = 300.0 - 50.0;
+    final chartWidth = chartRight - chartLeft;
+
+    if (localPosition.dx < chartLeft || localPosition.dx > chartRight ||
+        localPosition.dy < chartTop || localPosition.dy > chartBottom) {
+      setState(() {
+        _touchPosition = null;
+        _selectedYearIndex = null;
+      });
+      return;
+    }
+
+    final maxYears = (widget.standardPayments.length / 12).ceil();
+    final relativeX = localPosition.dx - chartLeft;
+    final yearPosition = (relativeX / chartWidth) * maxYears;
+    final nearestYear = yearPosition.round();
+
+    setState(() {
+      _touchPosition = localPosition;
+      _selectedYearIndex = nearestYear;
+    });
+  }
+
+  Widget _buildTooltip() {
+    if (_selectedYearIndex == null) return const SizedBox.shrink();
+
+    final monthIndex = (_selectedYearIndex! * 12).clamp(0, widget.standardPayments.length - 1);
+    final standardPayment = widget.standardPayments[monthIndex];
+    final date = DateTime.now().add(Duration(days: monthIndex * 30));
+    final dateStr = '${_getMonthName(date.month)} ${date.year}';
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E2432),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF4ECDC4), width: 2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            dateStr,
+            style: const TextStyle(
+              color: Color(0xFF4ECDC4),
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildTooltipRow('Standard', standardPayment.remainingBalance, const Color(0xFF9CA3AF)),
+          if (widget.reduceTermPayments != null && monthIndex < widget.reduceTermPayments!.length)
+            _buildTooltipRow('Reduce Term', widget.reduceTermPayments![monthIndex].remainingBalance, const Color(0xFF4ECDC4)),
+          if (widget.reducePaymentPayments != null && monthIndex < widget.reducePaymentPayments!.length)
+            _buildTooltipRow('Reduce Payment', widget.reducePaymentPayments![monthIndex].remainingBalance, const Color(0xFFFFA500)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTooltipRow(String label, double value, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 12,
+            height: 3,
+            color: color,
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$label: ${widget.formatCurrency(value)}',
+            style: const TextStyle(color: Colors.white, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 16,
+          height: 3,
+          color: color,
+        ),
+        const SizedBox(width: 8),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF9CA3AF),
+            fontSize: 12,
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _getMonthName(int month) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month - 1];
+  }
+}
+
 // Custom painter for balance over time chart
 class BalanceChartPainter extends CustomPainter {
   final List<LoanPayment> standardPayments;
   final List<LoanPayment>? reduceTermPayments;
   final List<LoanPayment>? reducePaymentPayments;
+  final int? selectedYearIndex;
 
   BalanceChartPainter({
     required this.standardPayments,
     this.reduceTermPayments,
     this.reducePaymentPayments,
+    this.selectedYearIndex,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
     final maxBalance = standardPayments.first.remainingBalance + standardPayments.first.payment;
+    final maxYears = (standardPayments.length / 12).ceil();
     final maxMonths = standardPayments.length;
 
-    // Draw standard scenario
-    paint.color = const Color(0xFF9CA3AF);
-    _drawLine(canvas, size, standardPayments, maxBalance, maxMonths, paint);
+    // Chart area (leave margins for axes labels)
+    const chartLeft = 60.0;
+    const chartTop = 30.0;
+    final chartRight = size.width - 10.0;
+    final chartBottom = size.height - 50.0;
+    final chartWidth = chartRight - chartLeft;
+    final chartHeight = chartBottom - chartTop;
 
-    // Draw reduce term scenario if available
+    // Background with light mint fill
+    final bgPaint = Paint()
+      ..color = const Color(0xFF4ECDC4).withValues(alpha: 0.05)
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(Rect.fromLTRB(chartLeft, chartTop, chartRight, chartBottom), bgPaint);
+
+    // Draw Y-axis labels (euros with K suffix)
+    _drawYAxisLabels(canvas, chartLeft, chartTop, chartHeight, maxBalance);
+
+    // Draw X-axis labels (years)
+    _drawXAxisLabels(canvas, chartLeft, chartBottom, chartWidth, maxYears);
+
+    // Draw grid lines
+    _drawGrid(canvas, chartLeft, chartTop, chartRight, chartBottom, maxYears);
+
+    // Draw filled area between standard and reduce term (if exists)
     if (reduceTermPayments != null) {
-      paint.color = const Color(0xFF4ECDC4);
-      _drawLine(canvas, size, reduceTermPayments!, maxBalance, maxMonths, paint);
-
-      // Draw time saved annotation
-      final termEndX = (reduceTermPayments!.length / maxMonths) * size.width;
-      final standardEndX = size.width;
-
-      // Draw bracket showing time difference
-      final bracketY = size.height * 0.9;
-      final bracketPaint = Paint()
-        ..color = const Color(0xFF4ECDC4)
-        ..strokeWidth = 1
-        ..style = PaintingStyle.stroke;
-
-      // Horizontal line
-      canvas.drawLine(
-        Offset(termEndX, bracketY),
-        Offset(standardEndX, bracketY),
-        bracketPaint,
-      );
-
-      // End ticks
-      canvas.drawLine(Offset(termEndX, bracketY - 5), Offset(termEndX, bracketY + 5), bracketPaint);
-      canvas.drawLine(Offset(standardEndX, bracketY - 5), Offset(standardEndX, bracketY + 5), bracketPaint);
+      _drawFilledArea(canvas, chartLeft, chartTop, chartWidth, chartHeight, maxBalance, maxMonths);
     }
 
-    // Draw reduce payment scenario if available
-    if (reducePaymentPayments != null) {
-      paint.color = const Color(0xFFFFA500);
-      _drawLine(canvas, size, reducePaymentPayments!, maxBalance, maxMonths, paint);
-    }
+    // Draw the main line with sample points
+    _drawLineWithSamples(canvas, chartLeft, chartTop, chartWidth, chartHeight, maxBalance, maxMonths);
 
     // Draw axes
     final axisPaint = Paint()
-      ..color = const Color(0xFF2D3748)
-      ..strokeWidth = 1;
+      ..color = const Color(0xFF9CA3AF)
+      ..strokeWidth = 2;
 
-    canvas.drawLine(
-      Offset(0, size.height),
-      Offset(size.width, size.height),
-      axisPaint,
-    );
-    canvas.drawLine(
-      const Offset(0, 0),
-      Offset(0, size.height),
-      axisPaint,
-    );
+    canvas.drawLine(Offset(chartLeft, chartTop), Offset(chartLeft, chartBottom), axisPaint);
+    canvas.drawLine(Offset(chartLeft, chartBottom), Offset(chartRight, chartBottom), axisPaint);
   }
 
-  void _drawLine(Canvas canvas, Size size, List<LoanPayment> payments, double maxBalance, int maxMonths, Paint paint) {
+  void _drawYAxisLabels(Canvas canvas, double chartLeft, double chartTop, double chartHeight, double maxBalance) {
+    const steps = 5;
+    for (int i = 0; i <= steps; i++) {
+      final value = (maxBalance / steps) * (steps - i);
+      final y = chartTop + (chartHeight / steps) * i;
+
+      // Format with K suffix
+      String label;
+      if (value >= 1000) {
+        label = '${(value / 1000).toStringAsFixed(0)}k';
+      } else {
+        label = value.toStringAsFixed(0);
+      }
+
+      final textSpan = TextSpan(
+        text: label,
+        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: ui.TextDirection.ltr,
+        textAlign: TextAlign.right,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(chartLeft - textPainter.width - 8, y - textPainter.height / 2));
+    }
+  }
+
+  void _drawXAxisLabels(Canvas canvas, double chartLeft, double chartBottom, double chartWidth, int maxYears) {
+    const yearStep = 5; // Always use step of 5 years
+    final steps = (maxYears / yearStep).ceil();
+
+    for (int i = 0; i <= steps; i++) {
+      final year = yearStep * i;
+      if (year > maxYears) break;
+
+      final x = chartLeft + (chartWidth / maxYears) * year;
+
+      final textSpan = TextSpan(
+        text: '$year',
+        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: ui.TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(x - textPainter.width / 2, chartBottom + 10));
+    }
+  }
+
+  void _drawGrid(Canvas canvas, double chartLeft, double chartTop, double chartRight, double chartBottom, int maxYears) {
+    final gridPaint = Paint()
+      ..color = const Color(0xFF2D3748).withValues(alpha: 0.3)
+      ..strokeWidth = 0.5;
+
+    // Horizontal grid lines
+    const ySteps = 5;
+    final yStepHeight = (chartBottom - chartTop) / ySteps;
+    for (int i = 0; i <= ySteps; i++) {
+      final y = chartTop + yStepHeight * i;
+      canvas.drawLine(Offset(chartLeft, y), Offset(chartRight, y), gridPaint);
+    }
+
+    // Vertical grid lines (every 5 years)
+    const yearStep = 5;
+    final xStepWidth = (chartRight - chartLeft) / maxYears * yearStep;
+    final steps = (maxYears / yearStep).ceil();
+    for (int i = 0; i <= steps; i++) {
+      final x = chartLeft + xStepWidth * i;
+      canvas.drawLine(Offset(x, chartTop), Offset(x, chartBottom), gridPaint);
+    }
+  }
+
+  void _drawFilledArea(Canvas canvas, double chartLeft, double chartTop, double chartWidth, double chartHeight, double maxBalance, int maxMonths) {
+    final payments = reduceTermPayments!;
+
+    final fillPath = Path();
+
+    // Start from first point of reduce term
+    final startX = chartLeft;
+    final startY = chartTop + chartHeight - (payments[0].remainingBalance / maxBalance) * chartHeight;
+    fillPath.moveTo(startX, startY);
+
+    // Follow reduce term line
+    for (int i = 0; i < payments.length; i++) {
+      final monthInYears = (i / 12);
+      final x = chartLeft + (monthInYears / (maxMonths / 12)) * chartWidth;
+      final y = chartTop + chartHeight - (payments[i].remainingBalance / maxBalance) * chartHeight;
+      fillPath.lineTo(x, y);
+    }
+
+    // Go to corresponding point on standard line
+    final reduceTermEndMonth = payments.length - 1;
+    if (reduceTermEndMonth < standardPayments.length) {
+      final monthInYears = (reduceTermEndMonth / 12);
+      final x = chartLeft + (monthInYears / (maxMonths / 12)) * chartWidth;
+      final standardY = chartTop + chartHeight - (standardPayments[reduceTermEndMonth].remainingBalance / maxBalance) * chartHeight;
+      fillPath.lineTo(x, standardY);
+
+      // Follow standard line backwards to start
+      for (int i = reduceTermEndMonth; i >= 0; i--) {
+        final monthInYears = (i / 12);
+        final x = chartLeft + (monthInYears / (maxMonths / 12)) * chartWidth;
+        final y = chartTop + chartHeight - (standardPayments[i].remainingBalance / maxBalance) * chartHeight;
+        fillPath.lineTo(x, y);
+      }
+    }
+
+    fillPath.close();
+
+    final fillPaint = Paint()
+      ..color = const Color(0xFF4ECDC4).withValues(alpha: 0.15)
+      ..style = PaintingStyle.fill;
+
+    canvas.drawPath(fillPath, fillPaint);
+  }
+
+  void _drawLineWithSamples(Canvas canvas, double chartLeft, double chartTop, double chartWidth, double chartHeight, double maxBalance, int maxMonths) {
+    // Draw standard line
+    _drawSingleLine(canvas, chartLeft, chartTop, chartWidth, chartHeight, maxBalance, maxMonths,
+        standardPayments, const Color(0xFF9CA3AF), false);
+
+    // Draw reduce term line if available
+    if (reduceTermPayments != null) {
+      _drawSingleLine(canvas, chartLeft, chartTop, chartWidth, chartHeight, maxBalance, maxMonths,
+          reduceTermPayments!, const Color(0xFF4ECDC4), true);
+    }
+
+    // Draw reduce payment line if available
+    if (reducePaymentPayments != null) {
+      _drawSingleLine(canvas, chartLeft, chartTop, chartWidth, chartHeight, maxBalance, maxMonths,
+          reducePaymentPayments!, const Color(0xFFFFA500), true);
+    }
+  }
+
+  void _drawSingleLine(Canvas canvas, double chartLeft, double chartTop, double chartWidth, double chartHeight,
+      double maxBalance, int maxMonths, List<LoanPayment> payments, Color color, bool drawSamples) {
+    // Draw line
+    final linePaint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..style = PaintingStyle.stroke;
+
     final path = Path();
 
     for (int i = 0; i < payments.length; i++) {
-      final x = (i / maxMonths) * size.width;
-      final y = size.height - (payments[i].remainingBalance / maxBalance) * size.height;
+      final monthInYears = (i / 12);
+      final x = chartLeft + (monthInYears / (maxMonths / 12)) * chartWidth;
+      final y = chartTop + chartHeight - (payments[i].remainingBalance / maxBalance) * chartHeight;
 
       if (i == 0) {
         path.moveTo(x, y);
@@ -1337,57 +2258,348 @@ class BalanceChartPainter extends CustomPainter {
       }
     }
 
-    canvas.drawPath(path, paint);
-  }
+    canvas.drawPath(path, linePaint);
 
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
-}
+    // Draw sample points every 12 months
+    if (drawSamples) {
+      final pointPaint = Paint()
+        ..color = color
+        ..style = PaintingStyle.fill;
 
-// Custom painter for payment breakdown chart
-class PaymentBreakdownChartPainter extends CustomPainter {
-  final List<LoanPayment> payments;
+      for (int i = 0; i < payments.length; i += 12) {
+        final monthInYears = (i / 12);
+        final x = chartLeft + (monthInYears / (maxMonths / 12)) * chartWidth;
+        final y = chartTop + chartHeight - (payments[i].remainingBalance / maxBalance) * chartHeight;
 
-  PaymentBreakdownChartPainter({required this.payments});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final maxPayment = payments.map((p) => p.payment).reduce((a, b) => a > b ? a : b);
-    final barWidth = size.width / payments.length;
-    final sampleSize = (payments.length / 50).ceil(); // Show every Nth payment for readability
-
-    for (int i = 0; i < payments.length; i += sampleSize) {
-      final payment = payments[i];
-      final x = (i / payments.length) * size.width;
-
-      // Draw interest (bottom)
-      final interestHeight = (payment.interest / maxPayment) * size.height;
-      final interestRect = Rect.fromLTWH(
-        x,
-        size.height - interestHeight,
-        barWidth * sampleSize * 0.8,
-        interestHeight,
-      );
-      canvas.drawRect(
-        interestRect,
-        Paint()..color = const Color(0xFFFF6B6B),
-      );
-
-      // Draw principal (top)
-      final principalHeight = (payment.principal / maxPayment) * size.height;
-      final principalRect = Rect.fromLTWH(
-        x,
-        size.height - interestHeight - principalHeight,
-        barWidth * sampleSize * 0.8,
-        principalHeight,
-      );
-      canvas.drawRect(
-        principalRect,
-        Paint()..color = const Color(0xFF4ECDC4),
-      );
+        final isSelected = selectedYearIndex != null && (i / 12).round() == selectedYearIndex;
+        canvas.drawCircle(Offset(x, y), isSelected ? 6 : 4, pointPaint);
+      }
     }
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
+
+// Interactive widget for payment breakdown chart with touch tooltip
+class InteractivePaymentBreakdownChart extends StatefulWidget {
+  final List<LoanPayment> payments;
+  final String Function(double) formatCurrency;
+
+  const InteractivePaymentBreakdownChart({
+    super.key,
+    required this.payments,
+    required this.formatCurrency,
+  });
+
+  @override
+  State<InteractivePaymentBreakdownChart> createState() => _InteractivePaymentBreakdownChartState();
+}
+
+class _InteractivePaymentBreakdownChartState extends State<InteractivePaymentBreakdownChart> {
+  Offset? _touchPosition;
+  int? _selectedMonth;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTapDown: (details) {
+        _updateSelection(details.localPosition, context);
+      },
+      onPanUpdate: (details) {
+        _updateSelection(details.localPosition, context);
+      },
+      onPanEnd: (_) {
+        setState(() {
+          _touchPosition = null;
+          _selectedMonth = null;
+        });
+      },
+      onTapCancel: () {
+        setState(() {
+          _touchPosition = null;
+          _selectedMonth = null;
+        });
+      },
+      child: Stack(
+        children: [
+          CustomPaint(
+            size: const Size(double.infinity, 200),
+            painter: PaymentBreakdownChartPainter(
+              payments: widget.payments,
+              selectedMonth: _selectedMonth,
+            ),
+          ),
+          if (_touchPosition != null && _selectedMonth != null)
+            Positioned(
+              left: _touchPosition!.dx,
+              top: _touchPosition!.dy - 80,
+              child: _buildTooltip(),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _updateSelection(Offset position, BuildContext context) {
+    final renderBox = context.findRenderObject() as RenderBox;
+    final size = renderBox.size;
+    final sampleSize = (widget.payments.length / 50).ceil();
+
+    // Chart area margins
+    const chartLeft = 60.0;
+    final chartRight = size.width - 10.0;
+    final chartWidth = chartRight - chartLeft;
+
+    // Check if touch is within chart area
+    if (position.dx < chartLeft || position.dx > chartRight) {
+      setState(() {
+        _touchPosition = null;
+        _selectedMonth = null;
+      });
+      return;
+    }
+
+    // Calculate which bar was touched (accounting for margins)
+    final relativeX = position.dx - chartLeft;
+    final index = ((relativeX / chartWidth) * widget.payments.length).floor();
+    if (index >= 0 && index < widget.payments.length) {
+      // Round to nearest sampled payment
+      final sampledIndex = (index / sampleSize).round() * sampleSize;
+      if (sampledIndex < widget.payments.length) {
+        setState(() {
+          _selectedMonth = sampledIndex;
+          // Adjust tooltip position to prevent going off screen
+          double tooltipX = position.dx;
+          if (tooltipX < 80) tooltipX = 80;
+          if (tooltipX > size.width - 80) tooltipX = size.width - 80;
+          _touchPosition = Offset(tooltipX, position.dy);
+        });
+      }
+    }
+  }
+
+  Widget _buildTooltip() {
+    final payment = widget.payments[_selectedMonth!];
+    final monthNumber = payment.month;
+    final years = monthNumber ~/ 12;
+    final months = monthNumber % 12;
+    final dateStr = years > 0 ? 'Y${years}M$months' : 'M$months';
+    final total = payment.principal + payment.interest;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1E2432),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF4ECDC4), width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.3),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            dateStr,
+            style: const TextStyle(
+              color: Color(0xFF4ECDC4),
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Principal: ${widget.formatCurrency(payment.principal)}',
+            style: const TextStyle(
+              color: Color(0xFF4ECDC4),
+              fontSize: 11,
+            ),
+          ),
+          Text(
+            'Interest: ${widget.formatCurrency(payment.interest)}',
+            style: const TextStyle(
+              color: Color(0xFFFF6B6B),
+              fontSize: 11,
+            ),
+          ),
+          const Divider(color: Color(0xFF2D3748), height: 8),
+          Text(
+            'Total: ${widget.formatCurrency(total)}',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// Custom painter for payment breakdown chart
+class PaymentBreakdownChartPainter extends CustomPainter {
+  final List<LoanPayment> payments;
+  final int? selectedMonth;
+
+  PaymentBreakdownChartPainter({
+    required this.payments,
+    this.selectedMonth,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final maxPayment = payments.map((p) => p.payment).reduce((a, b) => a > b ? a : b);
+    final maxYears = (payments.length / 12).ceil();
+
+    // Chart area (leave margins for axes labels)
+    const chartLeft = 60.0;
+    const chartTop = 30.0;
+    final chartRight = size.width - 10.0;
+    final chartBottom = size.height - 50.0;
+    final chartWidth = chartRight - chartLeft;
+    final chartHeight = chartBottom - chartTop;
+
+    // Background with light mint fill
+    final bgPaint = Paint()
+      ..color = const Color(0xFF4ECDC4).withValues(alpha: 0.05)
+      ..style = PaintingStyle.fill;
+    canvas.drawRect(Rect.fromLTRB(chartLeft, chartTop, chartRight, chartBottom), bgPaint);
+
+    // Draw Y-axis labels (payment amounts with K suffix)
+    _drawYAxisLabels(canvas, chartLeft, chartTop, chartHeight, maxPayment);
+
+    // Draw X-axis labels (years)
+    _drawXAxisLabels(canvas, chartLeft, chartBottom, chartWidth, maxYears);
+
+    // Draw grid lines
+    _drawGrid(canvas, chartLeft, chartTop, chartRight, chartBottom, maxYears);
+
+    final barWidth = chartWidth / payments.length;
+    final sampleSize = (payments.length / 50).ceil(); // Show every Nth payment for readability
+
+    for (int i = 0; i < payments.length; i += sampleSize) {
+      final payment = payments[i];
+      final x = chartLeft + (i / payments.length) * chartWidth;
+      final isSelected = selectedMonth != null && i == selectedMonth;
+
+      // Draw principal (bottom)
+      final principalHeight = (payment.principal / maxPayment) * chartHeight;
+      final principalRect = Rect.fromLTWH(
+        x,
+        chartBottom - principalHeight,
+        barWidth * sampleSize * 0.8,
+        principalHeight,
+      );
+      canvas.drawRect(
+        principalRect,
+        Paint()..color = isSelected ? const Color(0xFF6EEEE4) : const Color(0xFF4ECDC4),
+      );
+
+      // Draw interest (top)
+      final interestHeight = (payment.interest / maxPayment) * chartHeight;
+      final interestRect = Rect.fromLTWH(
+        x,
+        chartBottom - principalHeight - interestHeight,
+        barWidth * sampleSize * 0.8,
+        interestHeight,
+      );
+      canvas.drawRect(
+        interestRect,
+        Paint()..color = isSelected ? const Color(0xFFFF8B8B) : const Color(0xFFFF6B6B),
+      );
+    }
+
+    // Draw axes
+    final axisPaint = Paint()
+      ..color = const Color(0xFF9CA3AF)
+      ..strokeWidth = 2;
+
+    canvas.drawLine(Offset(chartLeft, chartTop), Offset(chartLeft, chartBottom), axisPaint);
+    canvas.drawLine(Offset(chartLeft, chartBottom), Offset(chartRight, chartBottom), axisPaint);
+  }
+
+  void _drawYAxisLabels(Canvas canvas, double chartLeft, double chartTop, double chartHeight, double maxPayment) {
+    const steps = 5;
+    for (int i = 0; i <= steps; i++) {
+      final value = (maxPayment / steps) * (steps - i);
+      final y = chartTop + (chartHeight / steps) * i;
+
+      // Format with K suffix
+      String label;
+      if (value >= 1000) {
+        label = '${(value / 1000).toStringAsFixed(0)}k';
+      } else {
+        label = value.toStringAsFixed(0);
+      }
+
+      final textSpan = TextSpan(
+        text: label,
+        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: ui.TextDirection.ltr,
+        textAlign: TextAlign.right,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(chartLeft - textPainter.width - 8, y - textPainter.height / 2));
+    }
+  }
+
+  void _drawXAxisLabels(Canvas canvas, double chartLeft, double chartBottom, double chartWidth, int maxYears) {
+    const yearStep = 5; // Always use step of 5 years
+    final steps = (maxYears / yearStep).ceil();
+
+    for (int i = 0; i <= steps; i++) {
+      final year = yearStep * i;
+      if (year > maxYears) break;
+
+      final x = chartLeft + (chartWidth / maxYears) * year;
+
+      final textSpan = TextSpan(
+        text: '$year',
+        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 11),
+      );
+      final textPainter = TextPainter(
+        text: textSpan,
+        textDirection: ui.TextDirection.ltr,
+      );
+      textPainter.layout();
+      textPainter.paint(canvas, Offset(x - textPainter.width / 2, chartBottom + 10));
+    }
+  }
+
+  void _drawGrid(Canvas canvas, double chartLeft, double chartTop, double chartRight, double chartBottom, int maxYears) {
+    final gridPaint = Paint()
+      ..color = const Color(0xFF2D3748).withValues(alpha: 0.3)
+      ..strokeWidth = 0.5;
+
+    // Horizontal grid lines
+    const ySteps = 5;
+    final yStepHeight = (chartBottom - chartTop) / ySteps;
+    for (int i = 0; i <= ySteps; i++) {
+      final y = chartTop + yStepHeight * i;
+      canvas.drawLine(Offset(chartLeft, y), Offset(chartRight, y), gridPaint);
+    }
+
+    // Vertical grid lines (every 5 years)
+    const yearStep = 5;
+    final xStepWidth = (chartRight - chartLeft) / maxYears * yearStep;
+    final steps = (maxYears / yearStep).ceil();
+    for (int i = 0; i <= steps; i++) {
+      final x = chartLeft + xStepWidth * i;
+      canvas.drawLine(Offset(x, chartTop), Offset(x, chartBottom), gridPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+}
+// Chart type enum

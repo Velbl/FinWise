@@ -204,26 +204,25 @@ class _ExpensesPageState extends State<ExpensesPage> {
     required IconData icon,
     required VoidCallback onTap,
   }) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          margin: const EdgeInsets.all(12),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: const Color(0xFF1E2432),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.2),
-                blurRadius: 10,
-                offset: const Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E2432),
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.2),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
               Icon(
                 icon,
                 color: color,
@@ -278,8 +277,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                   ),
                 ],
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -351,55 +349,61 @@ class _ExpensesPageState extends State<ExpensesPage> {
                               ),
                             ),
                           )
-                        : SafeArea(
-                            child: Column(
-                              children: [
-                                // Life Expenses Card (Top)
-                                _buildExpenseCard(
-                                  title: 'Life Expenses',
-                                  subtitle: 'Variable day-to-day costs',
-                                  amount: _currentLifeExpenses,
-                                  color: const Color(0xFFFF6B6B),
-                                  icon: Icons.shopping_cart,
-                                  onTap: _showAddLifeExpenseDialog,
-                                ),
+                        : SingleChildScrollView(
+                            child: SafeArea(
+                              bottom: false,
+                              child: Padding(
+                                padding: const EdgeInsets.only(bottom: 80),
+                                child: Column(
+                                  children: [
+                                    // Life Expenses Card (Top)
+                                    _buildExpenseCard(
+                                      title: 'Life Expenses',
+                                      subtitle: 'Variable day-to-day costs',
+                                      amount: _currentLifeExpenses,
+                                      color: const Color(0xFFFF6B6B),
+                                      icon: Icons.shopping_cart,
+                                      onTap: _showAddLifeExpenseDialog,
+                                    ),
 
-                                // Fixed Expenses Card (Middle)
-                                _buildExpenseCard(
-                                  title: 'Fixed Expenses',
-                                  subtitle: 'Rent, bills, and recurring costs',
-                                  amount: _currentFixedExpenses,
-                                  color: const Color(0xFF4ECDC4),
-                                  icon: Icons.receipt_long,
-                                  onTap: () async {
-                                    await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => const FixedExpensesConfigPage(),
-                                      ),
-                                    );
-                                    // Reload data when returning from configuration page
-                                    _loadExpenses();
-                                  },
-                                ),
+                                    // Fixed Expenses Card (Middle)
+                                    _buildExpenseCard(
+                                      title: 'Fixed Expenses',
+                                      subtitle: 'Rent, bills, and recurring costs',
+                                      amount: _currentFixedExpenses,
+                                      color: const Color(0xFF4ECDC4),
+                                      icon: Icons.receipt_long,
+                                      onTap: () async {
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const FixedExpensesConfigPage(),
+                                          ),
+                                        );
+                                        // Reload data when returning from configuration page
+                                        _loadExpenses();
+                                      },
+                                    ),
 
-                                // Loans Card (Bottom)
-                                _buildExpenseCard(
-                                  title: 'Loans',
-                                  subtitle: 'Calculate apartment & other loans',
-                                  amount: 0,
-                                  color: const Color(0xFFFFA500),
-                                  icon: Icons.calculate,
-                                  onTap: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => const LoanCalculatorPage(),
-                                      ),
-                                    );
-                                  },
+                                    // Loans Card (Bottom)
+                                    _buildExpenseCard(
+                                      title: 'Loans',
+                                      subtitle: 'Calculate apartment & other loans',
+                                      amount: 0,
+                                      color: const Color(0xFFFFA500),
+                                      icon: Icons.calculate,
+                                      onTap: () {
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const LoanCalculatorPage(),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           );
               },
