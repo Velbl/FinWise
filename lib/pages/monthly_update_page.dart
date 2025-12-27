@@ -153,6 +153,9 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       // Step 4: Update Performance table (adds new row with formulas)
       await _sheetsService.updatePerformanceTable(nextMonthPeriod);
 
+      // Step 5: Clear Life Expenses table for fresh start next month
+      await _sheetsService.clearLifeExpensesTable();
+
       // Success!
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -365,6 +368,7 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
           _buildInstructionStep('2', 'Add new month row with clean formulas, L2 reset to 0'),
           _buildInstructionStep('3', 'Freeze previous month: =value+diff for edited, value for others'),
           _buildInstructionStep('4', 'Update Performance and Plan tables with new rows'),
+          _buildInstructionStep('5', 'Clear Life Expenses table for fresh start next month'),
         ],
       ),
     );

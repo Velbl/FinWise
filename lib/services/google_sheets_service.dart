@@ -1,5 +1,6 @@
 import 'package:googleapis/sheets/v4.dart' as sheets;
 import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:intl/intl.dart';
 import 'google_auth_service.dart';
 import '../models/networth_data.dart';
 import '../models/portfolio_data.dart';
@@ -305,6 +306,483 @@ class GoogleSheetsService {
       );
     } catch (error) {
       print('Error updating life expenses total: $error');
+      return false;
+    }
+  }
+
+  /// Fetch all Life Expenses from the Life Expenses table in Finances sheet
+  /// Returns a list of maps with 'name' and 'amount' keys
+  Future<List<Map<String, dynamic>>?> fetchLifeExpensesTable() async {
+    try {
+      // Get authenticated client
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return null;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch Life Expenses table data (columns J=Name, K=Amount, L2=Total)
+      // We'll fetch a reasonable range to get all expenses
+      final range = '$sheetName!J2:K100'; // Exclude Total column, fetch rows 2-100
+
+      final response = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        range,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      if (response.values == null || response.values!.isEmpty) {
+        print('No life expenses data found');
+        return [];
+      }
+
+      final List<Map<String, dynamic>> expenses = [];
+
+      for (final row in response.values!) {
+        if (row.isEmpty || row.length < 2) continue;
+
+        final name = row[0]?.toString().trim();
+        final amountValue = row[1];
+
+        // Skip empty rows or header rows
+        if (name == null || name.isEmpty || name.toLowerCase() == 'total:') continue;
+
+        // Parse amount
+        final amount = amountValue is num
+            ? amountValue.toDouble()
+            : (double.tryParse(amountValue.toString()) ?? 0.0);
+
+        expenses.add({
+          'name': name,
+          'amount': amount,
+        });
+      }
+
+      print('Fetched ${expenses.length} life expenses');
+      return expenses;
+    } catch (error) {
+      print('Error fetching life expenses table: $error');
+      return null;
+    }
+  }
+
+  /// Add a new Life Expense to the Life Expenses table
+  Future<bool> addLifeExpense(String name, double amount) async {
+    try {
+      // Get authenticated client
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Find the last row with data in Life Expenses table
+      final checkRange = '$sheetName!J2:K100';
+      final checkResponse = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        checkRange,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      int lastRow = 1; // Start from row 2 (index 1)
+      if (checkResponse.values != null && checkResponse.values!.isNotEmpty) {
+        // Find the last non-empty row
+        for (int i = 0; i < checkResponse.values!.length; i++) {
+          final row = checkResponse.values![i];
+          if (row.isNotEmpty && row[0] != null && row[0].toString().trim().isNotEmpty) {
+            lastRow = i + 2; // +2 because we start from row 2
+          }
+        }
+      }
+
+      // Insert new row at lastRow + 1
+      final newRow = lastRow + 1;
+      final range = '$sheetName!J$newRow:K$newRow';
+
+      final valueRange = sheets.ValueRange(
+        range: range,
+        values: [[name, amount]],
+      );
+
+      await sheetsApi.spreadsheets.values.update(
+        valueRange,
+        spreadsheet.id!,
+        range,
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      // Update timestamp in M2
+      await _updateLifeExpensesTimestamp(spreadsheet.id!, sheetName, sheetsApi);
+
+      print('Added life expense: $name = $amount at row $newRow');
+      return true;
+    } catch (error) {
+      print('Error adding life expense: $error');
+      return false;
+    }
+  }
+
+  /// Clear all Life Expenses from the Life Expenses table (keep only headers)
+  Future<bool> clearLifeExpensesTable() async {
+    try {
+      // Get authenticated client
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Clear data rows (from row 2 onwards, columns J and K)
+      final range = '$sheetName!J2:K100';
+
+      await sheetsApi.spreadsheets.values.clear(
+        sheets.ClearValuesRequest(),
+        spreadsheet.id!,
+        range,
+      );
+
+      // Update timestamp in M2
+      await _updateLifeExpensesTimestamp(spreadsheet.id!, sheetName, sheetsApi);
+
+      print('Cleared all life expenses from table');
+      return true;
+    } catch (error) {
+      print('Error clearing life expenses table: $error');
+      return false;
+    }
+  }
+
+  /// Fetch the last Life Expenses modification timestamp from M2
+  Future<String?> fetchLifeExpensesTimestamp() async {
+    try {
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return null;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      const sheetName = 'Finances';
+      final timestampRange = '$sheetName!M2';
+
+      final response = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        timestampRange,
+        valueRenderOption: 'FORMATTED_VALUE',
+      );
+
+      if (response.values != null &&
+          response.values!.isNotEmpty &&
+          response.values![0].isNotEmpty) {
+        final timestamp = response.values![0][0]?.toString();
+        print('Fetched Life Expenses timestamp from M2: $timestamp');
+        return timestamp;
+      }
+
+      return null;
+    } catch (error) {
+      print('Error fetching Life Expenses timestamp: $error');
+      return null;
+    }
+  }
+
+  /// Update the timestamp in M2 with current date and time
+  Future<void> _updateLifeExpensesTimestamp(
+    String spreadsheetId,
+    String sheetName,
+    sheets.SheetsApi sheetsApi,
+  ) async {
+    try {
+      final now = DateTime.now();
+      final timestamp = DateFormat('MMM d, yyyy \'at\' HH:mm').format(now);
+
+      final timestampRange = '$sheetName!M2';
+      final timestampValueRange = sheets.ValueRange(
+        range: timestampRange,
+        values: [[timestamp]],
+      );
+
+      await sheetsApi.spreadsheets.values.update(
+        timestampValueRange,
+        spreadsheetId,
+        timestampRange,
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Updated Life Expenses timestamp in M2: $timestamp');
+    } catch (error) {
+      print('Error updating Life Expenses timestamp: $error');
+    }
+  }
+
+  /// Fetch Fixed Expenses from the Fixed Expenses table in Finances sheet
+  /// Returns a map of expense name to amount
+  Future<Map<String, double>?> fetchFixedExpensesFromFinances() async {
+    try {
+      // Get authenticated client
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return null;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch Fixed Expenses table data (columns O=Name, P=Amount, Q2=Total)
+      // Pre-configured expenses in O2:P10, user-added from O11 onwards
+      final range = '$sheetName!O2:P100'; // Fetch rows 2-100 (both pre-configured and user-added)
+
+      final response = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        range,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      if (response.values == null || response.values!.isEmpty) {
+        print('No fixed expenses data found in Finances sheet');
+        return {};
+      }
+
+      final Map<String, double> expenses = {};
+
+      for (final row in response.values!) {
+        if (row.isEmpty || row.length < 2) continue;
+
+        final name = row[0]?.toString().trim();
+        final amountValue = row[1];
+
+        // Skip empty rows or header rows or Total row
+        if (name == null || name.isEmpty || name.toLowerCase() == 'total:' || name.toLowerCase() == 'name:') continue;
+
+        // Parse amount
+        final amount = amountValue is num
+            ? amountValue.toDouble()
+            : (double.tryParse(amountValue.toString()) ?? 0.0);
+
+        // Skip if amount is null, zero, or invalid
+        if (amountValue == null || amount == 0.0) continue;
+
+        expenses[name] = amount;
+      }
+
+      print('Fetched ${expenses.length} fixed expenses from Finances sheet');
+      return expenses;
+    } catch (error) {
+      print('Error fetching fixed expenses from Finances sheet: $error');
+      return null;
+    }
+  }
+
+  /// Update Fixed Expenses in the Fixed Expenses table in Finances sheet
+  /// Takes a map of expense name to amount
+  Future<bool> updateFixedExpensesInFinances(Map<String, double> expenses) async {
+    try {
+      // Get authenticated client
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Clear existing data first (rows 2-100, columns O and P)
+      final clearRange = '$sheetName!O2:P100';
+      await sheetsApi.spreadsheets.values.clear(
+        sheets.ClearValuesRequest(),
+        spreadsheet.id!,
+        clearRange,
+      );
+
+      // Prepare data rows
+      final List<List<dynamic>> rows = [];
+      for (final entry in expenses.entries) {
+        rows.add([entry.key, entry.value]);
+      }
+
+      if (rows.isEmpty) {
+        print('No fixed expenses to update');
+        return true;
+      }
+
+      // Write new data (columns O and P)
+      final range = '$sheetName!O2:P${rows.length + 1}';
+      final valueRange = sheets.ValueRange(
+        range: range,
+        values: rows,
+      );
+
+      await sheetsApi.spreadsheets.values.update(
+        valueRange,
+        spreadsheet.id!,
+        range,
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      // Update SUM formula in Q2 to include all rows
+      final lastRow = rows.length + 1;
+      final sumFormula = '=SUM(P2:P$lastRow)';
+      final formulaRange = '$sheetName!Q2';
+      final formulaValueRange = sheets.ValueRange(
+        range: formulaRange,
+        values: [[sumFormula]],
+      );
+
+      await sheetsApi.spreadsheets.values.update(
+        formulaValueRange,
+        spreadsheet.id!,
+        formulaRange,
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Updated ${expenses.length} fixed expenses in Finances sheet');
+      print('Updated SUM formula in Q2: $sumFormula');
+      return true;
+    } catch (error) {
+      print('Error updating fixed expenses in Finances sheet: $error');
       return false;
     }
   }

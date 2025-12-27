@@ -4,6 +4,7 @@ import '../services/app_settings_service.dart';
 import '../widgets/bottom_nav_bar.dart';
 import 'fixed_expenses_config_page.dart';
 import 'loan_calculator_page.dart';
+import 'life_expenses_page.dart';
 
 class ExpensesPage extends StatefulWidget {
   const ExpensesPage({super.key});
@@ -14,7 +15,6 @@ class ExpensesPage extends StatefulWidget {
 
 class _ExpensesPageState extends State<ExpensesPage> {
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
-  final TextEditingController _amountController = TextEditingController();
   double _currentLifeExpenses = 0;
   double _currentFixedExpenses = 0;
   bool _isLoading = true;
@@ -24,12 +24,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
   void initState() {
     super.initState();
     _loadExpenses();
-  }
-
-  @override
-  void dispose() {
-    _amountController.dispose();
-    super.dispose();
   }
 
   Future<void> _loadExpenses() async {
@@ -46,8 +40,8 @@ class _ExpensesPageState extends State<ExpensesPage> {
         _currentLifeExpenses = networthData.last.life;
       }
 
-      // Load Fixed expenses
-      final fixedExpenses = await _sheetsService.fetchFixedExpenses();
+      // Load Fixed expenses from Finances sheet
+      final fixedExpenses = await _sheetsService.fetchFixedExpensesFromFinances();
 
       if (fixedExpenses != null) {
         _currentFixedExpenses = fixedExpenses.values.fold(0.0, (sum, amount) => sum + amount);
@@ -64,129 +58,9 @@ class _ExpensesPageState extends State<ExpensesPage> {
     }
   }
 
-  Future<void> _updateLifeExpenses(double amountInSelectedCurrency) async {
-    setState(() {
-      _isLoading = true;
-    });
-
-    // Convert from selected currency to EUR before saving
-    final settings = AppSettingsService();
-    final amountInEur = settings.convertToEur(amountInSelectedCurrency);
-
-    final newExpenses = _currentLifeExpenses + amountInEur;
-
-    try {
-      final success = await _sheetsService.updateLifeExpensesTotal(newExpenses);
-
-      if (success) {
-        // Reload data to get updated values from spreadsheet
-        await _loadExpenses();
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                amountInEur > 0 ? 'Life expense added successfully' : 'Life expense removed successfully',
-              ),
-              backgroundColor: const Color(0xFF4ECDC4),
-            ),
-          );
-        }
-      } else {
-        setState(() {
-          _isLoading = false;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to update life expenses'),
-              backgroundColor: Color(0xFFFF6B6B),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: const Color(0xFFFF6B6B),
-          ),
-        );
-      }
-    }
-
-    _amountController.clear();
-  }
-
-  void _showAddLifeExpenseDialog() {
-    final currencySymbol = _getCurrencySymbol();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Life Expense',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: TextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: 'Enter amount',
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '$currencySymbol ',
-            prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final amount = double.tryParse(_amountController.text);
-              if (amount != null && amount > 0) {
-                Navigator.pop(context);
-                _updateLifeExpenses(amount);
-              }
-            },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   String _formatNumber(double number) {
     final settings = AppSettingsService();
     return settings.formatCurrency(number);
-  }
-
-  String _getCurrencySymbol() {
-    final settings = AppSettingsService();
-    return settings.currency.symbol;
   }
 
   void _onNavBarTap(int index) {
@@ -363,7 +237,16 @@ class _ExpensesPageState extends State<ExpensesPage> {
                                       amount: _currentLifeExpenses,
                                       color: const Color(0xFFFF6B6B),
                                       icon: Icons.shopping_cart,
-                                      onTap: _showAddLifeExpenseDialog,
+                                      onTap: () async {
+                                        await Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (context) => const LifeExpensesPage(),
+                                          ),
+                                        );
+                                        // Reload data when returning from Life Expenses page
+                                        _loadExpenses();
+                                      },
                                     ),
 
                                     // Fixed Expenses Card (Middle)

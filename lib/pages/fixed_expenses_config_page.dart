@@ -29,7 +29,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
     });
 
     try {
-      final expenses = await _sheetsService.fetchFixedExpenses();
+      final expenses = await _sheetsService.fetchFixedExpensesFromFinances();
 
       if (expenses != null) {
         setState(() {
@@ -58,7 +58,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
     });
 
     try {
-      final success = await _sheetsService.updateFixedExpenses(_expenses);
+      final success = await _sheetsService.updateFixedExpensesInFinances(_expenses);
 
       if (success) {
         setState(() {
@@ -126,10 +126,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                 labelText: 'Category (e.g., Rent, Bills)',
                 labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                 enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                 ),
                 focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
                 ),
               ),
             ),
@@ -142,12 +142,12 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                 labelText: 'Amount',
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixText: '${_getCurrencySymbol()} ',
-                prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
                 enabledBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                 ),
                 focusedBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
                 ),
               ),
             ),
@@ -180,7 +180,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             },
             child: const Text(
               'Add',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+              style: TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -189,7 +189,11 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
   }
 
   void _editExpense(String category, double amount) {
+    final nameController = TextEditingController();
     final amountController = TextEditingController();
+
+    // Set initial values
+    nameController.text = category;
 
     // Convert from EUR to selected currency for display
     final settings = AppSettingsService();
@@ -200,26 +204,46 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: Text(
-          'Edit $category',
-          style: const TextStyle(color: Colors.white),
+        title: const Text(
+          'Edit Fixed Expense',
+          style: TextStyle(color: Colors.white),
         ),
-        content: TextField(
-          controller: amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            labelText: 'Amount',
-            labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '${_getCurrencySymbol()} ',
-            prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameController,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                ),
+              ),
             ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+            const SizedBox(height: 16),
+            TextField(
+              controller: amountController,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                labelText: 'Amount',
+                labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                prefixText: '${_getCurrencySymbol()} ',
+                prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
+                enabledBorder: const UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+                ),
+                focusedBorder: const UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                ),
+              ),
             ),
-          ),
+          ],
         ),
         actions: [
           TextButton(
@@ -231,14 +255,19 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
           ),
           TextButton(
             onPressed: () {
+              final newName = nameController.text.trim();
               final newAmount = double.tryParse(amountController.text.trim());
 
-              if (newAmount != null && newAmount > 0) {
+              if (newName.isNotEmpty && newAmount != null && newAmount > 0) {
                 // Convert from selected currency to EUR
                 final amountInEur = settings.convertToEur(newAmount);
 
                 setState(() {
-                  _expenses[category] = amountInEur;
+                  // Remove old entry if name changed
+                  if (newName != category) {
+                    _expenses.remove(category);
+                  }
+                  _expenses[newName] = amountInEur;
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -246,7 +275,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             },
             child: const Text(
               'Save',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+              style: TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -285,7 +314,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             },
             child: const Text(
               'Delete',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+              style: TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -301,10 +330,6 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
   String _getCurrencySymbol() {
     final settings = AppSettingsService();
     return settings.currency.symbol;
-  }
-
-  double _getTotalExpenses() {
-    return _expenses.values.fold(0.0, (sum, amount) => sum + amount);
   }
 
   @override
@@ -459,41 +484,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                           ),
                         ),
                       )
-                    : Column(
-                        children: [
-                          // Total expenses display
-                          Container(
-                            margin: const EdgeInsets.all(16),
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF1E2432),
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Column(
-                              children: [
-                                const Text(
-                                  'Total Fixed Expenses',
-                                  style: TextStyle(
-                                    color: Color(0xFF9CA3AF),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  _formatNumber(_getTotalExpenses()),
-                                  style: const TextStyle(
-                                    color: Color(0xFFFF6B6B),
-                                    fontSize: 32,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-
-                          // Expenses list
-                          Expanded(
+                    : Expanded(
                             child: _expenses.isEmpty
                                 ? Center(
                                     child: Column(
@@ -553,7 +544,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                                           subtitle: Text(
                                             _formatNumber(amount),
                                             style: const TextStyle(
-                                              color: Color(0xFFFF6B6B),
+                                              color: Color(0xFF4ECDC4),
                                               fontSize: 18,
                                               fontWeight: FontWeight.w600,
                                             ),
@@ -571,7 +562,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                                               IconButton(
                                                 icon: const Icon(
                                                   Icons.delete,
-                                                  color: Color(0xFFFF6B6B),
+                                                  color: Color(0xFF4ECDC4),
                                                 ),
                                                 onPressed: () => _deleteExpense(category),
                                               ),
@@ -581,18 +572,17 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                                       );
                                     },
                                   ),
-                          ),
-                        ],
-                      );
+                          );
           },
         ),
         floatingActionButton: _isLoading || _errorMessage != null
             ? null
             : FloatingActionButton(
                 onPressed: _addExpense,
-                backgroundColor: const Color(0xFFFF6B6B),
+                backgroundColor: const Color(0xFF4ECDC4),
                 child: const Icon(Icons.add),
               ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       ),
     );
   }
