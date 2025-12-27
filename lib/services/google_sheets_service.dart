@@ -1624,4 +1624,1065 @@ class GoogleSheetsService {
       print('Error updating fixed expenses with goals: $error');
     }
   }
+
+  /// Fetch current month's data from Networth table
+  /// Returns a map with current month's values and metadata
+  Future<Map<String, dynamic>?> fetchCurrentMonthNetworth() async {
+    try {
+      // Reuse the existing fetchNetworthData() method which already works
+      final networthDataList = await fetchNetworthData();
+
+      if (networthDataList == null || networthDataList.isEmpty) {
+        print('No networth data found');
+        return null;
+      }
+
+      // Get the last (current) month's data
+      final currentMonthData = networthDataList.last;
+
+      print('Current month networth data: $currentMonthData');
+
+      // Get metadata for sheet info
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+      final sheetId = financesSheet.properties?.sheetId;
+
+      // Fetch the raw data to get row indices
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:H',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Finances sheet');
+        return null;
+      }
+
+      // Find the Networth table header
+      int networthStartIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty &&
+            data[i][0].toString().toLowerCase().contains('period')) {
+          networthStartIndex = i;
+          break;
+        }
+      }
+
+      if (networthStartIndex == -1) {
+        print('Networth table not found');
+        return null;
+      }
+
+      // The current month row is the last row with data
+      int currentMonthRow = networthStartIndex + networthDataList.length;
+
+      // Build column map based on the known structure from NetworthData model
+      // Order: Period, Incomes, Savings, Portfolio, Assets, Expenses, Life, Networth
+      final columnMap = {
+        'period': 0,
+        'incomes': 1,
+        'savings': 2,
+        'portfolio': 3,
+        'assets': 4,
+        'expenses': 5,
+        'life': 6,
+        'networth': 7,
+      };
+
+      final networthData = {
+        'period': currentMonthData.period,
+        'incomes': currentMonthData.incomes,
+        'savings': currentMonthData.savings,
+        'portfolio': currentMonthData.portfolio,
+        'assets': currentMonthData.assets,
+        'expenses': currentMonthData.expenses,
+        'life': currentMonthData.life,
+        'networth': currentMonthData.networth,
+        'rowIndex': currentMonthRow,
+        'headerRowIndex': networthStartIndex,
+        'spreadsheetId': spreadsheet.id!,
+        'sheetName': sheetName,
+        'sheetId': sheetId,
+        'columnMap': columnMap,
+      };
+
+      print('Final current month networth data: $networthData');
+      return networthData;
+    } catch (error) {
+      print('Error fetching current month networth: $error');
+      return null;
+    }
+  }
+
+  /// Calculate differences between current and new values
+  /// Returns a map with differences and original values (does NOT update the sheet)
+  Future<Map<String, Map<String, double>>?> calculateNetworthDifferences({
+    required double savings,
+    required double assets,
+    required double portfolio,
+    required double lifeExpenses,
+    required double fixedExpenses,
+  }) async {
+    try {
+      final currentNetworth = await fetchCurrentMonthNetworth();
+      if (currentNetworth == null) {
+        print('Could not fetch current networth data');
+        return null;
+      }
+
+      final spreadsheetId = currentNetworth['spreadsheetId'] as String;
+      final sheetName = currentNetworth['sheetName'] as String;
+      final rowIndex = currentNetworth['rowIndex'] as int;
+      final columnMap = currentNetworth['columnMap'] as Map<String, int>;
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return null;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Get current calculated values
+      final rowRange = '$sheetName!A${rowIndex + 1}:H${rowIndex + 1}';
+      final currentValues = await sheetsApi.spreadsheets.values.get(
+        spreadsheetId,
+        rowRange,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      if (currentValues.values == null || currentValues.values!.isEmpty) {
+        print('No data found in current row');
+        return null;
+      }
+
+      final values = currentValues.values!.first;
+      final Map<String, Map<String, double>> result = {};
+
+      // Helper to calculate difference and store both original and difference
+      void calculateDifference(String columnKey, double newValue) {
+        final colIndex = columnMap[columnKey];
+        if (colIndex == null || colIndex >= values.length) {
+          print('Column $columnKey: index out of bounds or null (colIndex=$colIndex, values.length=${values.length})');
+          return;
+        }
+
+        // Read the raw value from spreadsheet
+        final rawValue = values[colIndex];
+        print('Column $columnKey (index $colIndex): raw value from spreadsheet = $rawValue (type: ${rawValue.runtimeType})');
+
+        final oldValue = double.tryParse(rawValue.toString()) ?? 0.0;
+        final difference = newValue - oldValue;
+
+        result[columnKey] = {
+          'original': oldValue,
+          'difference': difference,
+          'new': newValue,
+        };
+
+        print('Column $columnKey: original=$oldValue, new=$newValue, diff=$difference');
+      }
+
+      // Calculate differences for all columns
+      calculateDifference('savings', savings);
+      calculateDifference('assets', assets);
+      calculateDifference('portfolio', portfolio);
+      calculateDifference('life', lifeExpenses);
+      calculateDifference('expenses', fixedExpenses);
+
+      return result;
+    } catch (error) {
+      print('Error calculating networth differences: $error');
+      return null;
+    }
+  }
+
+  /// Clear references (convert to values) in previous month's Networth row
+  /// This is called AFTER adding new row, to freeze the previous month's data
+  /// For edited columns: shows =original+difference (e.g., =5000+300)
+  /// For non-edited columns: shows just the value (e.g., 5000)
+  Future<bool> clearNetworthReferences(Map<String, Map<String, double>>? differences) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch all networth data to find the previous month row
+      final networthDataList = await fetchNetworthData();
+      if (networthDataList == null || networthDataList.length < 2) {
+        print('Not enough data to freeze previous month');
+        return true; // Not critical if there's only one month
+      }
+
+      // Get data to find row indices
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:H',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Finances sheet');
+        return false;
+      }
+
+      // Find the Networth table header
+      int networthStartIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty &&
+            data[i][0].toString().toLowerCase().contains('period')) {
+          networthStartIndex = i;
+          break;
+        }
+      }
+
+      if (networthStartIndex == -1) {
+        print('Networth table not found');
+        return false;
+      }
+
+      // The previous month row is the second-to-last row
+      // Current month is at: networthStartIndex + networthDataList.length
+      // Previous month is at: networthStartIndex + networthDataList.length - 1
+      final previousMonthRowIndex = networthStartIndex + networthDataList.length - 1;
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // IMPORTANT: Fetch previous month row's formulas and calculated values AFTER new row insertion
+      // This ensures we get the RECALCULATED Savings value (which depends on other modified values)
+      final rowRange = '$sheetName!A${previousMonthRowIndex + 1}:H${previousMonthRowIndex + 1}';
+
+      // Get CURRENT calculated values (after formulas have recalculated)
+      final currentValues = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        rowRange,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      // Get formulas to know which cells to replace
+      final currentFormulas = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        rowRange,
+        valueRenderOption: 'FORMULA',
+      );
+
+      if (currentValues.values == null || currentValues.values!.isEmpty ||
+          currentFormulas.values == null || currentFormulas.values!.isEmpty) {
+        print('No values found in previous month row');
+        return false;
+      }
+
+      // These are the RECALCULATED values (including Savings which depends on other columns)
+      final values = currentValues.values!.first;
+      final formulas = currentFormulas.values!.first;
+
+      print('Freezing previous month row ${previousMonthRowIndex + 1} with recalculated values');
+      print('Previous month row values: $values');
+      print('Previous month row formulas: $formulas');
+
+      // Build column name to index map for differences lookup
+      final columnMap = {
+        'period': 0,
+        'incomes': 1,
+        'savings': 2,
+        'portfolio': 3,
+        'assets': 4,
+        'expenses': 5,
+        'life': 6,
+        'networth': 7,
+      };
+
+      // Prepare updates to replace formulas with values or value+difference
+      final List<sheets.ValueRange> updates = [];
+
+      // Replace all formulas with their calculated values (with manual adjustments if any)
+      for (int i = 0; i < formulas.length; i++) {
+        final formula = formulas[i].toString();
+        if (formula.startsWith('=')) {
+          // It's a formula - replace with value or value+difference
+          final value = i < values.length ? values[i] : '';
+          final colLetter = String.fromCharCode(65 + i);
+
+          // Find column name for this index
+          String? columnName;
+          for (var entry in columnMap.entries) {
+            if (entry.value == i) {
+              columnName = entry.key;
+              break;
+            }
+          }
+
+          // Check if this column has a manual adjustment
+          dynamic newValue;
+
+          // Special handling for Savings: Keep formula, move difference to Life Expenses
+          if (columnName == 'savings') {
+            // Always keep the original formula for Savings (difference goes to Life)
+            newValue = formula;
+            print('Column $columnName: kept original formula (difference will be added to Life) -> $newValue');
+          } else if (columnName == 'networth') {
+            // Networth: Keep the original formula, add difference if user modified
+            if (differences != null && differences.containsKey(columnName)) {
+              final diff = differences[columnName]!;
+              final difference = diff['difference']!;
+
+              if (difference != 0) {
+                // Keep formula and add difference
+                final diffInt = difference.toInt();
+                if (difference > 0) {
+                  newValue = '$formula+$diffInt';
+                } else {
+                  newValue = '$formula$diffInt'; // negative difference
+                }
+                print('Column $columnName: kept formula with adjustment -> $newValue');
+              } else {
+                // No adjustment - keep original formula
+                newValue = formula;
+                print('Column $columnName: kept original formula -> $newValue');
+              }
+            } else {
+              // No difference info - keep original formula
+              newValue = formula;
+              print('Column $columnName: kept original formula (no diff info) -> $newValue');
+            }
+          } else if (columnName == 'life') {
+            // Life Expenses: Add Savings difference here instead of in Savings column
+            // When Savings decreases (negative diff), Life Expenses increases (so we SUBTRACT the savings diff)
+            final savingsDiff = (differences != null && differences.containsKey('savings'))
+                ? differences['savings']!['difference']!
+                : 0.0;
+            final lifeDiff = (differences != null && differences.containsKey('life'))
+                ? differences['life']!['difference']!
+                : 0.0;
+
+            // Total difference for Life = its own difference - Savings difference (opposite sign)
+            final totalDifference = lifeDiff - savingsDiff;
+
+            if (totalDifference != 0) {
+              final origInt = (differences != null && differences.containsKey('life'))
+                  ? differences['life']!['original']!.toInt()
+                  : (double.tryParse(value.toString())?.toInt() ?? 0);
+              final diffInt = totalDifference.toInt();
+
+              if (totalDifference > 0) {
+                newValue = '=$origInt+$diffInt';
+              } else {
+                newValue = '=$origInt$diffInt';
+              }
+              print('Column $columnName: value with Life diff ($lifeDiff) + Savings diff ($savingsDiff) = $totalDifference -> $newValue');
+            } else {
+              final valueInt = double.tryParse(value.toString())?.toInt() ?? value;
+              newValue = valueInt;
+              print('Column $columnName: no adjustment -> $newValue');
+            }
+          } else {
+            // Other columns: Convert to value + difference
+            if (columnName != null && differences != null && differences.containsKey(columnName)) {
+              final diff = differences[columnName]!;
+              final difference = diff['difference']!;
+              final originalValue = diff['original']!;
+
+              // Convert to int for comparison (check if difference is significant after rounding)
+              final diffInt = difference.toInt();
+
+              if (diffInt != 0) {
+                // Has significant manual adjustment - show as formula: =original+difference
+                final origInt = originalValue.toInt();
+                if (diffInt > 0) {
+                  newValue = '=$origInt+$diffInt';
+                } else {
+                  newValue = '=$origInt$diffInt'; // diffInt is negative, includes the minus sign
+                }
+                print('Column $columnName: formula with adjustment -> $newValue');
+              } else {
+                // No significant adjustment (rounds to 0) - just use the calculated value as integer
+                final valueInt = double.tryParse(value.toString())?.toInt() ?? value;
+                newValue = valueInt;
+                print('Column $columnName: no adjustment -> $newValue');
+              }
+            } else {
+              // No difference info - just use the calculated value
+              newValue = value;
+              print('Column at index $i: no difference info -> $newValue');
+            }
+          }
+
+          updates.add(sheets.ValueRange(
+            range: '$sheetName!$colLetter${previousMonthRowIndex + 1}',
+            values: [[newValue]],
+          ));
+        }
+      }
+
+      if (updates.isEmpty) {
+        print('No formulas to replace with values');
+        return true;
+      }
+
+      // Execute batch update with USER_ENTERED to interpret formulas for adjusted values
+      final batchUpdate = sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: updates,
+      );
+
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        batchUpdate,
+        spreadsheet.id!,
+      );
+
+      print('Successfully replaced ${updates.length} formulas with values in previous month (row ${previousMonthRowIndex + 1})');
+      return true;
+    } catch (error) {
+      print('Error clearing networth references: $error');
+      return false;
+    }
+  }
+
+  /// Add new row to Networth table (Finance table) for new month
+  /// Uses insertDimension to properly insert row within the table (like "Insert row below" in Excel)
+  Future<bool> addNewMonthColumn(String newMonthPeriod) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Get Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+      final financesSheetName = financesSheet.properties?.title ?? 'Finances';
+      final financesSheetId = financesSheet.properties?.sheetId;
+
+      if (financesSheetId == null) {
+        print('Finances sheet ID not found');
+        return false;
+      }
+
+      final networthData = await fetchCurrentMonthNetworth();
+      if (networthData != null) {
+        final rowIndex = networthData['rowIndex'] as int;
+        final newRowIndex = rowIndex + 1; // Row to insert after current month
+
+        // Get formulas from current row BEFORE insertion
+        final currentRowRange = '$financesSheetName!A${rowIndex + 1}:H${rowIndex + 1}';
+        final currentFormulas = await sheetsApi.spreadsheets.values.get(
+          spreadsheet.id!,
+          currentRowRange,
+          valueRenderOption: 'FORMULA',
+        );
+
+        if (currentFormulas.values == null || currentFormulas.values!.isEmpty) {
+          print('No formulas found in current row');
+          return false;
+        }
+
+        final formulas = currentFormulas.values!.first;
+
+        // Step 1: Insert a new row using insertDimension (like "Insert row below" in Excel)
+        // Insert at index newRowIndex (which is rowIndex + 1), so row 28 stays at row 28
+        await sheetsApi.spreadsheets.batchUpdate(
+          sheets.BatchUpdateSpreadsheetRequest(
+            requests: [
+              sheets.Request(
+                insertDimension: sheets.InsertDimensionRequest(
+                  range: sheets.DimensionRange(
+                    sheetId: financesSheetId,
+                    dimension: 'ROWS',
+                    startIndex: newRowIndex, // Insert AFTER current row
+                    endIndex: newRowIndex + 1,
+                  ),
+                  inheritFromBefore: true, // Copy formatting from row above
+                ),
+              ),
+            ],
+          ),
+          spreadsheet.id!,
+        );
+
+        print('Inserted new row at index $newRowIndex (row ${newRowIndex + 1})');
+
+        // Step 2: Prepare new row data by copying formulas and adjusting row references
+        final newRowData = <dynamic>[];
+        for (int i = 0; i < formulas.length && i < 8; i++) {
+          // Copy formula or value from current row
+          final formula = formulas[i].toString();
+          if (formula.startsWith('=')) {
+            // It's a formula - increment row references
+            final incrementedFormula = _incrementFormulaReferences(formula, 1);
+            newRowData.add(incrementedFormula);
+          } else if (formula.isNotEmpty) {
+            // It's a value - copy it (for Incomes and other non-formula columns)
+            newRowData.add(formula);
+          } else {
+            // Empty cell
+            newRowData.add('');
+          }
+        }
+
+        // Ensure we have all 8 columns (A-H)
+        while (newRowData.length < 8) {
+          newRowData.add('');
+        }
+
+        // Step 3: Write the data to the inserted row (WITHOUT period first)
+        final range = '$financesSheetName!B${newRowIndex + 1}:H${newRowIndex + 1}'; // Columns B-H
+        await sheetsApi.spreadsheets.values.update(
+          sheets.ValueRange(values: [newRowData.sublist(1)]), // Skip period column
+          spreadsheet.id!,
+          range,
+          valueInputOption: 'USER_ENTERED',
+        );
+
+        // Step 4: Write the period separately to ensure it's set correctly
+        print('Setting period for new row ${newRowIndex + 1} to: $newMonthPeriod');
+        await updateCellValue(
+          spreadsheetId: spreadsheet.id!,
+          range: '$financesSheetName!A${newRowIndex + 1}',
+          value: newMonthPeriod,
+        );
+
+        print('Successfully added new month row ${newRowIndex + 1} with period: $newMonthPeriod');
+
+        // Verify the period was set correctly
+        final verifyPeriod = await sheetsApi.spreadsheets.values.get(
+          spreadsheet.id!,
+          '$financesSheetName!A${newRowIndex + 1}',
+        );
+        print('Verified period value in cell A${newRowIndex + 1}: ${verifyPeriod.values?.first.first}');
+        print('Copied formulas: $newRowData');
+
+        // Step 4: Set Life Expenses in new row to reference $L$2
+        await updateCellValue(
+          spreadsheetId: spreadsheet.id!,
+          range: '$financesSheetName!G${newRowIndex + 1}', // Column G is Life
+          value: '=\$L\$2',
+        );
+        print('Set Life Expenses to reference =\$L\$2');
+      }
+
+      // Add row to Plan table using insertDimension
+      final planSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+        orElse: () => metadata.sheets!.first,
+      );
+      final planSheetName = planSheet.properties?.title ?? 'Plan';
+      final planSheetId = planSheet.properties?.sheetId;
+
+      final planData = await fetchCurrentMonthPlan();
+      if (planData != null && planSheetId != null) {
+        final rowIndex = planData['rowIndex'] as int;
+        final newPlanRowIndex = rowIndex + 1;
+
+        // Get formulas from current Plan row BEFORE insertion
+        final currentPlanRowRange = '$planSheetName!A${rowIndex + 1}:Z${rowIndex + 1}';
+        final currentPlanFormulas = await sheetsApi.spreadsheets.values.get(
+          spreadsheet.id!,
+          currentPlanRowRange,
+          valueRenderOption: 'FORMULA',
+        );
+
+        if (currentPlanFormulas.values != null && currentPlanFormulas.values!.isNotEmpty) {
+          final planFormulas = currentPlanFormulas.values!.first;
+
+          // Insert new row in Plan table
+          await sheetsApi.spreadsheets.batchUpdate(
+            sheets.BatchUpdateSpreadsheetRequest(
+              requests: [
+                sheets.Request(
+                  insertDimension: sheets.InsertDimensionRequest(
+                    range: sheets.DimensionRange(
+                      sheetId: planSheetId,
+                      dimension: 'ROWS',
+                      startIndex: newPlanRowIndex, // Insert AFTER current row
+                      endIndex: newPlanRowIndex + 1,
+                    ),
+                    inheritFromBefore: true,
+                  ),
+                ),
+              ],
+            ),
+            spreadsheet.id!,
+          );
+
+          print('Inserted new row in Plan table at index $newPlanRowIndex (row ${newPlanRowIndex + 1})');
+
+          // Prepare new row data
+          final newPlanRowData = <dynamic>[];
+          for (int i = 0; i < planFormulas.length; i++) {
+            if (i == 0) {
+              newPlanRowData.add(newMonthPeriod);
+            } else {
+              final formula = planFormulas[i].toString();
+              if (formula.startsWith('=')) {
+                final incrementedFormula = _incrementFormulaReferences(formula, 1);
+                newPlanRowData.add(incrementedFormula);
+              } else if (formula.isNotEmpty) {
+                newPlanRowData.add(formula);
+              } else {
+                newPlanRowData.add('');
+              }
+            }
+          }
+
+          // Write data to inserted row
+          final planRange = '$planSheetName!A${newPlanRowIndex + 1}:${String.fromCharCode(65 + newPlanRowData.length - 1)}${newPlanRowIndex + 1}';
+          await sheetsApi.spreadsheets.values.update(
+            sheets.ValueRange(values: [newPlanRowData]),
+            spreadsheet.id!,
+            planRange,
+            valueInputOption: 'USER_ENTERED',
+          );
+
+          print('Successfully added new Plan row ${newPlanRowIndex + 1} with formulas');
+
+          // Apply number formatting
+          await _formatPlanRow(spreadsheet.id!, planSheetName, newPlanRowIndex, planData);
+        }
+      }
+
+      // Reset L2 (Life expenses total) to 0
+      await updateCellValue(
+        spreadsheetId: spreadsheet.id!,
+        range: 'Finances!L2',
+        value: 0,
+      );
+      print('Reset L2 (Life expenses) to 0');
+
+      print('Successfully added new month row: $newMonthPeriod');
+      return true;
+    } catch (error) {
+      print('Error adding new month row: $error');
+      return false;
+    }
+  }
+
+  /// Helper method to increment row references in formulas
+  /// Increments only relative references (without $)
+  /// Example: =C26+B28 becomes =C27+B29 (increment by 1)
+  /// Example: =$C$26+B28 becomes =$C$26+B29 (only increment relative B28)
+  String _incrementFormulaReferences(String formula, int increment) {
+    // Regular expression to find cell references (e.g., A1, $A$1, A$1, $A1)
+    final cellReferencePattern = RegExp(r'(\$?)([A-Z]+)(\$?)(\d+)');
+
+    return formula.replaceAllMapped(cellReferencePattern, (match) {
+      final colAbsolute = match.group(1); // $ before column or empty
+      final column = match.group(2)!; // Column letter(s)
+      final rowAbsolute = match.group(3); // $ before row or empty
+      final row = int.parse(match.group(4)!); // Row number
+
+      // Only increment if row is not absolute (no $ before row number)
+      final newRow = rowAbsolute == '\$' ? row : row + increment;
+
+      return '$colAbsolute$column$rowAbsolute$newRow';
+    });
+  }
+
+  /// Format Plan table row with number formatting and percentages
+  Future<void> _formatPlanRow(
+    String spreadsheetId,
+    String sheetName,
+    int rowIndex,
+    Map<String, dynamic> planData,
+  ) async {
+    try {
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) return;
+
+      final sheetsApi = sheets.SheetsApi(client);
+      final columnMap = planData['columnMap'] as Map<String, int>?;
+      if (columnMap == null) return;
+
+      // Get the sheet ID
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheetId);
+      if (metadata == null || metadata.sheets == null) return;
+
+      final sheet = metadata.sheets!.firstWhere(
+        (s) => s.properties?.title?.toLowerCase() == sheetName.toLowerCase(),
+        orElse: () => metadata.sheets!.first,
+      );
+      final sheetId = sheet.properties?.sheetId;
+      if (sheetId == null) return;
+
+      // Build format requests
+      final List<sheets.Request> requests = [];
+
+      // Format all columns with numbers (no decimals)
+      for (var entry in columnMap.entries) {
+        final colIndex = entry.value;
+        final colName = entry.key.toLowerCase();
+
+        // Skip period column
+        if (colName.contains('period')) continue;
+
+        // Check if it's a percentage column
+        if (colName.contains('%')) {
+          // Percentage format: 0%
+          requests.add(sheets.Request(
+            repeatCell: sheets.RepeatCellRequest(
+              range: sheets.GridRange(
+                sheetId: sheetId,
+                startRowIndex: rowIndex + 1,
+                endRowIndex: rowIndex + 2,
+                startColumnIndex: colIndex,
+                endColumnIndex: colIndex + 1,
+              ),
+              cell: sheets.CellData(
+                userEnteredFormat: sheets.CellFormat(
+                  numberFormat: sheets.NumberFormat(
+                    type: 'PERCENT',
+                    pattern: '0%',
+                  ),
+                ),
+              ),
+              fields: 'userEnteredFormat.numberFormat',
+            ),
+          ));
+        } else {
+          // Number format: no decimals
+          requests.add(sheets.Request(
+            repeatCell: sheets.RepeatCellRequest(
+              range: sheets.GridRange(
+                sheetId: sheetId,
+                startRowIndex: rowIndex + 1,
+                endRowIndex: rowIndex + 2,
+                startColumnIndex: colIndex,
+                endColumnIndex: colIndex + 1,
+              ),
+              cell: sheets.CellData(
+                userEnteredFormat: sheets.CellFormat(
+                  numberFormat: sheets.NumberFormat(
+                    type: 'NUMBER',
+                    pattern: '#,##0',
+                  ),
+                ),
+              ),
+              fields: 'userEnteredFormat.numberFormat',
+            ),
+          ));
+        }
+      }
+
+      if (requests.isNotEmpty) {
+        await sheetsApi.spreadsheets.batchUpdate(
+          sheets.BatchUpdateSpreadsheetRequest(requests: requests),
+          spreadsheetId,
+        );
+        print('Applied formatting to Plan row ${rowIndex + 1}');
+      }
+    } catch (error) {
+      print('Error formatting Plan row: $error');
+    }
+  }
+
+  /// Format Performance table row with percentages for % columns
+  Future<void> _formatPerformanceRow(
+    String spreadsheetId,
+    String sheetName,
+    int rowIndex,
+    int headerRowIndex,
+    List<List<dynamic>> data,
+  ) async {
+    try {
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) return;
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Get the sheet ID
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheetId);
+      if (metadata == null || metadata.sheets == null) return;
+
+      final sheet = metadata.sheets!.firstWhere(
+        (s) => s.properties?.title?.toLowerCase() == sheetName.toLowerCase(),
+        orElse: () => metadata.sheets!.first,
+      );
+      final sheetId = sheet.properties?.sheetId;
+      if (sheetId == null) return;
+
+      // Get header row to identify % columns
+      if (headerRowIndex >= data.length) return;
+      final headerRow = data[headerRowIndex];
+
+      // Build format requests
+      final List<sheets.Request> requests = [];
+
+      for (int i = 0; i < headerRow.length; i++) {
+        final header = headerRow[i].toString().toLowerCase();
+
+        // Skip period column
+        if (i == 0) continue;
+
+        // Check if it's a percentage column
+        if (header.contains('%')) {
+          // Percentage format: 0%
+          requests.add(sheets.Request(
+            repeatCell: sheets.RepeatCellRequest(
+              range: sheets.GridRange(
+                sheetId: sheetId,
+                startRowIndex: rowIndex + 1,
+                endRowIndex: rowIndex + 2,
+                startColumnIndex: i,
+                endColumnIndex: i + 1,
+              ),
+              cell: sheets.CellData(
+                userEnteredFormat: sheets.CellFormat(
+                  numberFormat: sheets.NumberFormat(
+                    type: 'PERCENT',
+                    pattern: '0%',
+                  ),
+                ),
+              ),
+              fields: 'userEnteredFormat.numberFormat',
+            ),
+          ));
+        } else {
+          // Number format: no decimals
+          requests.add(sheets.Request(
+            repeatCell: sheets.RepeatCellRequest(
+              range: sheets.GridRange(
+                sheetId: sheetId,
+                startRowIndex: rowIndex + 1,
+                endRowIndex: rowIndex + 2,
+                startColumnIndex: i,
+                endColumnIndex: i + 1,
+              ),
+              cell: sheets.CellData(
+                userEnteredFormat: sheets.CellFormat(
+                  numberFormat: sheets.NumberFormat(
+                    type: 'NUMBER',
+                    pattern: '#,##0',
+                  ),
+                ),
+              ),
+              fields: 'userEnteredFormat.numberFormat',
+            ),
+          ));
+        }
+      }
+
+      if (requests.isNotEmpty) {
+        await sheetsApi.spreadsheets.batchUpdate(
+          sheets.BatchUpdateSpreadsheetRequest(requests: requests),
+          spreadsheetId,
+        );
+        print('Applied formatting to Performance row ${rowIndex + 1}');
+      }
+    } catch (error) {
+      print('Error formatting Performance row: $error');
+    }
+  }
+
+  /// Update Performance table by adding a new row with formulas
+  /// Performance table is in the "Performance" sheet (not Finances sheet)
+  Future<bool> updatePerformanceTable([String? newPeriod]) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the Performance sheet (it's a separate sheet, like Plan sheet)
+      final performanceSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'performance',
+        orElse: () => metadata.sheets!.first,
+      );
+      final performanceSheetName = performanceSheet.properties?.title ?? 'Performance';
+      final performanceSheetId = performanceSheet.properties?.sheetId;
+
+      if (performanceSheetId == null) {
+        print('Performance sheet ID not found');
+        return false;
+      }
+
+      // Fetch data to find Performance table
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$performanceSheetName!A:Z',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Performance sheet');
+        return false;
+      }
+
+      // Find the Performance table header (look for "Period" or first non-empty row)
+      int performanceHeaderIndex = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty && data[i][0].toString().toLowerCase().trim().contains('period')) {
+          performanceHeaderIndex = i;
+          break;
+        }
+      }
+
+      if (performanceHeaderIndex == -1) {
+        print('Performance table header not found');
+        return false;
+      }
+
+      // Find the current last row in Performance table
+      int lastPerformanceRow = performanceHeaderIndex;
+      for (int i = performanceHeaderIndex + 1; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+        lastPerformanceRow = i;
+      }
+
+      final newRowIndex = lastPerformanceRow + 1;
+
+      // Get formulas from the last Performance row BEFORE insertion
+      final lastRowRange = '$performanceSheetName!A${lastPerformanceRow + 1}:Z${lastPerformanceRow + 1}';
+      final lastRowFormulas = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        lastRowRange,
+        valueRenderOption: 'FORMULA',
+      );
+
+      if (lastRowFormulas.values != null && lastRowFormulas.values!.isNotEmpty) {
+        final formulas = lastRowFormulas.values!.first;
+
+        // Insert new row in Performance table
+        await sheetsApi.spreadsheets.batchUpdate(
+          sheets.BatchUpdateSpreadsheetRequest(
+            requests: [
+              sheets.Request(
+                insertDimension: sheets.InsertDimensionRequest(
+                  range: sheets.DimensionRange(
+                    sheetId: performanceSheetId,
+                    dimension: 'ROWS',
+                    startIndex: newRowIndex, // Insert AFTER current row
+                    endIndex: newRowIndex + 1,
+                  ),
+                  inheritFromBefore: true,
+                ),
+              ),
+            ],
+          ),
+          spreadsheet.id!,
+        );
+
+        print('Inserted new row in Performance sheet at index $newRowIndex (row ${newRowIndex + 1})');
+
+        // Use the passed period parameter (the correctly calculated next month)
+        final currentPeriod = newPeriod ?? '';
+
+        // Prepare new row data
+        final newPerformanceRowData = <dynamic>[];
+        for (int i = 0; i < formulas.length; i++) {
+          if (i == 0) {
+            newPerformanceRowData.add(currentPeriod);
+          } else {
+            final formula = formulas[i].toString();
+            if (formula.startsWith('=')) {
+              final incrementedFormula = _incrementFormulaReferences(formula, 1);
+              newPerformanceRowData.add(incrementedFormula);
+            } else if (formula.isNotEmpty) {
+              newPerformanceRowData.add(formula);
+            } else {
+              newPerformanceRowData.add('');
+            }
+          }
+        }
+
+        // Write data to inserted row
+        final performanceRange = '$performanceSheetName!A${newRowIndex + 1}:${String.fromCharCode(65 + newPerformanceRowData.length - 1)}${newRowIndex + 1}';
+        await sheetsApi.spreadsheets.values.update(
+          sheets.ValueRange(values: [newPerformanceRowData]),
+          spreadsheet.id!,
+          performanceRange,
+          valueInputOption: 'USER_ENTERED',
+        );
+
+        print('Successfully added new Performance row ${newRowIndex + 1} with formulas');
+
+        // Apply formatting
+        await _formatPerformanceRow(spreadsheet.id!, performanceSheetName, newRowIndex, performanceHeaderIndex, data);
+      }
+
+      return true;
+    } catch (error) {
+      print('Error updating performance table: $error');
+      return false;
+    }
+  }
 }

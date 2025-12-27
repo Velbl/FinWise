@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
+import 'monthly_update_page.dart';
 
 class BudgetConfigPage extends StatefulWidget {
   final double? plannedLife;
@@ -225,6 +226,19 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
           ),
         ),
         actions: [
+          if (!_isLoading && !_isSaving)
+            IconButton(
+              icon: const Icon(Icons.calendar_month, color: Color(0xFFFFB84D)),
+              tooltip: 'Monthly Update',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const MonthlyUpdatePage(),
+                  ),
+                );
+              },
+            ),
           if (!_isLoading && !_isSaving)
             IconButton(
               icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
