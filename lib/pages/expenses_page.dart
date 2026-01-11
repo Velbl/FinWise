@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import '../services/google_sheets_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/settings_button.dart';
 import 'fixed_expenses_config_page.dart';
 import 'loan_calculator_page.dart';
 import 'life_expenses_page.dart';
@@ -14,60 +15,62 @@ class ExpensesPage extends StatefulWidget {
 }
 
 class _ExpensesPageState extends State<ExpensesPage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
-  double _currentLifeExpenses = 0;
-  double _currentFixedExpenses = 0;
-  bool _isLoading = true;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadExpenses();
-  }
-
-  Future<void> _loadExpenses() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      // Load Life expenses
-      final networthData = await _sheetsService.fetchNetworthData();
-
-      if (networthData != null && networthData.isNotEmpty) {
-        _currentLifeExpenses = networthData.last.life;
-      }
-
-      // Load Fixed expenses from Finances sheet
-      final fixedExpenses = await _sheetsService.fetchFixedExpensesFromFinances();
-
-      if (fixedExpenses != null) {
-        _currentFixedExpenses = fixedExpenses.values.fold(0.0, (sum, amount) => sum + amount);
-      }
-
-      setState(() {
-        _isLoading = false;
-      });
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Error loading data: $e';
-        _isLoading = false;
-      });
-    }
-  }
 
   String _formatNumber(double number) {
     final settings = AppSettingsService();
     return settings.formatCurrency(number);
   }
 
-  void _onNavBarTap(int index) {
-    // Handle navigation - currently just close the page on other tab taps
-    if (index != 1) {
-      Navigator.pop(context);
-    }
+  Widget _buildLoadingScreen() {
+    return Container(
+      color: const Color(0xFF14161F),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E2432),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet,
+                size: 48,
+                color: Color(0xFF4ECDC4),
+              ),
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'FinWise',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Loading your expenses...',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 32),
+            const SizedBox(
+              width: 40,
+              height: 40,
+              child: CircularProgressIndicator(
+                color: Color(0xFF4ECDC4),
+                strokeWidth: 3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _buildExpenseCard({
@@ -159,93 +162,120 @@ class _ExpensesPageState extends State<ExpensesPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF14161F),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14161F),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Expenses',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListenableBuilder(
-              listenable: AppSettingsService(),
-              builder: (context, child) {
-                return _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF4ECDC4),
+    return Consumer<FinanceDataProvider>(
+      builder: (context, provider, child) {
+        final isLoading = provider.isLoadingNetworthData || provider.isLoadingFixedExpenses;
+        final currentLifeExpenses = provider.currentLifeExpenses ?? 0;
+        final currentFixedExpenses = provider.fixedExpenses?.values.fold(0.0, (sum, amount) => sum + amount) ?? 0;
+
+        return Container(
+          color: const Color(0xFF14161F),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Expenses',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
                         ),
-                      )
-                    : _errorMessage != null
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Icon(
-                                    Icons.error_outline,
-                                    color: Color(0xFFFF6B6B),
-                                    size: 64,
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.refresh, color: Colors.white),
+                            onPressed: () async {
+                              // Show loading snackbar
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12),
+                                      Text('Refreshing from Excel...'),
+                                    ],
                                   ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    _errorMessage!,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
+                                  backgroundColor: Color(0xFF4ECDC4),
+                                  duration: Duration(seconds: 30),
+                                ),
+                              );
+
+                              // Force refresh from Excel
+                              provider.invalidateFixedExpenses();
+                              provider.invalidateLifeExpenses();
+                              await Future.wait([
+                                provider.loadFixedExpenses(forceRefresh: true),
+                                provider.loadLifeExpensesTable(forceRefresh: true),
+                              ]);
+
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Row(
+                                      children: [
+                                        Icon(Icons.check_circle, color: Colors.white, size: 20),
+                                        SizedBox(width: 12),
+                                        Text('Data refreshed from Excel'),
+                                      ],
                                     ),
-                                    textAlign: TextAlign.center,
+                                    backgroundColor: Color(0xFF4ECDC4),
+                                    duration: Duration(seconds: 2),
                                   ),
-                                  const SizedBox(height: 24),
-                                  ElevatedButton(
-                                    onPressed: _loadExpenses,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFF4ECDC4),
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    child: const Text('Retry'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : SingleChildScrollView(
-                            child: SafeArea(
-                              bottom: false,
+                                );
+                              }
+                            },
+                          ),
+                          ListenableBuilder(
+                            listenable: AppSettingsService(),
+                            builder: (context, child) => const SettingsButton(),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                // Content
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: AppSettingsService(),
+                    builder: (context, child) {
+                      return isLoading
+                          ? _buildLoadingScreen()
+                          : SingleChildScrollView(
                               child: Padding(
-                                padding: const EdgeInsets.only(bottom: 80),
+                                padding: const EdgeInsets.only(bottom: 20),
                                 child: Column(
                                   children: [
                                     // Life Expenses Card (Top)
                                     _buildExpenseCard(
                                       title: 'Life Expenses',
                                       subtitle: 'Variable day-to-day costs',
-                                      amount: _currentLifeExpenses,
+                                      amount: currentLifeExpenses,
                                       color: const Color(0xFFFF6B6B),
                                       icon: Icons.shopping_cart,
-                                      onTap: () async {
-                                        await Navigator.push(
+                                      onTap: () {
+                                        Navigator.push(
                                           context,
                                           MaterialPageRoute(
                                             builder: (context) => const LifeExpensesPage(),
                                           ),
                                         );
-                                        // Reload data when returning from Life Expenses page
-                                        _loadExpenses();
                                       },
                                     ),
 
@@ -253,18 +283,16 @@ class _ExpensesPageState extends State<ExpensesPage> {
                                     _buildExpenseCard(
                                       title: 'Fixed Expenses',
                                       subtitle: 'Rent, bills, and recurring costs',
-                                      amount: _currentFixedExpenses,
+                                      amount: currentFixedExpenses,
                                       color: const Color(0xFF4ECDC4),
                                       icon: Icons.receipt_long,
-                                      onTap: () async {
-                                        await Navigator.push(
+                                      onTap: () {
+                                        Navigator.push(
                                           context,
                                           MaterialPageRoute(
                                             builder: (context) => const FixedExpensesConfigPage(),
                                           ),
                                         );
-                                        // Reload data when returning from configuration page
-                                        _loadExpenses();
                                       },
                                     ),
 
@@ -287,17 +315,15 @@ class _ExpensesPageState extends State<ExpensesPage> {
                                   ],
                                 ),
                               ),
-                            ),
-                          );
-              },
+                            );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
-          BottomNavBar(
-            currentIndex: 1, // Expenses tab
-            onTap: _onNavBarTap,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

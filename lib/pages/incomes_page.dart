@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/settings_button.dart';
 
 class IncomesPage extends StatefulWidget {
   const IncomesPage({super.key});
@@ -14,15 +15,7 @@ class IncomesPage extends StatefulWidget {
 class _IncomesPageState extends State<IncomesPage> {
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
   final TextEditingController _amountController = TextEditingController();
-  double _currentIncome = 0;
-  bool _isLoading = true;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCurrentIncome();
-  }
+  bool _isUpdating = false;
 
   @override
   void dispose() {
@@ -30,51 +23,27 @@ class _IncomesPageState extends State<IncomesPage> {
     super.dispose();
   }
 
-  Future<void> _loadCurrentIncome() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final networthData = await _sheetsService.fetchNetworthData();
-
-      if (networthData != null && networthData.isNotEmpty) {
-        setState(() {
-          _currentIncome = networthData.last.incomes;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _errorMessage = 'No data found';
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Error loading data: $e';
-        _isLoading = false;
-      });
-    }
-  }
-
   Future<void> _updateIncome(double amountInSelectedCurrency) async {
+    final provider = context.read<FinanceDataProvider>();
+    final currentIncome = provider.currentIncome ?? 0;
+
     setState(() {
-      _isLoading = true;
+      _isUpdating = true;
     });
 
     // Convert from selected currency to EUR before saving
     final settings = AppSettingsService();
     final amountInEur = settings.convertToEur(amountInSelectedCurrency);
 
-    final newIncome = _currentIncome + amountInEur;
+    final newIncome = currentIncome + amountInEur;
 
     try {
       final success = await _sheetsService.updateLatestIncome(newIncome);
 
       if (success) {
-        // Reload data to get updated values from spreadsheet
-        await _loadCurrentIncome();
+        // Invalidate cache and reload data
+        provider.invalidateNetworthData();
+        await provider.loadNetworthData(forceRefresh: true);
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -87,10 +56,6 @@ class _IncomesPageState extends State<IncomesPage> {
           );
         }
       } else {
-        setState(() {
-          _isLoading = false;
-        });
-
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -101,10 +66,6 @@ class _IncomesPageState extends State<IncomesPage> {
         }
       }
     } catch (e) {
-      setState(() {
-        _isLoading = false;
-      });
-
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -112,6 +73,12 @@ class _IncomesPageState extends State<IncomesPage> {
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdating = false;
+        });
       }
     }
 
@@ -236,163 +203,231 @@ class _IncomesPageState extends State<IncomesPage> {
     return settings.currency.symbol;
   }
 
-  void _onNavBarTap(int index) {
-    // Handle navigation - currently just close the page on other tab taps
-    if (index != 0) {
-      Navigator.pop(context);
-    }
+  Widget _buildLoadingScreen() {
+    return Container(
+      color: const Color(0xFF14161F),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E2432),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet,
+                size: 48,
+                color: Color(0xFF4ECDC4),
+              ),
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'FinWise',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Loading your income data...',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 32),
+            const SizedBox(
+              width: 40,
+              height: 40,
+              child: CircularProgressIndicator(
+                color: Color(0xFF4ECDC4),
+                strokeWidth: 3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF14161F),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14161F),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Incomes',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ListenableBuilder(
-              listenable: AppSettingsService(),
-              builder: (context, child) {
-                return _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Color(0xFF4ECDC4),
-              ),
-            )
-          : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Color(0xFFFF6B6B),
-                          size: 64,
+    return Consumer<FinanceDataProvider>(
+      builder: (context, provider, child) {
+        final isLoading = provider.isLoadingNetworthData || _isUpdating;
+        final currentIncome = provider.currentIncome ?? 0;
+
+        return Container(
+          color: const Color(0xFF14161F),
+          child: SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                // Header
+                Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text(
+                        'Incomes',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.refresh, color: Colors.white),
+                            onPressed: () async {
+                              // Show loading snackbar
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Row(
+                                    children: [
+                                      SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                        ),
+                                      ),
+                                      SizedBox(width: 12),
+                                      Text('Refreshing from Excel...'),
+                                    ],
+                                  ),
+                                  backgroundColor: Color(0xFF4ECDC4),
+                                  duration: Duration(seconds: 30),
+                                ),
+                              );
+
+                              // Force refresh from Excel
+                              provider.invalidateNetworthData();
+                              await provider.loadNetworthData(forceRefresh: true);
+
+                              if (mounted) {
+                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Row(
+                                      children: [
+                                        Icon(Icons.check_circle, color: Colors.white, size: 20),
+                                        SizedBox(width: 12),
+                                        Text('Data refreshed from Excel'),
+                                      ],
+                                    ),
+                                    backgroundColor: Color(0xFF4ECDC4),
+                                    duration: Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: _loadCurrentIncome,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF4ECDC4),
-                            foregroundColor: Colors.white,
+                          ListenableBuilder(
+                            listenable: AppSettingsService(),
+                            builder: (context, child) => const SettingsButton(),
                           ),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                   ),
-                )
-              : SafeArea(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Text(
-                          'Current Income',
-                          style: TextStyle(
-                            color: Color(0xFF9CA3AF),
-                            fontSize: 16,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _formatNumber(_currentIncome),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 48,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 48),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: _showAddDialog,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF4ECDC4),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                ),
+                // Content
+                Expanded(
+                  child: ListenableBuilder(
+                    listenable: AppSettingsService(),
+                    builder: (context, child) {
+                      return isLoading
+                          ? _buildLoadingScreen()
+                          : Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text(
+                                    'Current Income',
+                                    style: TextStyle(
+                                      color: Color(0xFF9CA3AF),
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
-                                ),
-                                icon: const Icon(Icons.add),
-                                label: const Text(
-                                  'Add Income',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _formatNumber(currentIncome),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 48,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(height: 48),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          onPressed: _showAddDialog,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF4ECDC4),
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(vertical: 16),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.add),
+                                          label: const Text(
+                                            'Add Income',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 16),
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          onPressed: _showRemoveDialog,
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFFFF6B6B),
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(vertical: 16),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.remove),
+                                          label: const Text(
+                                            'Remove Income',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: ElevatedButton.icon(
-                                onPressed: _showRemoveDialog,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF6B6B),
-                                  foregroundColor: Colors.white,
-                                  padding: const EdgeInsets.symmetric(vertical: 16),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                                icon: const Icon(Icons.remove),
-                                label: const Text(
-                                  'Remove Income',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            );
+                    },
                   ),
-                );
-              },
+                ),
+              ],
             ),
           ),
-          BottomNavBar(
-            currentIndex: 0, // Incomes tab
-            onTap: _onNavBarTap,
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }

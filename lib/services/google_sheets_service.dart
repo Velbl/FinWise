@@ -478,6 +478,84 @@ class GoogleSheetsService {
     }
   }
 
+  /// Update all Life Expenses in a single batch operation (OPTIMIZED)
+  /// Replaces clear + multiple adds with ONE API call
+  Future<bool> updateLifeExpensesTableBatch(Map<String, double> expenses) async {
+    try {
+      // Get authenticated client
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Finances sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return false;
+      }
+
+      // Find the Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Build the data rows (all expenses at once)
+      final List<List<Object?>> rows = [];
+      for (final entry in expenses.entries) {
+        rows.add([entry.key, entry.value]);
+      }
+
+      // Use batchUpdate for atomic operation: clear + write in one call
+      final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: [
+          // First clear the existing data
+          sheets.ValueRange.fromJson({
+            'range': '$sheetName!J2:K100',
+            'values': [], // Empty = clear
+          }),
+          // Then write all new data
+          sheets.ValueRange.fromJson({
+            'range': '$sheetName!J2:K${1 + rows.length}',
+            'values': rows,
+          }),
+        ],
+      );
+
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        batchUpdateRequest,
+        spreadsheet.id!,
+      );
+
+      // Update timestamp
+      await _updateLifeExpensesTimestamp(spreadsheet.id!, sheetName, sheetsApi);
+
+      print('Batch updated ${expenses.length} life expenses in ONE API call');
+      return true;
+    } catch (error) {
+      print('Error batch updating life expenses: $error');
+      return false;
+    }
+  }
+
   /// Clear all Life Expenses from the Life Expenses table (keep only headers)
   Future<bool> clearLifeExpensesTable() async {
     try {
@@ -729,57 +807,45 @@ class GoogleSheetsService {
 
       final sheetName = financesSheet.properties?.title ?? 'Finances';
 
-      // Clear existing data first (rows 2-100, columns O and P)
-      final clearRange = '$sheetName!O2:P100';
-      await sheetsApi.spreadsheets.values.clear(
-        sheets.ClearValuesRequest(),
-        spreadsheet.id!,
-        clearRange,
-      );
-
       // Prepare data rows
       final List<List<dynamic>> rows = [];
       for (final entry in expenses.entries) {
         rows.add([entry.key, entry.value]);
       }
 
-      if (rows.isEmpty) {
-        print('No fixed expenses to update');
-        return true;
-      }
-
-      // Write new data (columns O and P)
-      final range = '$sheetName!O2:P${rows.length + 1}';
-      final valueRange = sheets.ValueRange(
-        range: range,
-        values: rows,
-      );
-
-      await sheetsApi.spreadsheets.values.update(
-        valueRange,
-        spreadsheet.id!,
-        range,
-        valueInputOption: 'USER_ENTERED',
-      );
-
-      // Update SUM formula in Q2 to include all rows
-      final lastRow = rows.length + 1;
+      final lastRow = rows.isEmpty ? 1 : rows.length + 1;
       final sumFormula = '=SUM(P2:P$lastRow)';
-      final formulaRange = '$sheetName!Q2';
-      final formulaValueRange = sheets.ValueRange(
-        range: formulaRange,
-        values: [[sumFormula]],
-      );
 
-      await sheetsApi.spreadsheets.values.update(
-        formulaValueRange,
-        spreadsheet.id!,
-        formulaRange,
+      // OPTIMIZED: Use batchUpdate for all operations in ONE API call
+      // Clear + Write data + Update formula = 1 API call instead of 3
+      final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
         valueInputOption: 'USER_ENTERED',
+        data: [
+          // Clear existing data (empty values = clear)
+          sheets.ValueRange.fromJson({
+            'range': '$sheetName!O2:P100',
+            'values': [],
+          }),
+          // Write new data (if any)
+          if (rows.isNotEmpty)
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!O2:P${rows.length + 1}',
+              'values': rows,
+            }),
+          // Update SUM formula
+          sheets.ValueRange.fromJson({
+            'range': '$sheetName!Q2',
+            'values': [[sumFormula]],
+          }),
+        ],
       );
 
-      print('Updated ${expenses.length} fixed expenses in Finances sheet');
-      print('Updated SUM formula in Q2: $sumFormula');
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        batchUpdateRequest,
+        spreadsheet.id!,
+      );
+
+      print('Batch updated ${expenses.length} fixed expenses + formula in ONE API call');
       return true;
     } catch (error) {
       print('Error updating fixed expenses in Finances sheet: $error');
@@ -2033,39 +2099,39 @@ class GoogleSheetsService {
 
       final sheetsApi = sheets.SheetsApi(client);
 
-      // Clear existing goals data if any
-      final rowsToClear = goalsEndRow - goalsHeaderRow - 1;
-      if (rowsToClear > 0) {
-        final clearRange = '$sheetName!A${goalsHeaderRow + 2}:E${goalsEndRow}';
+      // Prepare goals data
+      final values = goals.map((goal) {
+        return [
+          goal.name,
+          goal.targetAmount,
+          goal.currentAmount,
+          goal.monthlyAmount,
+          goal.deadline?.toIso8601String() ?? '',
+        ];
+      }).toList();
 
-        await sheetsApi.spreadsheets.values.clear(
-          sheets.ClearValuesRequest(),
-          spreadsheet.id!,
-          clearRange,
-        );
-      }
+      // OPTIMIZED: Use batchUpdate to clear + write in ONE API call
+      final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: [
+          // Clear existing data (rows that need to be cleared)
+          sheets.ValueRange.fromJson({
+            'range': '$sheetName!A${goalsHeaderRow + 2}:E${goalsEndRow}',
+            'values': [],
+          }),
+          // Write new data (if any)
+          if (values.isNotEmpty)
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!A${goalsHeaderRow + 2}:E${goalsHeaderRow + 1 + goals.length}',
+              'values': values,
+            }),
+        ],
+      );
 
-      // Write new goals data
-      if (goals.isNotEmpty) {
-        final values = goals.map((goal) {
-          return [
-            goal.name,
-            goal.targetAmount,
-            goal.currentAmount,
-            goal.monthlyAmount,
-            goal.deadline?.toIso8601String() ?? '',
-          ];
-        }).toList();
-
-        final writeRange = '$sheetName!A${goalsHeaderRow + 2}:E${goalsHeaderRow + 1 + goals.length}';
-
-        await sheetsApi.spreadsheets.values.update(
-          sheets.ValueRange(values: values),
-          spreadsheet.id!,
-          writeRange,
-          valueInputOption: 'USER_ENTERED',
-        );
-      }
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        batchUpdateRequest,
+        spreadsheet.id!,
+      );
 
       // Update fixed expenses to include goal monthly amounts
       await _updateFixedExpensesWithGoals(spreadsheet.id!, goals);

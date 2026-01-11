@@ -1,0 +1,453 @@
+import 'package:flutter/foundation.dart';
+import '../services/google_sheets_service.dart';
+import '../models/networth_data.dart';
+import '../models/goal.dart';
+import '../models/portfolio_data.dart';
+
+/// Centralized state management for all financial data
+/// Implements caching with smart invalidation to minimize API calls
+class FinanceDataProvider with ChangeNotifier {
+  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+
+  // Cache duration (5 minutes)
+  static const Duration _cacheDuration = Duration(minutes: 5);
+
+  // Networth Data
+  List<NetworthData>? _networthData;
+  DateTime? _networthDataTimestamp;
+  bool _isLoadingNetworthData = false;
+
+  // Plan Savings
+  double? _planSavings;
+  DateTime? _planSavingsTimestamp;
+
+  // Plan Life Expenses
+  double? _planLife;
+  DateTime? _planLifeTimestamp;
+
+  // Actual Life Expenses
+  double? _actualLifeExpenses;
+  DateTime? _actualLifeExpensesTimestamp;
+
+  // Life Expenses Table
+  Map<String, double>? _lifeExpensesTable;
+  DateTime? _lifeExpensesTableTimestamp;
+  String? _lifeExpensesLastModified;
+  bool _isLoadingLifeExpenses = false;
+
+  // Fixed Expenses
+  Map<String, double>? _fixedExpenses;
+  DateTime? _fixedExpensesTimestamp;
+  bool _isLoadingFixedExpenses = false;
+
+  // Goals
+  List<Goal>? _goals;
+  DateTime? _goalsTimestamp;
+  bool _isLoadingGoals = false;
+
+  // Portfolio
+  List<PortfolioStock>? _portfolio;
+  DateTime? _portfolioTimestamp;
+  bool _isLoadingPortfolio = false;
+
+  // Budget Plan Data
+  Map<String, dynamic>? _budgetPlanData;
+  DateTime? _budgetPlanDataTimestamp;
+  bool _isLoadingBudgetPlan = false;
+
+  // Monthly Update Data
+  Map<String, dynamic>? _monthlyUpdateData;
+  DateTime? _monthlyUpdateDataTimestamp;
+  bool _isLoadingMonthlyUpdate = false;
+
+  // Getters
+  List<NetworthData>? get networthData => _networthData;
+  bool get isLoadingNetworthData => _isLoadingNetworthData;
+
+  double? get planSavings => _planSavings;
+  double? get planLife => _planLife;
+  double? get actualLifeExpenses => _actualLifeExpenses;
+
+  Map<String, double>? get lifeExpensesTable => _lifeExpensesTable;
+  String? get lifeExpensesLastModified => _lifeExpensesLastModified;
+  bool get isLoadingLifeExpenses => _isLoadingLifeExpenses;
+
+  Map<String, double>? get fixedExpenses => _fixedExpenses;
+  bool get isLoadingFixedExpenses => _isLoadingFixedExpenses;
+
+  List<Goal>? get goals => _goals;
+  bool get isLoadingGoals => _isLoadingGoals;
+
+  List<PortfolioStock>? get portfolio => _portfolio;
+  bool get isLoadingPortfolio => _isLoadingPortfolio;
+
+  Map<String, dynamic>? get budgetPlanData => _budgetPlanData;
+  bool get isLoadingBudgetPlan => _isLoadingBudgetPlan;
+
+  Map<String, dynamic>? get monthlyUpdateData => _monthlyUpdateData;
+  bool get isLoadingMonthlyUpdate => _isLoadingMonthlyUpdate;
+
+  // Derived getters
+  double? get currentIncome {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.incomes;
+  }
+
+  double? get currentSavings {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.savings;
+  }
+
+  double? get currentPortfolio {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.portfolio;
+  }
+
+  double? get currentAssets {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.assets;
+  }
+
+  double? get currentExpenses {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.expenses;
+  }
+
+  double? get currentLifeExpenses {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.life;
+  }
+
+  double? get currentNetWorth {
+    if (_networthData == null || _networthData!.isEmpty) return null;
+    return _networthData!.last.networth;
+  }
+
+  /// Check if cached data is still valid
+  bool _isCacheValid(DateTime? timestamp) {
+    if (timestamp == null) return false;
+    return DateTime.now().difference(timestamp) < _cacheDuration;
+  }
+
+  /// Load networth data with caching
+  Future<void> loadNetworthData({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_networthDataTimestamp)) {
+      return; // Use cached data
+    }
+
+    if (_isLoadingNetworthData) return; // Prevent duplicate requests
+
+    _isLoadingNetworthData = true;
+    notifyListeners();
+
+    try {
+      _networthData = await _sheetsService.fetchNetworthData();
+      _networthDataTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading networth data: $e');
+      rethrow;
+    } finally {
+      _isLoadingNetworthData = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load plan savings with caching
+  Future<void> loadPlanSavings({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_planSavingsTimestamp)) {
+      return;
+    }
+
+    try {
+      _planSavings = await _sheetsService.fetchLatestPlanSavings();
+      _planSavingsTimestamp = DateTime.now();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading plan savings: $e');
+      rethrow;
+    }
+  }
+
+  /// Load plan life expenses with caching
+  Future<void> loadPlanLife({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_planLifeTimestamp)) {
+      return;
+    }
+
+    try {
+      _planLife = await _sheetsService.fetchLatestPlanLife();
+      _planLifeTimestamp = DateTime.now();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading plan life: $e');
+      rethrow;
+    }
+  }
+
+  /// Load actual life expenses with caching
+  Future<void> loadActualLifeExpenses({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_actualLifeExpensesTimestamp)) {
+      return;
+    }
+
+    try {
+      _actualLifeExpenses = await _sheetsService.fetchActualLifeExpenses();
+      _actualLifeExpensesTimestamp = DateTime.now();
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Error loading actual life expenses: $e');
+      rethrow;
+    }
+  }
+
+  /// Load life expenses table with caching
+  Future<void> loadLifeExpensesTable({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_lifeExpensesTableTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingLifeExpenses) return;
+
+    _isLoadingLifeExpenses = true;
+    notifyListeners();
+
+    try {
+      final results = await Future.wait([
+        _sheetsService.fetchLifeExpensesTable(),
+        _sheetsService.fetchLifeExpensesTimestamp(),
+      ]);
+
+      // Convert List<Map<String, dynamic>> to Map<String, double>
+      final lifeExpensesList = results[0] as List<Map<String, dynamic>>?;
+      if (lifeExpensesList != null) {
+        _lifeExpensesTable = {
+          for (var item in lifeExpensesList)
+            item['name'].toString(): (item['amount'] as num).toDouble()
+        };
+      }
+
+      _lifeExpensesLastModified = results[1] as String?;
+      _lifeExpensesTableTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading life expenses table: $e');
+      rethrow;
+    } finally {
+      _isLoadingLifeExpenses = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load fixed expenses with caching
+  Future<void> loadFixedExpenses({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_fixedExpensesTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingFixedExpenses) return;
+
+    _isLoadingFixedExpenses = true;
+    notifyListeners();
+
+    try {
+      final result = await _sheetsService.fetchFixedExpensesFromFinances();
+      _fixedExpenses = result;
+      _fixedExpensesTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading fixed expenses: $e');
+      rethrow;
+    } finally {
+      _isLoadingFixedExpenses = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load goals with caching
+  Future<void> loadGoals({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_goalsTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingGoals) return;
+
+    _isLoadingGoals = true;
+    notifyListeners();
+
+    try {
+      final result = await _sheetsService.fetchGoals();
+      _goals = result;
+      _goalsTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading goals: $e');
+      rethrow;
+    } finally {
+      _isLoadingGoals = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load portfolio with caching
+  Future<void> loadPortfolio({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_portfolioTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingPortfolio) return;
+
+    _isLoadingPortfolio = true;
+    notifyListeners();
+
+    try {
+      final result = await _sheetsService.fetchPortfolioData();
+      _portfolio = result;
+      _portfolioTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading portfolio: $e');
+      rethrow;
+    } finally {
+      _isLoadingPortfolio = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load budget plan with caching
+  Future<void> loadBudgetPlan({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_budgetPlanDataTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingBudgetPlan) return;
+
+    _isLoadingBudgetPlan = true;
+    notifyListeners();
+
+    try {
+      final planData = await _sheetsService.fetchCurrentMonthPlan();
+
+      if (planData != null) {
+        // Fetch incomes if not in plan
+        double? incomes = planData['incomes'] as double?;
+        if (incomes == null || incomes == 0) {
+          incomes = await _sheetsService.fetchLatestIncome();
+          planData['incomes'] = incomes;
+        }
+      }
+
+      _budgetPlanData = planData;
+      _budgetPlanDataTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading budget plan: $e');
+      rethrow;
+    } finally {
+      _isLoadingBudgetPlan = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load monthly update data with caching
+  Future<void> loadMonthlyUpdateData({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_monthlyUpdateDataTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingMonthlyUpdate) return;
+
+    _isLoadingMonthlyUpdate = true;
+    notifyListeners();
+
+    try {
+      final data = await _sheetsService.fetchCurrentMonthNetworth();
+      _monthlyUpdateData = data;
+      _monthlyUpdateDataTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading monthly update data: $e');
+      rethrow;
+    } finally {
+      _isLoadingMonthlyUpdate = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load all analytics data (for Analytics page)
+  Future<void> loadAnalyticsData({bool forceRefresh = false}) async {
+    await Future.wait([
+      loadNetworthData(forceRefresh: forceRefresh),
+      loadPlanSavings(forceRefresh: forceRefresh),
+      loadPlanLife(forceRefresh: forceRefresh),
+      loadActualLifeExpenses(forceRefresh: forceRefresh),
+    ]);
+  }
+
+  /// Invalidate specific cache when data is modified
+  void invalidateNetworthData() {
+    _networthDataTimestamp = null;
+    _planSavingsTimestamp = null;
+    _planLifeTimestamp = null;
+    _actualLifeExpensesTimestamp = null;
+  }
+
+  void invalidateLifeExpenses() {
+    _lifeExpensesTableTimestamp = null;
+    _actualLifeExpensesTimestamp = null;
+    // Also invalidate networth since life expenses affect it
+    invalidateNetworthData();
+  }
+
+  void invalidateFixedExpenses() {
+    _fixedExpensesTimestamp = null;
+  }
+
+  void invalidateGoals() {
+    _goalsTimestamp = null;
+  }
+
+  void invalidatePortfolio() {
+    _portfolioTimestamp = null;
+    // Also invalidate networth since portfolio affects it
+    invalidateNetworthData();
+  }
+
+  void invalidateBudgetPlan() {
+    _budgetPlanDataTimestamp = null;
+    // Also invalidate networth since budget plan affects it
+    invalidateNetworthData();
+  }
+
+  void invalidateMonthlyUpdate() {
+    _monthlyUpdateDataTimestamp = null;
+    // Also invalidate networth and other related data
+    invalidateNetworthData();
+    invalidateBudgetPlan();
+  }
+
+  /// Clear all cache
+  void clearAllCache() {
+    _networthData = null;
+    _networthDataTimestamp = null;
+    _planSavings = null;
+    _planSavingsTimestamp = null;
+    _planLife = null;
+    _planLifeTimestamp = null;
+    _actualLifeExpenses = null;
+    _actualLifeExpensesTimestamp = null;
+    _lifeExpensesTable = null;
+    _lifeExpensesTableTimestamp = null;
+    _lifeExpensesLastModified = null;
+    _fixedExpenses = null;
+    _fixedExpensesTimestamp = null;
+    _goals = null;
+    _goalsTimestamp = null;
+    _portfolio = null;
+    _portfolioTimestamp = null;
+    _budgetPlanData = null;
+    _budgetPlanDataTimestamp = null;
+    _monthlyUpdateData = null;
+    _monthlyUpdateDataTimestamp = null;
+    notifyListeners();
+  }
+
+  /// Manual refresh all data
+  Future<void> refreshAll() async {
+    clearAllCache();
+    await loadAnalyticsData(forceRefresh: true);
+  }
+}

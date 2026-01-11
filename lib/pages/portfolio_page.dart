@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../models/portfolio_data.dart';
 import '../services/google_sheets_service.dart';
 import '../services/yahoo_finance_service.dart';
 import '../services/app_settings_service.dart';
-import '../widgets/bottom_nav_bar.dart';
 import '../widgets/settings_button.dart';
 
 class PortfolioPage extends StatefulWidget {
@@ -135,30 +136,69 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return enrichedStocks;
   }
 
-  void _onNavBarTap(int index) {
-    if (index == 4) {
-      // Portfolio - already on this page
-      return;
-    }
-    // Navigate to other pages
-    // TODO: Implement navigation to other pages
-    Navigator.pop(context);
+  Widget _buildLoadingScreen() {
+    return Container(
+      color: const Color(0xFF14161F),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E2432),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet,
+                size: 48,
+                color: Color(0xFFB084CC),
+              ),
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'FinWise',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Loading your portfolio...',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 32),
+            const SizedBox(
+              width: 40,
+              height: 40,
+              child: CircularProgressIndicator(
+                color: Color(0xFFB084CC),
+                strokeWidth: 3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF14161F),
-      body: SafeArea(
+    return Container(
+      color: const Color(0xFF14161F),
+      child: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFFB084CC),
-                      ),
-                    )
+                  ? _buildLoadingScreen()
                   : _errorMessage != null
                       ? Center(
                           child: Padding(
@@ -205,10 +245,6 @@ class _PortfolioPageState extends State<PortfolioPage> {
                             )
                           : _buildPortfolioList(),
             ),
-            BottomNavBar(
-              currentIndex: 4, // Portfolio tab
-              onTap: _onNavBarTap,
-            ),
           ],
         ),
       ),
@@ -221,7 +257,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
       builder: (context, child) {
         return CustomScrollView(
           slivers: [
-            // Header with settings button
+            // Header with reload and settings buttons
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
@@ -236,7 +272,61 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SettingsButton(),
+                    Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.refresh, color: Colors.white),
+                          onPressed: () async {
+                            // Show loading snackbar
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                      ),
+                                    ),
+                                    SizedBox(width: 12),
+                                    Text('Refreshing from Excel...'),
+                                  ],
+                                ),
+                                backgroundColor: Color(0xFFB084CC),
+                                duration: Duration(seconds: 30),
+                              ),
+                            );
+
+                            // Force refresh from Excel
+                            final provider = context.read<FinanceDataProvider>();
+                            provider.invalidatePortfolio();
+                            await provider.loadPortfolio(forceRefresh: true);
+                            // Reload local state
+                            _loadPortfolioData();
+
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Row(
+                                    children: [
+                                      Icon(Icons.check_circle, color: Colors.white, size: 20),
+                                      SizedBox(width: 12),
+                                      Text('Data refreshed from Excel'),
+                                    ],
+                                  ),
+                                  backgroundColor: Color(0xFFB084CC),
+                                  duration: Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          },
+                        ),
+                        const SettingsButton(),
+                      ],
+                    ),
                   ],
                 ),
               ),

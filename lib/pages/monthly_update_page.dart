@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 
 class MonthlyUpdatePage extends StatefulWidget {
@@ -34,7 +36,10 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
   @override
   void initState() {
     super.initState();
-    _loadCurrentMonthData();
+    // Load from Provider cache (data preloaded if available)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadFromProvider();
+    });
   }
 
   @override
@@ -47,6 +52,34 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
     super.dispose();
   }
 
+  void _loadFromProvider() {
+    final provider = context.read<FinanceDataProvider>();
+    final cachedData = provider.monthlyUpdateData;
+
+    if (cachedData != null) {
+      setState(() {
+        _currentPeriod = cachedData['period'] as String? ?? '';
+        _currentSavings = cachedData['savings'] as double? ?? 0.0;
+        _currentAssets = cachedData['assets'] as double? ?? 0.0;
+        _currentPortfolio = cachedData['portfolio'] as double? ?? 0.0;
+        _currentLifeExpenses = cachedData['life'] as double? ?? 0.0;
+        _currentFixedExpenses = cachedData['expenses'] as double? ?? 0.0;
+
+        // Set default values in controllers
+        _savingsController.text = _currentSavings.toStringAsFixed(2);
+        _assetsController.text = _currentAssets.toStringAsFixed(2);
+        _portfolioController.text = _currentPortfolio.toStringAsFixed(2);
+        _lifeExpensesController.text = _currentLifeExpenses.toStringAsFixed(2);
+        _fixedExpensesController.text = _currentFixedExpenses.toStringAsFixed(2);
+
+        _isLoading = false;
+      });
+    } else {
+      // If no cached data, load it
+      _loadCurrentMonthData();
+    }
+  }
+
   Future<void> _loadCurrentMonthData() async {
     setState(() {
       _isLoading = true;
@@ -54,8 +87,11 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
     });
 
     try {
+      final provider = context.read<FinanceDataProvider>();
+      await provider.loadMonthlyUpdateData(forceRefresh: true);
+
       // Fetch current month networth data
-      final networthData = await _sheetsService.fetchCurrentMonthNetworth();
+      final networthData = provider.monthlyUpdateData;
 
       if (networthData == null) {
         setState(() {
@@ -155,6 +191,12 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
 
       // Step 5: Clear Life Expenses table for fresh start next month
       await _sheetsService.clearLifeExpensesTable();
+
+      // Invalidate all caches since monthly update affects everything
+      if (mounted) {
+        final provider = context.read<FinanceDataProvider>();
+        provider.clearAllCache(); // Clear everything to force fresh load
+      }
 
       // Success!
       if (mounted) {
@@ -288,8 +330,6 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
                     children: [
                       _buildInfoCard(),
                       const SizedBox(height: 24),
-                      _buildInstructionsCard(),
-                      const SizedBox(height: 24),
                       _buildInputSection(),
                       const SizedBox(height: 24),
                       _buildUpdateButton(),
@@ -338,75 +378,6 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
               color: Colors.white70,
               fontSize: 14,
               height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInstructionsCard() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E2432),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'What happens when you update:',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          _buildInstructionStep('1', 'Calculate differences between current and new values'),
-          _buildInstructionStep('2', 'Add new month row with clean formulas, L2 reset to 0'),
-          _buildInstructionStep('3', 'Freeze previous month: =value+diff for edited, value for others'),
-          _buildInstructionStep('4', 'Update Performance and Plan tables with new rows'),
-          _buildInstructionStep('5', 'Clear Life Expenses table for fresh start next month'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInstructionStep(String number, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: const BoxDecoration(
-              color: Color(0xFF4ECDC4),
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                number,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 14,
-                height: 1.4,
-              ),
             ),
           ),
         ],

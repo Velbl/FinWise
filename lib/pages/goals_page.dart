@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
 import '../models/goal.dart';
-import '../widgets/bottom_nav_bar.dart';
+import '../widgets/settings_button.dart';
 
 class GoalsPage extends StatefulWidget {
   const GoalsPage({super.key});
@@ -399,45 +401,147 @@ class _GoalsPageState extends State<GoalsPage> {
     return settings.currency.symbol;
   }
 
-  void _onNavBarTap(int index) {
-    // Handle navigation - currently just close the page on other tab taps
-    if (index != 3) {
-      Navigator.pop(context);
-    }
+  Widget _buildLoadingScreen() {
+    return Container(
+      color: const Color(0xFF14161F),
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E2432),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet,
+                size: 48,
+                color: Color(0xFF4ECDC4),
+              ),
+            ),
+            const SizedBox(height: 32),
+            const Text(
+              'FinWise',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Loading your goals...',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 32),
+            const SizedBox(
+              width: 40,
+              height: 40,
+              child: CircularProgressIndicator(
+                color: Color(0xFF4ECDC4),
+                strokeWidth: 3,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF14161F),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14161F),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Goals',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
-      body: Column(
+    return Container(
+      color: const Color(0xFF14161F),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
         children: [
+          // Header
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  'Goals',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.refresh, color: Colors.white),
+                      onPressed: () async {
+                        // Show loading snackbar
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text('Refreshing from Excel...'),
+                              ],
+                            ),
+                            backgroundColor: Color(0xFF4ECDC4),
+                            duration: Duration(seconds: 30),
+                          ),
+                        );
+
+                        // Force refresh from Excel
+                        final provider = context.read<FinanceDataProvider>();
+                        provider.invalidateGoals();
+                        await provider.loadGoals(forceRefresh: true);
+                        // Reload local state
+                        _loadGoals();
+
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.check_circle, color: Colors.white, size: 20),
+                                  SizedBox(width: 12),
+                                  Text('Data refreshed from Excel'),
+                                ],
+                              ),
+                              backgroundColor: Color(0xFF4ECDC4),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    ListenableBuilder(
+                      listenable: AppSettingsService(),
+                      builder: (context, child) => const SettingsButton(),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: ListenableBuilder(
               listenable: AppSettingsService(),
               builder: (context, child) {
                 return _isLoading
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: Color(0xFF4ECDC4),
-                        ),
-                      )
+                    ? _buildLoadingScreen()
                     : _errorMessage != null
                         ? Center(
                             child: Padding(
@@ -505,19 +609,9 @@ class _GoalsPageState extends State<GoalsPage> {
               },
             ),
           ),
-          BottomNavBar(
-            currentIndex: 3, // Goals tab
-            onTap: _onNavBarTap,
-          ),
         ],
       ),
-      floatingActionButton: _isLoading || _errorMessage != null
-          ? null
-          : FloatingActionButton(
-              onPressed: _showAddGoalDialog,
-              backgroundColor: const Color(0xFF4ECDC4),
-              child: const Icon(Icons.add),
-            ),
+      ),
     );
   }
 

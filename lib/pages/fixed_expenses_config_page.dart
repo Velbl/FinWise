@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
 
@@ -19,7 +21,27 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
   @override
   void initState() {
     super.initState();
-    _loadExpenses();
+    // Load from Provider cache (data already preloaded)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadFromProvider();
+    });
+  }
+
+  void _loadFromProvider() {
+    final provider = context.read<FinanceDataProvider>();
+    final cachedExpenses = provider.fixedExpenses;
+
+    if (cachedExpenses != null) {
+      setState(() {
+        _expenses.clear();
+        _expenses.addAll(cachedExpenses);
+        _isLoading = false;
+        _hasChanges = false;
+      });
+    } else {
+      // If no cached data, load it
+      _loadExpenses();
+    }
   }
 
   Future<void> _loadExpenses() async {
@@ -29,7 +51,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
     });
 
     try {
-      final expenses = await _sheetsService.fetchFixedExpensesFromFinances();
+      final provider = context.read<FinanceDataProvider>();
+      await provider.loadFixedExpenses(forceRefresh: true);
+
+      final expenses = provider.fixedExpenses;
 
       if (expenses != null) {
         setState(() {
@@ -53,51 +78,109 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
   }
 
   Future<void> _saveExpenses() async {
+    // Optimistic update: Update UI immediately
+    final backupExpenses = Map<String, double>.from(_expenses);
+
     setState(() {
-      _isLoading = true;
+      _hasChanges = false;
     });
 
+    // Show "Saving..." snackbar immediately
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+              SizedBox(width: 12),
+              Text('Saving fixed expenses...'),
+            ],
+          ),
+          backgroundColor: Color(0xFF4ECDC4),
+          duration: Duration(seconds: 30), // Long duration while saving
+        ),
+      );
+    }
+
+    // Save in background without blocking UI
     try {
       final success = await _sheetsService.updateFixedExpensesInFinances(_expenses);
 
       if (success) {
-        setState(() {
-          _hasChanges = false;
-          _isLoading = false;
-        });
-
+        // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
         if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Fixed expenses saved successfully'),
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white, size: 20),
+                  SizedBox(width: 12),
+                  Text('Fixed expenses saved successfully'),
+                ],
+              ),
               backgroundColor: Color(0xFF4ECDC4),
+              duration: Duration(seconds: 2),
             ),
           );
+
+          // Invalidate cache asynchronously (don't wait for it)
+          final provider = context.read<FinanceDataProvider>();
+          provider.invalidateFixedExpenses();
         }
       } else {
+        // Rollback on failure
         setState(() {
-          _isLoading = false;
+          _expenses.clear();
+          _expenses.addAll(backupExpenses);
+          _hasChanges = true;
         });
 
         if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Failed to save fixed expenses'),
+              content: Row(
+                children: [
+                  Icon(Icons.error_outline, color: Colors.white, size: 20),
+                  SizedBox(width: 12),
+                  Text('Failed to save fixed expenses'),
+                ],
+              ),
               backgroundColor: Color(0xFFFF6B6B),
+              duration: Duration(seconds: 4),
             ),
           );
         }
       }
     } catch (e) {
+      // Rollback on error
       setState(() {
-        _isLoading = false;
+        _expenses.clear();
+        _expenses.addAll(backupExpenses);
+        _hasChanges = true;
       });
 
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Error: $e')),
+              ],
+            ),
             backgroundColor: const Color(0xFFFF6B6B),
+            duration: const Duration(seconds: 4),
           ),
         );
       }

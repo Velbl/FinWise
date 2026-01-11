@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
 
@@ -20,7 +22,29 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
   @override
   void initState() {
     super.initState();
-    _loadExpenses();
+    // Load from Provider cache (data already preloaded)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadFromProvider();
+    });
+  }
+
+  void _loadFromProvider() {
+    final provider = context.read<FinanceDataProvider>();
+    final cachedExpenses = provider.lifeExpensesTable;
+    final cachedTimestamp = provider.lifeExpensesLastModified;
+
+    if (cachedExpenses != null) {
+      setState(() {
+        _expenses.clear();
+        _expenses.addAll(cachedExpenses);
+        _lastModified = cachedTimestamp;
+        _isLoading = false;
+        _hasChanges = false;
+      });
+    } else {
+      // If no cached data, load it
+      _loadExpenses();
+    }
   }
 
   Future<void> _loadExpenses() async {
@@ -30,22 +54,16 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
     });
 
     try {
-      // Fetch expenses and timestamp in parallel
-      final results = await Future.wait([
-        _sheetsService.fetchLifeExpensesTable(),
-        _sheetsService.fetchLifeExpensesTimestamp(),
-      ]);
+      final provider = context.read<FinanceDataProvider>();
+      await provider.loadLifeExpensesTable(forceRefresh: true);
 
-      final expenses = results[0] as List<Map<String, dynamic>>?;
-      final timestamp = results[1] as String?;
+      final expenses = provider.lifeExpensesTable;
+      final timestamp = provider.lifeExpensesLastModified;
 
       if (expenses != null) {
         setState(() {
           _expenses.clear();
-          // Convert List<Map<String, dynamic>> to Map<String, double>
-          for (final expense in expenses) {
-            _expenses[expense['name'] as String] = expense['amount'] as double;
-          }
+          _expenses.addAll(expenses);
           _lastModified = timestamp;
           _isLoading = false;
           _hasChanges = false;
@@ -66,43 +84,88 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
   }
 
   Future<void> _saveExpenses() async {
+    // Optimistic update: Update UI immediately
+    final backupExpenses = Map<String, double>.from(_expenses);
+
     setState(() {
-      _isLoading = true;
+      _hasChanges = false;
     });
 
-    try {
-      // For Life Expenses, we need to add each expense individually
-      // First, clear all existing expenses, then add new ones
-      await _sheetsService.clearLifeExpensesTable();
+    // Show "Saving..." snackbar immediately
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+              SizedBox(width: 12),
+              Text('Saving expenses...'),
+            ],
+          ),
+          backgroundColor: Color(0xFF4ECDC4),
+          duration: Duration(seconds: 30), // Long duration while saving
+        ),
+      );
+    }
 
-      // Add each expense
-      for (final entry in _expenses.entries) {
-        await _sheetsService.addLifeExpense(entry.key, entry.value);
+    // Save in background without blocking UI
+    try {
+      // OPTIMIZED: Use batch update - ONE API call instead of N+1 calls
+      final success = await _sheetsService.updateLifeExpensesTableBatch(_expenses);
+
+      if (!success) {
+        throw Exception('Failed to save expenses');
       }
 
-      setState(() {
-        _hasChanges = false;
-        _isLoading = false;
-      });
-
+      // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Life expenses saved successfully'),
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
+                SizedBox(width: 12),
+                Text('Life expenses saved successfully'),
+              ],
+            ),
             backgroundColor: Color(0xFF4ECDC4),
+            duration: Duration(seconds: 2),
           ),
         );
+
+        // Invalidate cache asynchronously (don't wait for it)
+        final provider = context.read<FinanceDataProvider>();
+        provider.invalidateLifeExpenses();
       }
     } catch (e) {
+      // Rollback on error
       setState(() {
-        _isLoading = false;
+        _expenses.clear();
+        _expenses.addAll(backupExpenses);
+        _hasChanges = true;
       });
 
       if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Error: $e')),
+              ],
+            ),
             backgroundColor: const Color(0xFFFF6B6B),
+            duration: const Duration(seconds: 4),
           ),
         );
       }
@@ -310,12 +373,94 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
             ),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
+              Navigator.pop(context);
+
+              // Backup and remove locally
+              final backupExpenses = Map<String, double>.from(_expenses);
               setState(() {
                 _expenses.remove(name);
-                _hasChanges = true;
+                _hasChanges = false; // Mark as no changes since we're saving immediately
               });
-              Navigator.pop(context);
+
+              // Show "Deleting..." snackbar
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Text('Deleting expense...'),
+                      ],
+                    ),
+                    backgroundColor: Color(0xFFFF6B6B),
+                    duration: Duration(seconds: 30),
+                  ),
+                );
+              }
+
+              // Save to Excel immediately
+              try {
+                final success = await _sheetsService.updateLifeExpensesTableBatch(_expenses);
+
+                if (!success) {
+                  throw Exception('Failed to delete expense');
+                }
+
+                // Show success message
+                if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Row(
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.white, size: 20),
+                          SizedBox(width: 12),
+                          Text('Expense deleted successfully'),
+                        ],
+                      ),
+                      backgroundColor: Color(0xFF4ECDC4),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+
+                  // Invalidate cache
+                  final provider = context.read<FinanceDataProvider>();
+                  provider.invalidateLifeExpenses();
+                }
+              } catch (e) {
+                // Rollback on error
+                setState(() {
+                  _expenses.clear();
+                  _expenses.addAll(backupExpenses);
+                  _hasChanges = false;
+                });
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text('Failed to delete: $e')),
+                        ],
+                      ),
+                      backgroundColor: const Color(0xFFFF6B6B),
+                      duration: const Duration(seconds: 4),
+                    ),
+                  );
+                }
+              }
             },
             child: const Text(
               'Delete',

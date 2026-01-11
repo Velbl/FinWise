@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:provider/provider.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
 import 'monthly_update_page.dart';
@@ -50,7 +52,10 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
   @override
   void initState() {
     super.initState();
-    _loadPlanData();
+    // Load from Provider cache (data already preloaded)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadFromProvider();
+    });
   }
 
   @override
@@ -62,6 +67,35 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
     super.dispose();
   }
 
+  void _loadFromProvider() {
+    final provider = context.read<FinanceDataProvider>();
+    final planData = provider.budgetPlanData;
+
+    if (planData != null) {
+      setState(() {
+        _incomes = planData['incomes'] as double? ?? 0.0;
+        _savingsPercent = planData['savingsPercent'] as double? ?? 0.0;
+        _savings = planData['savings'] as double? ?? 0.0;
+        _investmentsPercent = planData['investmentsPercent'] as double? ?? 0.0;
+        _investments = planData['investments'] as double? ?? 0.0;
+        _expenses = planData['expenses'] as double? ?? 0.0;
+        _expensesPercent = planData['expensesPercent'] as double? ?? 0.0;
+        _life = planData['life'] as double? ?? 0.0;
+        _lifePercent = planData['lifePercent'] as double? ?? 0.0;
+
+        _savingsPercentController.text = _savingsPercent.toStringAsFixed(1);
+        _savingsAmountController.text = _savings.toStringAsFixed(2);
+        _investmentsPercentController.text = _investmentsPercent.toStringAsFixed(1);
+        _investmentsAmountController.text = _investments.toStringAsFixed(2);
+
+        _isLoading = false;
+      });
+    } else {
+      // If no cached data, load it
+      _loadPlanData();
+    }
+  }
+
   Future<void> _loadPlanData() async {
     setState(() {
       _isLoading = true;
@@ -69,8 +103,10 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
     });
 
     try {
-      // Fetch current month plan
-      final planData = await _sheetsService.fetchCurrentMonthPlan();
+      final provider = context.read<FinanceDataProvider>();
+      await provider.loadBudgetPlan(forceRefresh: true);
+
+      final planData = provider.budgetPlanData;
 
       if (planData == null) {
         setState(() {
@@ -80,11 +116,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
         return;
       }
 
-      // Fetch incomes from Networth if not in plan
       double? incomes = planData['incomes'] as double?;
-      if (incomes == null || incomes == 0) {
-        incomes = await _sheetsService.fetchLatestIncome();
-      }
 
       setState(() {
         _incomes = incomes ?? 0.0;
@@ -169,11 +201,46 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
   }
 
   Future<void> _savePlan() async {
+    // Prevent duplicate saves
+    if (_isSaving) return;
+
+    // Optimistic update: Save backup and show "Saving..." immediately
+    final backupSavingsPercent = _savingsPercent;
+    final backupSavings = _savings;
+    final backupInvestmentsPercent = _investmentsPercent;
+    final backupInvestments = _investments;
+
     setState(() {
       _isSaving = true;
       _errorMessage = null;
     });
 
+    // Show "Saving..." snackbar and close dialog immediately
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              SizedBox(
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              ),
+              SizedBox(width: 12),
+              Text('Saving budget plan...'),
+            ],
+          ),
+          backgroundColor: Color(0xFF4ECDC4),
+          duration: Duration(seconds: 30), // Long duration while saving
+        ),
+      );
+      Navigator.pop(context);
+    }
+
+    // Save in background without blocking UI
     try {
       final success = await _sheetsService.updateCurrentMonthPlan(
         savingsPercent: _savingsPercent,
@@ -183,26 +250,86 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
       );
 
       if (success) {
+        setState(() {
+          _isSaving = false;
+        });
+
+        // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
         if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Budget plan saved successfully!'),
+              content: Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.white, size: 20),
+                  SizedBox(width: 12),
+                  Text('Budget plan saved successfully!'),
+                ],
+              ),
               backgroundColor: Color(0xFF4ECDC4),
+              duration: Duration(seconds: 2),
             ),
           );
-          Navigator.pop(context);
+
+          // Invalidate cache asynchronously (don't wait for it)
+          final provider = context.read<FinanceDataProvider>();
+          provider.invalidateBudgetPlan();
         }
       } else {
+        // Rollback on failure
         setState(() {
+          _savingsPercent = backupSavingsPercent;
+          _savings = backupSavings;
+          _investmentsPercent = backupInvestmentsPercent;
+          _investments = backupInvestments;
           _errorMessage = 'Failed to save budget plan';
           _isSaving = false;
         });
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Row(
+                children: [
+                  Icon(Icons.error_outline, color: Colors.white, size: 20),
+                  SizedBox(width: 12),
+                  Text('Failed to save budget plan'),
+                ],
+              ),
+              backgroundColor: Color(0xFFFF6B6B),
+              duration: Duration(seconds: 4),
+            ),
+          );
+        }
       }
     } catch (error) {
+      // Rollback on error
       setState(() {
+        _savingsPercent = backupSavingsPercent;
+        _savings = backupSavings;
+        _investmentsPercent = backupInvestmentsPercent;
+        _investments = backupInvestments;
         _errorMessage = 'Error saving plan: $error';
         _isSaving = false;
       });
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Row(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                const SizedBox(width: 12),
+                Expanded(child: Text('Error: $error')),
+              ],
+            ),
+            backgroundColor: const Color(0xFFFF6B6B),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+      }
     }
   }
 

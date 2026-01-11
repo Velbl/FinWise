@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/google_auth_service.dart';
-import 'analytics_page.dart';
+import 'main_navigation.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -35,7 +35,7 @@ class _LoginPageState extends State<LoginPage> {
     // Use pushReplacement to prevent going back to login
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (context) => const AnalyticsPage(),
+        builder: (context) => const MainNavigation(),
       ),
     );
   }

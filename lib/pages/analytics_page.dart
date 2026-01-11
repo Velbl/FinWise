@@ -1,17 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../models/analytics_data.dart';
-import '../services/google_sheets_service.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/analytics_chart.dart';
 import '../widgets/info_card.dart';
-import '../widgets/bottom_nav_bar.dart';
 import '../widgets/settings_button.dart';
 import 'statistics_page.dart';
-import 'incomes_page.dart';
-import 'expenses_page.dart';
-import 'goals_page.dart';
-import 'portfolio_page.dart';
 import 'net_worth_breakdown_page.dart';
 import 'budget_config_page.dart';
 
@@ -30,87 +25,6 @@ String formatNumber(double number) {
 
 class _AnalyticsPageState extends State<AnalyticsPage> {
   TimePeriod _selectedPeriod = TimePeriod.oneMonth;
-  late AnalyticsData _analyticsData;
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
-  bool _isLoading = true;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    _analyticsData = AnalyticsData.mock();
-    _loadData();
-  }
-
-  Future<void> _loadData() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    try {
-      final networthData = await _sheetsService.fetchNetworthData();
-
-      if (networthData != null && networthData.isNotEmpty) {
-        // Fetch planned data from Plan sheet
-        final plannedSavings = await _sheetsService.fetchLatestPlanSavings();
-        final plannedLife = await _sheetsService.fetchLatestPlanLife();
-
-        // Fetch actual Life expenses from Finances sheet Life Expenses table
-        final actualLife = await _sheetsService.fetchActualLifeExpenses();
-
-        // Create analytics data
-        var analyticsData = AnalyticsData.fromNetworthData(networthData);
-
-        // Update with planned data if available
-        if (plannedSavings != null || plannedLife != null || actualLife != null) {
-          // Calculate goal progress: if actualExpenses <= plannedSavings, goal is achieved
-          // Progress = 1.0 - (actualExpenses / plannedSavings)
-          // If actualExpenses == plannedSavings → 0%
-          // If actualExpenses < plannedSavings → positive %
-          // If actualExpenses > plannedSavings → negative % (clamped to 0)
-          final goalProgress = plannedSavings != null && plannedSavings > 0
-              ? (1.0 - (analyticsData.actualExpenses / plannedSavings)).clamp(0.0, 1.0)
-              : 0.0;
-
-          analyticsData = AnalyticsData(
-            balanceHistory: analyticsData.balanceHistory,
-            currentBalance: analyticsData.currentBalance,
-            changeAmount: analyticsData.changeAmount,
-            changePercentage: analyticsData.changePercentage,
-            totalIncome: analyticsData.totalIncome,
-            totalExpenses: analyticsData.totalExpenses,
-            spendingVsIncome: analyticsData.spendingVsIncome,
-            biggestExpenseCategory: analyticsData.biggestExpenseCategory,
-            goalProgress: goalProgress,
-            netWorth: analyticsData.netWorth,
-            netWorthHistory: analyticsData.netWorthHistory,
-            currentPeriod: analyticsData.currentPeriod,
-            rawData: analyticsData.rawData,
-            plannedSavings: plannedSavings,
-            actualExpenses: analyticsData.actualExpenses,
-            plannedLife: plannedLife,
-            actualLife: actualLife ?? analyticsData.actualLife, // Use fetched value or fallback
-          );
-        }
-
-        setState(() {
-          _analyticsData = analyticsData;
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _errorMessage = 'No data found in FinWise spreadsheet';
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      setState(() {
-        _errorMessage = 'Error loading data: $e';
-        _isLoading = false;
-      });
-    }
-  }
 
   void _onPeriodSelected(TimePeriod period) {
     setState(() {
@@ -118,128 +32,89 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     });
   }
 
-  /// Get filtered analytics data based on selected time period
-  AnalyticsData get _filteredAnalyticsData {
-    return _analyticsData.filterByPeriod(_selectedPeriod);
-  }
-
-  void _onNavBarTap(int index) async {
-    // Handle navigation to other pages
-    if (index == 0) {
-      // Incomes
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const IncomesPage()),
-      );
-      // Reload data when returning from Incomes page
-      _loadData();
-    } else if (index == 1) {
-      // Expenses
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const ExpensesPage()),
-      );
-      // Reload data when returning from Expenses page
-      _loadData();
-    } else if (index == 2) {
-      // Analytics - already on this page
-      return;
-    } else if (index == 3) {
-      // Goals
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const GoalsPage()),
-      );
-      // Reload data when returning from Goals page
-      _loadData();
-    } else if (index == 4) {
-      // Portfolio
-      await Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const PortfolioPage()),
-      );
-      // Reload data when returning from Portfolio page
-      _loadData();
+  /// Build AnalyticsData from provider data
+  AnalyticsData _buildAnalyticsData(FinanceDataProvider provider) {
+    if (provider.networthData == null || provider.networthData!.isEmpty) {
+      return AnalyticsData.mock();
     }
+
+    var analyticsData = AnalyticsData.fromNetworthData(provider.networthData!);
+
+    // Update with planned data if available
+    if (provider.planSavings != null || provider.planLife != null || provider.actualLifeExpenses != null) {
+      final goalProgress = provider.planSavings != null && provider.planSavings! > 0
+          ? (1.0 - (analyticsData.actualExpenses / provider.planSavings!)).clamp(0.0, 1.0)
+          : 0.0;
+
+      analyticsData = AnalyticsData(
+        balanceHistory: analyticsData.balanceHistory,
+        currentBalance: analyticsData.currentBalance,
+        changeAmount: analyticsData.changeAmount,
+        changePercentage: analyticsData.changePercentage,
+        totalIncome: analyticsData.totalIncome,
+        totalExpenses: analyticsData.totalExpenses,
+        spendingVsIncome: analyticsData.spendingVsIncome,
+        biggestExpenseCategory: analyticsData.biggestExpenseCategory,
+        goalProgress: goalProgress,
+        netWorth: analyticsData.netWorth,
+        netWorthHistory: analyticsData.netWorthHistory,
+        currentPeriod: analyticsData.currentPeriod,
+        rawData: analyticsData.rawData,
+        plannedSavings: provider.planSavings,
+        actualExpenses: analyticsData.actualExpenses,
+        plannedLife: provider.planLife,
+        actualLife: provider.actualLifeExpenses ?? analyticsData.actualLife,
+      );
+    }
+
+    return analyticsData;
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
-    final horizontalPadding = screenWidth > 600 ? 40.0 : 16.0;
-
-    return Scaffold(
-      backgroundColor: const Color(0xFF14161F),
-      body: SafeArea(
+  Widget _buildLoadingScreen() {
+    return Container(
+      color: const Color(0xFF14161F),
+      child: Center(
         child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF4ECDC4),
-                      ),
-                    )
-                  : _errorMessage != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.error_outline,
-                                  color: Color(0xFFFF6B6B),
-                                  size: 64,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  _errorMessage!,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 24),
-                                ElevatedButton(
-                                  onPressed: _loadData,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF4ECDC4),
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  child: const Text('Retry'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : LayoutBuilder(
-                          builder: (context, constraints) {
-                            return SingleChildScrollView(
-                              padding: EdgeInsets.symmetric(
-                                  horizontal: horizontalPadding),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 16),
-                                  _buildHeader(),
-                                  const SizedBox(height: 16),
-                                  _buildPeriodSelector(),
-                                  const SizedBox(height: 16),
-                                  _buildMainChart(constraints.maxHeight),
-                                  const SizedBox(height: 16),
-                                  _buildInfoCards(),
-                                  const SizedBox(height: 12),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
+            Container(
+              width: 80,
+              height: 80,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1E2432),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: const Icon(
+                Icons.account_balance_wallet,
+                size: 48,
+                color: Color(0xFF4ECDC4),
+              ),
             ),
-            BottomNavBar(
-              currentIndex: 2, // Analytics tab
-              onTap: _onNavBarTap,
+            const SizedBox(height: 32),
+            const Text(
+              'FinWise',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'Loading your analytics...',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 14,
+              ),
+            ),
+            const SizedBox(height: 32),
+            const SizedBox(
+              width: 40,
+              height: 40,
+              child: CircularProgressIndicator(
+                color: Color(0xFF4ECDC4),
+                strokeWidth: 3,
+              ),
             ),
           ],
         ),
@@ -247,7 +122,52 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     );
   }
 
-  Widget _buildHeader() {
+  @override
+  Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final horizontalPadding = screenWidth > 600 ? 40.0 : 16.0;
+
+    return Consumer<FinanceDataProvider>(
+      builder: (context, provider, child) {
+        final isLoading = provider.isLoadingNetworthData;
+        final analyticsData = _buildAnalyticsData(provider);
+        final filteredData = analyticsData.filterByPeriod(_selectedPeriod);
+
+        return Container(
+          color: const Color(0xFF14161F),
+          child: SafeArea(
+            bottom: false,
+            child: isLoading
+                ? _buildLoadingScreen()
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      return SingleChildScrollView(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPadding),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 16),
+                            _buildHeader(provider),
+                            const SizedBox(height: 16),
+                            _buildPeriodSelector(),
+                            const SizedBox(height: 16),
+                            _buildMainChart(constraints.maxHeight, filteredData, analyticsData),
+                            const SizedBox(height: 16),
+                            _buildInfoCards(filteredData, analyticsData),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildHeader(FinanceDataProvider provider) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -259,9 +179,19 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             fontWeight: FontWeight.bold,
           ),
         ),
-        ListenableBuilder(
-          listenable: AppSettingsService(),
-          builder: (context, child) => const SettingsButton(),
+        Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.refresh, color: Colors.white),
+              onPressed: () {
+                provider.refreshAll();
+              },
+            ),
+            ListenableBuilder(
+              listenable: AppSettingsService(),
+              builder: (context, child) => const SettingsButton(),
+            ),
+          ],
         ),
       ],
     );
@@ -281,8 +211,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     );
   }
 
-  Widget _buildMainChart(double availableHeight) {
-    final filteredData = _filteredAnalyticsData;
+  Widget _buildMainChart(double availableHeight, AnalyticsData filteredData, AnalyticsData analyticsData) {
     final isPositive = filteredData.changeAmount >= 0;
     final changeColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
@@ -305,7 +234,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               context,
               MaterialPageRoute(
                 builder: (context) => StatisticsPage(
-                  analyticsData: _analyticsData,
+                  analyticsData: analyticsData,
                   initialMetric: 'savings',
                   selectedPeriod: _selectedPeriod,
                 ),
@@ -380,8 +309,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     );
   }
 
-  Widget _buildInfoCards() {
-    final filteredData = _filteredAnalyticsData;
+  Widget _buildInfoCards(AnalyticsData filteredData, AnalyticsData analyticsData) {
 
     return ListenableBuilder(
       listenable: AppSettingsService(),
@@ -409,7 +337,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                             assets: filteredData.rawData.isNotEmpty
                                 ? filteredData.rawData.last.assets
                                 : 0,
-                            analyticsData: _analyticsData,
+                            analyticsData: analyticsData,
                             selectedPeriod: _selectedPeriod,
                           ),
                         ),
@@ -450,20 +378,19 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         context,
                         MaterialPageRoute(
                           builder: (context) => BudgetConfigPage(
-                            plannedLife: _analyticsData.plannedLife,
-                            actualLife: _analyticsData.actualLife,
+                            plannedLife: analyticsData.plannedLife,
+                            actualLife: analyticsData.actualLife,
                           ),
                         ),
                       );
-                      // Reload data when returning from Budget config page
-                      _loadData();
+                      // Data will auto-refresh from provider when returning
                     },
                     child: InfoCard(
                       title: 'Budget',
                       height: cardHeight,
                       content: BudgetCard(
-                        plannedLife: _analyticsData.plannedLife,
-                        actualLife: _analyticsData.actualLife,
+                        plannedLife: analyticsData.plannedLife,
+                        actualLife: analyticsData.actualLife,
                       ),
                     ),
                   ),
@@ -476,7 +403,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                         context,
                         MaterialPageRoute(
                           builder: (context) => StatisticsPage(
-                            analyticsData: _analyticsData,
+                            analyticsData: analyticsData,
                             selectedPeriod: _selectedPeriod,
                           ),
                         ),
