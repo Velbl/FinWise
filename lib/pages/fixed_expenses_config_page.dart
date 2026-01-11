@@ -11,12 +11,20 @@ class FixedExpensesConfigPage extends StatefulWidget {
   State<FixedExpensesConfigPage> createState() => _FixedExpensesConfigPageState();
 }
 
+enum SortOrder {
+  nameAsc,
+  nameDesc,
+  valueAsc,
+  valueDesc,
+}
+
 class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
   final Map<String, double> _expenses = {};
   bool _isLoading = true;
   String? _errorMessage;
   bool _hasChanges = false;
+  SortOrder _sortOrder = SortOrder.nameAsc;
 
   @override
   void initState() {
@@ -415,6 +423,94 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
     return settings.currency.symbol;
   }
 
+  List<MapEntry<String, double>> _getSortedExpenses() {
+    final entries = _expenses.entries.toList();
+
+    switch (_sortOrder) {
+      case SortOrder.nameAsc:
+        entries.sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+        break;
+      case SortOrder.nameDesc:
+        entries.sort((a, b) => b.key.toLowerCase().compareTo(a.key.toLowerCase()));
+        break;
+      case SortOrder.valueAsc:
+        entries.sort((a, b) => a.value.compareTo(b.value));
+        break;
+      case SortOrder.valueDesc:
+        entries.sort((a, b) => b.value.compareTo(a.value));
+        break;
+    }
+
+    return entries;
+  }
+
+  void _showSortMenu() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2432),
+        title: const Text(
+          'Sort By',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildSortOption('Name (A-Z)', SortOrder.nameAsc),
+            _buildSortOption('Name (Z-A)', SortOrder.nameDesc),
+            _buildSortOption('Value (Low to High)', SortOrder.valueAsc),
+            _buildSortOption('Value (High to Low)', SortOrder.valueDesc),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSortOption(String label, SortOrder order) {
+    final isSelected = _sortOrder == order;
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _sortOrder = order;
+        });
+        Navigator.pop(context);
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFF4ECDC4).withValues(alpha: 0.2)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: isSelected
+              ? Border.all(color: const Color(0xFF4ECDC4), width: 1)
+              : null,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: isSelected ? const Color(0xFF4ECDC4) : Colors.white,
+                  fontSize: 14,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                ),
+              ),
+            ),
+            if (isSelected)
+              const Icon(
+                Icons.check,
+                color: Color(0xFF4ECDC4),
+                size: 20,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
@@ -510,6 +606,12 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             ),
           ),
           actions: [
+            if (!_isLoading && _errorMessage == null)
+              IconButton(
+                icon: const Icon(Icons.sort, color: Colors.white),
+                tooltip: 'Sort',
+                onPressed: _showSortMenu,
+              ),
             if (_hasChanges)
               TextButton(
                 onPressed: _saveExpenses,
@@ -601,7 +703,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                                     padding: const EdgeInsets.symmetric(horizontal: 16),
                                     itemCount: _expenses.length,
                                     itemBuilder: (context, index) {
-                                      final entry = _expenses.entries.elementAt(index);
+                                      final sortedEntries = _getSortedExpenses();
+                                      final entry = sortedEntries[index];
                                       final category = entry.key;
                                       final amount = entry.value;
 

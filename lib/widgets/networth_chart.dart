@@ -155,8 +155,11 @@ class NetworthChart extends StatelessWidget {
                           decimalDigits: 0,
                         );
 
+                        // Hide value if hideValues is enabled
+                        final displayValue = hideValues ? '****' : formatter.format(value);
+
                         return LineTooltipItem(
-                          '$period\n${formatter.format(value)}',
+                          '$period\n$displayValue',
                           const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,

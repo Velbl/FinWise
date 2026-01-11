@@ -1517,17 +1517,11 @@ class GoogleSheetsService {
       }
 
       // Add updates for each field
-      // Format percentages as "XX%" for Excel
-      addUpdate('savings %', '${savingsPercent.toStringAsFixed(0)}%');
-      addUpdate('savings%', '${savingsPercent.toStringAsFixed(0)}%');
+      // Only update value columns - percentages are calculated by Excel formulas
       addUpdate('savings', savings);
       addUpdate('savings:', savings);
-      addUpdate('investments %', '${investmentsPercent.toStringAsFixed(0)}%');
-      addUpdate('investments%', '${investmentsPercent.toStringAsFixed(0)}%');
       addUpdate('investments', investments);
       addUpdate('investments:', investments);
-      addUpdate('life%', '${lifePercent.toStringAsFixed(0)}%');
-      addUpdate('life %', '${lifePercent.toStringAsFixed(0)}%');
       addUpdate('life', life);
       addUpdate('life:', life);
 

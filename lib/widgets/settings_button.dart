@@ -64,7 +64,9 @@ class SettingsButton extends StatelessWidget {
                     child: Row(
                       children: [
                         Text(
-                          '${currency.symbol} ${currency.code}',
+                          currency.symbol == currency.code
+                              ? currency.code
+                              : '${currency.symbol} ${currency.code}',
                           style: TextStyle(
                             color: isSelected
                                 ? const Color(0xFF4ECDC4)

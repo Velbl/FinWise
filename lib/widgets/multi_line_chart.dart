@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../models/networth_data.dart';
+import '../services/app_settings_service.dart';
 
 // Helper function to format numbers with euro symbol
 String _formatEuro(double number) {
@@ -241,7 +242,8 @@ class _MultiLineChartState extends State<MultiLineChart>
 
                   final data = widget.data[index];
                   final period = data.period;
-                  final netWorthValue = _formatEuro(data.networth);
+                  final hideValues = AppSettingsService().hideValues;
+                  final netWorthValue = hideValues ? '****' : _formatEuro(data.networth);
 
                   // Return tooltip items for all touched spots (one per line)
                   return touchedBarSpots.map((spot) {

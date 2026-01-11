@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
+import '../services/app_settings_service.dart';
 
 // Helper function to format numbers with euro symbol
 String _formatEuro(double number) {
@@ -125,9 +126,11 @@ class _AnalyticsChartState extends State<AnalyticsChart>
                     final period = index < widget.data.length
                         ? widget.data[index].label ?? ''
                         : '';
+                    final hideValues = AppSettingsService().hideValues;
+                    final displayValue = hideValues ? '****' : _formatEuro(amount);
 
                     return LineTooltipItem(
-                      _formatEuro(amount),
+                      displayValue,
                       const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
