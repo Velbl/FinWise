@@ -1477,10 +1477,11 @@ class GoogleSheetsService {
     required double savings,
     required double investmentsPercent,
     required double investments,
+    Map<String, dynamic>? planStructure, // Optional: pass cached structure to avoid refetch
   }) async {
     try {
-      // First, fetch current plan to get structure info
-      final currentPlan = await fetchCurrentMonthPlan();
+      // Use provided structure or fetch if not available
+      final currentPlan = planStructure ?? await fetchCurrentMonthPlan();
       if (currentPlan == null) {
         print('Could not fetch current plan data');
         return false;

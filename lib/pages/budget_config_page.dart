@@ -242,11 +242,16 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
 
     // Save in background without blocking UI
     try {
+      // Get plan structure from provider cache to avoid extra API calls
+      final provider = context.read<FinanceDataProvider>();
+      final planData = provider.budgetPlanData;
+
       final success = await _sheetsService.updateCurrentMonthPlan(
         savingsPercent: _savingsPercent,
         savings: _savings,
         investmentsPercent: _investmentsPercent,
         investments: _investments,
+        planStructure: planData, // Pass cached structure to avoid refetching
       );
 
       if (success) {
