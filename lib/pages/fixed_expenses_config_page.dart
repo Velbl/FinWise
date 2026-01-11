@@ -139,9 +139,12 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             ),
           );
 
-          // Invalidate cache asynchronously (don't wait for it)
+          // Invalidate cache and reload data
           final provider = context.read<FinanceDataProvider>();
           provider.invalidateFixedExpenses();
+          // Reload fixed expenses and analytics in background to reflect changes
+          provider.loadFixedExpenses(forceRefresh: true);
+          provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
         }
       } else {
         // Rollback on failure

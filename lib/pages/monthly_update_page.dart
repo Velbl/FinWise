@@ -132,6 +132,9 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       _errorMessage = null;
     });
 
+    // Capture ScaffoldMessenger before any navigation
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
     try {
       // Parse input values
       final savings = double.tryParse(_savingsController.text) ?? _currentSavings;
@@ -192,21 +195,27 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       // Step 5: Clear Life Expenses table for fresh start next month
       await _sheetsService.clearLifeExpensesTable();
 
-      // Invalidate all caches since monthly update affects everything
+      // Invalidate all caches and reload data since monthly update affects everything
       if (mounted) {
         final provider = context.read<FinanceDataProvider>();
         provider.clearAllCache(); // Clear everything to force fresh load
+        // Reload all data in background to reflect changes
+        provider.loadNetworthData(forceRefresh: true);
+        provider.loadBudgetPlan(forceRefresh: true);
+        provider.loadLifeExpensesTable(forceRefresh: true);
+        provider.loadFixedExpenses(forceRefresh: true);
       }
 
       // Success!
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Text('Monthly update completed successfully!'),
+          backgroundColor: Color(0xFF4ECDC4),
+          duration: Duration(seconds: 3),
+        ),
+      );
+
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Monthly update completed successfully!'),
-            backgroundColor: Color(0xFF4ECDC4),
-            duration: Duration(seconds: 3),
-          ),
-        );
         Navigator.pop(context);
       }
     } catch (error) {

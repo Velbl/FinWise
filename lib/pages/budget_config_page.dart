@@ -204,20 +204,17 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
     // Prevent duplicate saves
     if (_isSaving) return;
 
-    // Optimistic update: Save backup and show "Saving..." immediately
-    final backupSavingsPercent = _savingsPercent;
-    final backupSavings = _savings;
-    final backupInvestmentsPercent = _investmentsPercent;
-    final backupInvestments = _investments;
-
     setState(() {
       _isSaving = true;
       _errorMessage = null;
     });
 
-    // Show "Saving..." snackbar and close dialog immediately
+    // Capture the parent ScaffoldMessenger before popping
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+    // Show "Saving..." snackbar and close page immediately
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      scaffoldMessenger.showSnackBar(
         const SnackBar(
           content: Row(
             children: [
@@ -255,86 +252,63 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
       );
 
       if (success) {
-        setState(() {
-          _isSaving = false;
-        });
-
         // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
-        if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.check_circle, color: Colors.white, size: 20),
-                  SizedBox(width: 12),
-                  Text('Budget plan saved successfully!'),
-                ],
-              ),
-              backgroundColor: Color(0xFF4ECDC4),
-              duration: Duration(seconds: 2),
+        scaffoldMessenger.hideCurrentSnackBar();
+        scaffoldMessenger.showSnackBar(
+          const SnackBar(
+            content: Row(
+              children: [
+                Icon(Icons.check_circle, color: Colors.white, size: 20),
+                SizedBox(width: 12),
+                Text('Budget plan saved successfully!'),
+              ],
             ),
-          );
+            backgroundColor: Color(0xFF4ECDC4),
+            duration: Duration(seconds: 2),
+          ),
+        );
 
-          // Invalidate cache asynchronously (don't wait for it)
+        // Invalidate cache and reload data
+        if (mounted) {
           final provider = context.read<FinanceDataProvider>();
           provider.invalidateBudgetPlan();
+          // Reload budget and analytics data in background to reflect changes
+          provider.loadBudgetPlan(forceRefresh: true);
+          provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
         }
       } else {
         // Rollback on failure
-        setState(() {
-          _savingsPercent = backupSavingsPercent;
-          _savings = backupSavings;
-          _investmentsPercent = backupInvestmentsPercent;
-          _investments = backupInvestments;
-          _errorMessage = 'Failed to save budget plan';
-          _isSaving = false;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.error_outline, color: Colors.white, size: 20),
-                  SizedBox(width: 12),
-                  Text('Failed to save budget plan'),
-                ],
-              ),
-              backgroundColor: Color(0xFFFF6B6B),
-              duration: Duration(seconds: 4),
-            ),
-          );
-        }
-      }
-    } catch (error) {
-      // Rollback on error
-      setState(() {
-        _savingsPercent = backupSavingsPercent;
-        _savings = backupSavings;
-        _investmentsPercent = backupInvestmentsPercent;
-        _investments = backupInvestments;
-        _errorMessage = 'Error saving plan: $error';
-        _isSaving = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
+        scaffoldMessenger.hideCurrentSnackBar();
+        scaffoldMessenger.showSnackBar(
+          const SnackBar(
             content: Row(
               children: [
-                const Icon(Icons.error_outline, color: Colors.white, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Error: $error')),
+                Icon(Icons.error_outline, color: Colors.white, size: 20),
+                SizedBox(width: 12),
+                Text('Failed to save budget plan'),
               ],
             ),
-            backgroundColor: const Color(0xFFFF6B6B),
-            duration: const Duration(seconds: 4),
+            backgroundColor: Color(0xFFFF6B6B),
+            duration: Duration(seconds: 4),
           ),
         );
       }
+    } catch (error) {
+      // Rollback on error
+      scaffoldMessenger.hideCurrentSnackBar();
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.error_outline, color: Colors.white, size: 20),
+              const SizedBox(width: 12),
+              Expanded(child: Text('Error: $error')),
+            ],
+          ),
+          backgroundColor: const Color(0xFFFF6B6B),
+          duration: const Duration(seconds: 4),
+        ),
+      );
     }
   }
 

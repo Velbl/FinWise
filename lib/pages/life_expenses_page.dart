@@ -149,9 +149,18 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
           ),
         );
 
-        // Invalidate cache asynchronously (don't wait for it)
+        // Invalidate cache and reload data
         final provider = context.read<FinanceDataProvider>();
         provider.invalidateLifeExpenses();
+        // Reload life expenses and analytics in background to reflect changes
+        await provider.loadLifeExpensesTable(forceRefresh: true);
+        provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
+        // Update local state with new timestamp from provider
+        if (mounted) {
+          setState(() {
+            _lastModified = provider.lifeExpensesLastModified;
+          });
+        }
       }
     } catch (e) {
       // Rollback on error
@@ -440,9 +449,18 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                     ),
                   );
 
-                  // Invalidate cache
+                  // Invalidate cache and reload data
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateLifeExpenses();
+                  // Reload life expenses and analytics in background to reflect changes
+                  await provider.loadLifeExpensesTable(forceRefresh: true);
+                  provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
+                  // Update local state with new timestamp from provider
+                  if (mounted) {
+                    setState(() {
+                      _lastModified = provider.lifeExpensesLastModified;
+                    });
+                  }
                 }
               } catch (e) {
                 // Rollback on error
