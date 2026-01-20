@@ -5,6 +5,7 @@ import 'google_auth_service.dart';
 import '../models/networth_data.dart';
 import '../models/portfolio_data.dart';
 import '../models/goal.dart';
+import '../models/loan.dart';
 
 class GoogleSheetsService {
   static final GoogleSheetsService _instance = GoogleSheetsService._internal();
@@ -12,6 +13,211 @@ class GoogleSheetsService {
   GoogleSheetsService._internal();
 
   final GoogleAuthService _authService = GoogleAuthService();
+
+  /// Increment row references in a formula
+  /// E.g., "=B2-F2" with rowOffset=1 becomes "=B3-F3"
+  /// Fixed references like "$B$2" or "B$2" stay unchanged
+  String _incrementFormulaRowReferences(String formula, int rowOffset) {
+    if (!formula.startsWith('=')) return formula;
+
+    // Regex to match cell references like A1, B2, AA99, etc.
+    // Captures: optional $, column letters, optional $, row numbers
+    final cellRefRegex = RegExp(r'(\$?)([A-Za-z]+)(\$?)(\d+)');
+
+    return formula.replaceAllMapped(cellRefRegex, (match) {
+      final colDollar = match.group(1) ?? '';
+      final colLetters = match.group(2) ?? '';
+      final rowDollar = match.group(3) ?? '';
+      final rowNum = int.tryParse(match.group(4) ?? '') ?? 0;
+
+      // If row has $ prefix, don't increment it
+      if (rowDollar == '\$') {
+        return '$colDollar$colLetters$rowDollar$rowNum';
+      }
+
+      // Increment the row number
+      final newRowNum = rowNum + rowOffset;
+      return '$colDollar$colLetters$rowDollar$newRowNum';
+    });
+  }
+
+  /// Fetch formulas from a specific row range
+  Future<List<String>?> _fetchFormulasFromRow({
+    required String spreadsheetId,
+    required String range,
+  }) async {
+    try {
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) return null;
+
+      final sheetsApi = sheets.SheetsApi(client);
+      final response = await sheetsApi.spreadsheets.values.get(
+        spreadsheetId,
+        range,
+        valueRenderOption: 'FORMULA',
+      );
+
+      if (response.values == null || response.values!.isEmpty) {
+        return null;
+      }
+
+      return response.values!.first.map((e) => e.toString()).toList();
+    } catch (e) {
+      print('Error fetching formulas: $e');
+      return null;
+    }
+  }
+
+  /// Copy formulas from a source row to destination rows with incremented references
+  Future<void> _copyFormulasToNewRows({
+    required sheets.SheetsApi sheetsApi,
+    required String spreadsheetId,
+    required String sheetName,
+    required int sourceRowNum,
+    required List<int> destRowNums,
+    required List<int> formulaColumns, // 0-based column indices that contain formulas
+  }) async {
+    if (destRowNums.isEmpty || formulaColumns.isEmpty) return;
+
+    try {
+      // Convert column indices to letters
+      String colIndexToLetter(int index) {
+        String result = '';
+        while (index >= 0) {
+          result = String.fromCharCode(65 + (index % 26)) + result;
+          index = (index ~/ 26) - 1;
+        }
+        return result;
+      }
+
+      // Fetch formulas from source row
+      final startCol = colIndexToLetter(formulaColumns.first);
+      final endCol = colIndexToLetter(formulaColumns.last);
+      final sourceRange = '$sheetName!$startCol$sourceRowNum:$endCol$sourceRowNum';
+
+      final sourceFormulas = await _fetchFormulasFromRow(
+        spreadsheetId: spreadsheetId,
+        range: sourceRange,
+      );
+
+      if (sourceFormulas == null) {
+        print('No formulas found in source row $sourceRowNum');
+        return;
+      }
+
+      // Prepare batch update for all destination rows
+      final batchData = <sheets.ValueRange>[];
+
+      for (final destRowNum in destRowNums) {
+        final rowOffset = destRowNum - sourceRowNum;
+
+        for (int i = 0; i < formulaColumns.length; i++) {
+          final colIndex = formulaColumns[i];
+          final colLetter = colIndexToLetter(colIndex);
+
+          // Get the formula for this column (adjust index based on which columns we fetched)
+          final formulaIndex = colIndex - formulaColumns.first;
+          if (formulaIndex >= 0 && formulaIndex < sourceFormulas.length) {
+            final sourceFormula = sourceFormulas[formulaIndex];
+
+            // Only process if it's a formula
+            if (sourceFormula.startsWith('=')) {
+              final newFormula = _incrementFormulaRowReferences(sourceFormula, rowOffset);
+
+              batchData.add(sheets.ValueRange.fromJson({
+                'range': '$sheetName!$colLetter$destRowNum',
+                'values': [[newFormula]],
+              }));
+            }
+          }
+        }
+      }
+
+      if (batchData.isNotEmpty) {
+        final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'USER_ENTERED',
+          data: batchData,
+        );
+
+        await sheetsApi.spreadsheets.values.batchUpdate(
+          batchUpdateRequest,
+          spreadsheetId,
+        );
+
+        print('Copied formulas to ${destRowNums.length} new rows');
+      }
+    } catch (e) {
+      print('Error copying formulas: $e');
+    }
+  }
+
+  /// Parse a target date string from Excel in various formats
+  /// Supports: "1/2027", "01/2027", "1/1/2027", "2027-01-01", etc.
+  DateTime? _parseTargetDate(String dateStr) {
+    if (dateStr.isEmpty) return null;
+
+    try {
+      // Try ISO format first (2027-01-15)
+      return DateTime.parse(dateStr);
+    } catch (e) {
+      // Not ISO format, continue
+    }
+
+    try {
+      final parts = dateStr.split(RegExp(r'[/\s.-]'));
+
+      if (parts.isEmpty) return null;
+
+      // Check if we have a 4-digit year in the parts
+      int? year;
+      int? month;
+
+      for (int i = 0; i < parts.length; i++) {
+        final num = int.tryParse(parts[i]);
+        if (num == null) continue;
+
+        if (num >= 1900 && num <= 2100) {
+          // This is likely the year
+          year = num;
+        } else if (num >= 1 && num <= 12 && month == null) {
+          // This could be a month (take first valid month found)
+          month = num;
+        }
+      }
+
+      // If we found a year but no clear month, check for month/year format
+      if (year != null && month == null && parts.length >= 2) {
+        // Assume first part is month if it's a small number
+        final firstNum = int.tryParse(parts[0]);
+        if (firstNum != null && firstNum >= 1 && firstNum <= 12) {
+          month = firstNum;
+        }
+      }
+
+      // Default month to 1 if not found
+      month ??= 1;
+
+      // If year still not found, try to extract from last part
+      if (year == null && parts.isNotEmpty) {
+        final lastNum = int.tryParse(parts.last);
+        if (lastNum != null) {
+          if (lastNum >= 100) {
+            year = lastNum; // e.g., 2027
+          } else if (lastNum >= 0 && lastNum <= 99) {
+            year = 2000 + lastNum; // e.g., 27 -> 2027
+          }
+        }
+      }
+
+      if (year != null) {
+        return DateTime(year, month, 1);
+      }
+    } catch (e) {
+      print('Error parsing date "$dateStr": $e');
+    }
+
+    return null;
+  }
 
   /// Find a spreadsheet by name in Google Drive
   Future<drive.File?> findSpreadsheetByName(String name) async {
@@ -1891,47 +2097,82 @@ class GoogleSheetsService {
         return null;
       }
 
-      // Find the Plan sheet
-      final planSheet = metadata.sheets!.firstWhere(
-        (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+      // Try to find a dedicated Goals sheet first
+      var goalsSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'goals',
         orElse: () => metadata.sheets!.first,
       );
 
-      final sheetName = planSheet.properties?.title ?? 'Plan';
+      String sheetName = goalsSheet.properties?.title ?? 'Goals';
+      bool isGoalsSheet = sheetName.toLowerCase() == 'goals';
 
-      // Fetch the Plan sheet data
+      // If no dedicated Goals sheet, look in Plan sheet for a Goals section
+      if (!isGoalsSheet) {
+        goalsSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = goalsSheet.properties?.title ?? 'Plan';
+      }
+
+      // Fetch the sheet data
       final data = await fetchSheetData(
         spreadsheetId: spreadsheet.id!,
         range: '$sheetName!A:Z',
       );
 
       if (data == null || data.isEmpty) {
-        print('No data found in Plan sheet');
+        print('No data found in $sheetName sheet');
         return null;
       }
 
       // Find the "Goals" section header row
       int goalsHeaderRow = -1;
-      for (int i = 0; i < data.length; i++) {
-        if (data[i].isNotEmpty) {
-          final firstCell = data[i][0].toString().toLowerCase().trim();
-          if (firstCell == 'goals') {
-            goalsHeaderRow = i;
-            break;
+
+      if (isGoalsSheet) {
+        // In Goals sheet, look for "Name:" column header to identify header row
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            // Normalize: lowercase, trim, remove any type of colon character
+            final cellValue = data[i][0].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            if (cellWithoutColon == 'name') {
+              goalsHeaderRow = i;
+              print('Found Goals table header at row $i in Goals sheet (cell value: "$cellValue")');
+              break;
+            }
+          }
+        }
+      } else {
+        // In Plan sheet, look for "Goals" section header
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'goals') {
+              goalsHeaderRow = i;
+              print('Found Goals section at row $i in Plan sheet');
+              break;
+            }
           }
         }
       }
 
       if (goalsHeaderRow == -1) {
-        print('Goals section not found in Plan sheet');
+        print('Goals ${isGoalsSheet ? "table" : "section"} not found. Searched ${data.length} rows.');
+        print('First 10 rows: ${data.take(10).map((row) => row.isNotEmpty ? row[0] : "empty").toList()}');
         return [];
       }
 
       // Read goal data from rows after the Goals header
-      // Expected format: Name | Target Amount | Current Amount | Monthly Amount | Deadline
+      // In Goals sheet: Row goalsHeaderRow = Column headers (Name:, Target price:, etc.), data starts at goalsHeaderRow + 1
+      // In Plan sheet: Row goalsHeaderRow = "Goals" section, goalsHeaderRow + 1 = headers, data starts at goalsHeaderRow + 2
       final List<Goal> goals = [];
 
-      for (int i = goalsHeaderRow + 1; i < data.length; i++) {
+      final int dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      print('Reading goals starting from row $dataStartRow');
+      print('Sheet has ${data.length} total rows');
+
+      for (int i = dataStartRow; i < data.length; i++) {
         if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
           // Empty row - end of goals section
           break;
@@ -1939,59 +2180,98 @@ class GoogleSheetsService {
 
         final name = data[i][0].toString().trim();
 
-        // Check if this is a new section header
-        if (name.toLowerCase() == 'expenses' ||
-            name.toLowerCase() == 'life' ||
-            name.toLowerCase() == 'total' ||
-            name.toLowerCase() == 'period' ||
-            name.toLowerCase() == 'incomes' ||
-            name.toLowerCase() == 'savings' ||
-            name.toLowerCase() == 'investments') {
-          // Hit next section
-          break;
+        // Skip rows starting with "Name:" (duplicate header)
+        final nameLower = name.toLowerCase();
+        final nameWithoutColon = nameLower.replaceAll(RegExp(r'[:：∶]'), '').trim();
+        if (nameWithoutColon == 'name') {
+          continue;
+        }
+
+        // Check if this is a new section header (only relevant for Plan sheet)
+        if (!isGoalsSheet) {
+          if (name.toLowerCase() == 'expenses' ||
+              name.toLowerCase() == 'life' ||
+              name.toLowerCase() == 'total' ||
+              name.toLowerCase() == 'period' ||
+              name.toLowerCase() == 'incomes' ||
+              name.toLowerCase() == 'savings' ||
+              name.toLowerCase() == 'investments' ||
+              name.toLowerCase() == 'loans') {
+            // Hit next section
+            break;
+          }
         }
 
         // Parse goal data
-        if (data[i].length >= 4) {
-          final targetStr = data[i][1].toString().trim();
-          final currentStr = data[i][2].toString().trim();
-          final monthlyStr = data[i][3].toString().trim();
-          final deadlineStr = data[i].length > 4 ? data[i][4].toString().trim() : '';
+        // Columns: A=Name, B=Target price, C=Target date, D=Number of months left (calculated),
+        //          E=Monthly savings (calculated), F=Amount saved, G=Remaining (calculated), H=Completed % (calculated)
+        if (data[i].length >= 3) {
+          final targetPriceStr = data[i].length > 1 ? data[i][1].toString().trim() : '';
+          final targetDateStr = data[i].length > 2 ? data[i][2].toString().trim() : '';
+          final monthsLeftStr = data[i].length > 3 ? data[i][3].toString().trim() : '';
+          final monthlySavingsStr = data[i].length > 4 ? data[i][4].toString().trim() : '';
+          final amountSavedStr = data[i].length > 5 ? data[i][5].toString().trim() : '';
+          final remainingStr = data[i].length > 6 ? data[i][6].toString().trim() : '';
+          final completedStr = data[i].length > 7 ? data[i][7].toString().trim() : '';
 
           // Parse amounts
-          final target = double.tryParse(
-                targetStr.replaceAll(RegExp(r'[€$,\s]'), '').replaceAll('.', '').replaceAll(',', '.'),
+          final targetPrice = double.tryParse(
+                targetPriceStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
               ) ??
               0.0;
 
-          final current = double.tryParse(
-                currentStr.replaceAll(RegExp(r'[€$,\s]'), '').replaceAll('.', '').replaceAll(',', '.'),
+          final monthlySavings = double.tryParse(
+                monthlySavingsStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
               ) ??
               0.0;
 
-          final monthly = double.tryParse(
-                monthlyStr.replaceAll(RegExp(r'[€$,\s]'), '').replaceAll('.', '').replaceAll(',', '.'),
+          final amountSaved = double.tryParse(
+                amountSavedStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
               ) ??
               0.0;
 
-          // Parse deadline if present
-          DateTime? deadline;
-          if (deadlineStr.isNotEmpty) {
-            try {
-              deadline = DateTime.parse(deadlineStr);
-            } catch (e) {
-              // Ignore parse errors
+          // Parse months left from Excel (calculated column D)
+          final monthsLeft = int.tryParse(monthsLeftStr.replaceAll(RegExp(r'[,\s]'), ''));
+
+          // Parse remaining amount from Excel (calculated column G)
+          final remaining = double.tryParse(
+                remainingStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+              );
+
+          // Parse completed percentage from Excel (calculated column H)
+          // Handle both decimal (0.75) and percentage (75%) formats
+          double? completedPercentage;
+          if (completedStr.isNotEmpty) {
+            final cleanedStr = completedStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll(',', '.');
+            final parsed = double.tryParse(cleanedStr);
+            if (parsed != null) {
+              // If value is <= 1, it's a decimal (like 0.75 = 75%)
+              // If value is > 1, it's already a percentage (like 75)
+              completedPercentage = parsed <= 1 ? parsed * 100 : parsed;
             }
           }
 
+          // Parse target date if present
+          DateTime? targetDate;
+          if (targetDateStr.isNotEmpty) {
+            targetDate = _parseTargetDate(targetDateStr);
+          }
+
+          print('Parsed goal from row $i: $name, Target: $targetPrice, Saved: $amountSaved, Monthly: $monthlySavings, MonthsLeft: $monthsLeft, Completed: $completedPercentage%');
+
           goals.add(Goal(
-            id: '${name}_${i}', // Simple ID based on name and row
+            id: '${name}_$i', // Simple ID based on name and row
             name: name,
-            targetAmount: target,
-            currentAmount: current,
-            monthlyAmount: monthly,
-            deadline: deadline,
+            targetAmount: targetPrice,
+            currentAmount: amountSaved,
+            monthlyAmount: monthlySavings,
+            deadline: targetDate,
+            monthsLeft: monthsLeft,
+            completedPercentage: completedPercentage,
+            remainingFromExcel: remaining,
           ));
+        } else {
+          print('Skipping row $i: insufficient columns (${data[i].length} columns)');
         }
       }
 
@@ -2025,13 +2305,23 @@ class GoogleSheetsService {
         return false;
       }
 
-      // Find the Plan sheet
-      final planSheet = metadata.sheets!.firstWhere(
-        (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+      // Try to find a dedicated Goals sheet first
+      var goalsSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'goals',
         orElse: () => metadata.sheets!.first,
       );
 
-      final sheetName = planSheet.properties?.title ?? 'Plan';
+      String sheetName = goalsSheet.properties?.title ?? 'Goals';
+      bool isGoalsSheet = sheetName.toLowerCase() == 'goals';
+
+      // If no dedicated Goals sheet, look in Plan sheet for a Goals section
+      if (!isGoalsSheet) {
+        goalsSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = goalsSheet.properties?.title ?? 'Plan';
+      }
 
       // Fetch current data
       final data = await fetchSheetData(
@@ -2040,24 +2330,36 @@ class GoogleSheetsService {
       );
 
       if (data == null || data.isEmpty) {
-        print('No data found in Plan sheet');
+        print('No data found in $sheetName sheet');
         return false;
       }
 
-      // Find the "Goals" section header row
+      // Find the "Goals" header row
       int goalsHeaderRow = -1;
-      for (int i = 0; i < data.length; i++) {
-        if (data[i].isNotEmpty) {
-          final firstCell = data[i][0].toString().toLowerCase().trim();
-          if (firstCell == 'goals') {
+
+      if (isGoalsSheet) {
+        // In Goals sheet, look for "Name:" column header
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty && data[i][0].toString().toLowerCase().trim() == 'name:') {
             goalsHeaderRow = i;
             break;
+          }
+        }
+      } else {
+        // In Plan sheet, look for "Goals" section header
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'goals') {
+              goalsHeaderRow = i;
+              break;
+            }
           }
         }
       }
 
       if (goalsHeaderRow == -1) {
-        print('Goals section not found in Plan sheet');
+        print('Goals ${isGoalsSheet ? "table" : "section"} not found');
         return false;
       }
 
@@ -2094,33 +2396,56 @@ class GoogleSheetsService {
 
       final sheetsApi = sheets.SheetsApi(client);
 
-      // Prepare goals data
-      final values = goals.map((goal) {
-        return [
-          goal.name,
-          goal.targetAmount,
-          goal.currentAmount,
-          goal.monthlyAmount,
-          goal.deadline?.toIso8601String() ?? '',
-        ];
-      }).toList();
+      // Prepare goals data - ONLY write to non-formula columns
+      // Columns: A=Name, B=Target price, C=Target date, D=Months until target (formula), E=Monthly savings (formula), F=Amount saved, G=Remaining (formula), H=Completed % (formula)
+      // Only write to A-C and F, skip D, E, G, H which are formulas
+      final dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
 
-      // OPTIMIZED: Use batchUpdate to clear + write in ONE API call
+      final batchData = <sheets.ValueRange>[];
+
+      for (int i = 0; i < goals.length; i++) {
+        final goal = goals[i];
+        // Convert from array index to sheet row number (add 1 because sheets are 1-based)
+        final rowNum = dataStartRow + i + 1;
+
+        // Format deadline as month/day/year if present
+        String targetDateStr = '';
+        if (goal.deadline != null) {
+          targetDateStr = '${goal.deadline!.month}/${goal.deadline!.day}/${goal.deadline!.year}';
+        }
+
+        // Write columns A-C (Name, Target price, Target date)
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!A$rowNum:C$rowNum',
+          'values': [
+            [goal.name, goal.targetAmount, targetDateStr]
+          ],
+        }));
+
+        // Write column F only (Amount saved) - skip D, E which are formulas
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!F$rowNum',
+          'values': [
+            [goal.currentAmount]
+          ],
+        }));
+      }
+
+      // Clear any extra rows if we have fewer goals than before
+      if (goalsEndRow > dataStartRow + goals.length) {
+        // Convert indices to row numbers for clearing
+        final clearStartRow = dataStartRow + goals.length + 1;
+        final clearEndRow = goalsEndRow + 1;
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!A$clearStartRow:H$clearEndRow',
+          'values': [],
+        }));
+      }
+
+      // OPTIMIZED: Use batchUpdate to write all updates in ONE API call
       final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
         valueInputOption: 'USER_ENTERED',
-        data: [
-          // Clear existing data (rows that need to be cleared)
-          sheets.ValueRange.fromJson({
-            'range': '$sheetName!A${goalsHeaderRow + 2}:E${goalsEndRow}',
-            'values': [],
-          }),
-          // Write new data (if any)
-          if (values.isNotEmpty)
-            sheets.ValueRange.fromJson({
-              'range': '$sheetName!A${goalsHeaderRow + 2}:E${goalsHeaderRow + 1 + goals.length}',
-              'values': values,
-            }),
-        ],
+        data: batchData,
       );
 
       await sheetsApi.spreadsheets.values.batchUpdate(
@@ -2128,13 +2453,344 @@ class GoogleSheetsService {
         spreadsheet.id!,
       );
 
+      // Copy formulas to new rows if we have more goals than before
+      // Goals formula columns: D (3), E (4), G (6), H (7) - 0-based indices
+      final existingRowCount = goalsEndRow - dataStartRow;
+      if (goals.length > existingRowCount && existingRowCount > 0) {
+        // We have new rows - copy formulas from the first data row
+        final sourceRowNum = dataStartRow + 1; // First data row (1-based)
+        final newRowNums = <int>[];
+
+        for (int i = existingRowCount; i < goals.length; i++) {
+          newRowNums.add(dataStartRow + i + 1); // Convert to 1-based row number
+        }
+
+        await _copyFormulasToNewRows(
+          sheetsApi: sheetsApi,
+          spreadsheetId: spreadsheet.id!,
+          sheetName: sheetName,
+          sourceRowNum: sourceRowNum,
+          destRowNums: newRowNums,
+          formulaColumns: [3, 4, 6, 7], // D, E, G, H columns
+        );
+      }
+
       // Update fixed expenses to include goal monthly amounts
       await _updateFixedExpensesWithGoals(spreadsheet.id!, goals);
 
-      print('Goals updated successfully');
+      print('Goals updated successfully (formulas preserved)');
       return true;
     } catch (error) {
       print('Error updating goals: $error');
+      return false;
+    }
+  }
+
+  /// Add a new goal using insertDimension (like "Insert row below" in Excel)
+  /// This ensures the new row is part of the existing table and inherits formulas
+  Future<bool> addGoal(Goal goal) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Goals sheet
+      var goalsSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'goals',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      String sheetName = goalsSheet.properties?.title ?? 'Goals';
+      bool isGoalsSheet = sheetName.toLowerCase() == 'goals';
+      int? sheetId = goalsSheet.properties?.sheetId;
+
+      if (!isGoalsSheet) {
+        goalsSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = goalsSheet.properties?.title ?? 'Plan';
+        sheetId = goalsSheet.properties?.sheetId;
+      }
+
+      // Fetch current data to find table boundaries
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the header row
+      int goalsHeaderRow = -1;
+      if (isGoalsSheet) {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final cellValue = data[i][0].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            if (cellWithoutColon == 'name') {
+              goalsHeaderRow = i;
+              break;
+            }
+          }
+        }
+      } else {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'goals') {
+              goalsHeaderRow = i;
+              break;
+            }
+          }
+        }
+      }
+
+      if (goalsHeaderRow == -1) {
+        print('Goals header not found');
+        return false;
+      }
+
+      // Find the last row of goals data
+      final int dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      int lastDataRow = dataStartRow;
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+        // Check for section headers if in Plan sheet
+        if (!isGoalsSheet) {
+          final name = data[i][0].toString().trim().toLowerCase();
+          if (name == 'expenses' || name == 'life' || name == 'total' ||
+              name == 'period' || name == 'incomes' || name == 'savings' ||
+              name == 'investments' || name == 'loans') {
+            break;
+          }
+        }
+        lastDataRow = i + 1; // Convert to 1-based
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Insert new row using insertDimension (like "Insert row below" in Excel)
+      final newRowIndex = lastDataRow; // 0-based index for where to insert
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              insertDimension: sheets.InsertDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: newRowIndex,
+                  endIndex: newRowIndex + 1,
+                ),
+                inheritFromBefore: true, // Inherit formatting from row above
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      // Copy formulas from the first data row to the new row
+      final sourceRowNum = dataStartRow + 1; // First data row (1-based)
+      final newRowNum = newRowIndex + 1; // New row (1-based)
+
+      await _copyFormulasToNewRows(
+        sheetsApi: sheetsApi,
+        spreadsheetId: spreadsheet.id!,
+        sheetName: sheetName,
+        sourceRowNum: sourceRowNum,
+        destRowNums: [newRowNum],
+        formulaColumns: [3, 4, 6, 7], // D, E, G, H columns (Number of months, Monthly savings, Remaining, Completed)
+      );
+
+      // Write the editable data to the new row
+      // Columns: A=Name, B=Target price, C=Target date, F=Amount saved
+      String targetDateStr = '';
+      if (goal.deadline != null) {
+        targetDateStr = '${goal.deadline!.month}/${goal.deadline!.day}/${goal.deadline!.year}';
+      }
+
+      // Write columns A-C (Name, Target price, Target date)
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[goal.name, goal.targetAmount, targetDateStr]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!A$newRowNum:C$newRowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      // Write column F (Amount saved)
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[goal.currentAmount]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!F$newRowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Goal added successfully with insertDimension');
+      return true;
+    } catch (error) {
+      print('Error adding goal: $error');
+      return false;
+    }
+  }
+
+  /// Delete a goal by removing the entire row from the spreadsheet
+  Future<bool> deleteGoal(Goal goal) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Goals sheet
+      var goalsSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'goals',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      String sheetName = goalsSheet.properties?.title ?? 'Goals';
+      bool isGoalsSheet = sheetName.toLowerCase() == 'goals';
+      int? sheetId = goalsSheet.properties?.sheetId;
+
+      if (!isGoalsSheet) {
+        goalsSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = goalsSheet.properties?.title ?? 'Plan';
+        sheetId = goalsSheet.properties?.sheetId;
+      }
+
+      // Fetch current data to find the goal row
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the header row
+      int goalsHeaderRow = -1;
+      if (isGoalsSheet) {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final cellValue = data[i][0].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            if (cellWithoutColon == 'name') {
+              goalsHeaderRow = i;
+              break;
+            }
+          }
+        }
+      } else {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'goals') {
+              goalsHeaderRow = i;
+              break;
+            }
+          }
+        }
+      }
+
+      if (goalsHeaderRow == -1) {
+        print('Goals header not found');
+        return false;
+      }
+
+      // Find the row with the goal to delete
+      final int dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      int rowToDelete = -1;
+
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+
+        final rowName = data[i][0].toString().trim();
+
+        // Check for section headers if in Plan sheet
+        if (!isGoalsSheet) {
+          final name = rowName.toLowerCase();
+          if (name == 'expenses' || name == 'life' || name == 'total' ||
+              name == 'period' || name == 'incomes' || name == 'savings' ||
+              name == 'investments' || name == 'loans') {
+            break;
+          }
+        }
+
+        // Match by name
+        if (rowName == goal.name) {
+          rowToDelete = i; // 0-based index
+          break;
+        }
+      }
+
+      if (rowToDelete == -1) {
+        print('Goal "${goal.name}" not found in sheet');
+        return false;
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Delete the row using deleteDimension
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              deleteDimension: sheets.DeleteDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: rowToDelete,
+                  endIndex: rowToDelete + 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      print('Goal "${goal.name}" deleted successfully');
+      return true;
+    } catch (error) {
+      print('Error deleting goal: $error');
       return false;
     }
   }
@@ -3221,6 +3877,758 @@ class GoogleSheetsService {
       return true;
     } catch (error) {
       print('Error updating performance table: $error');
+      return false;
+    }
+  }
+
+  /// Fetch loans from the Loans sheet or Loans section in Plan sheet
+  Future<List<Loan>?> fetchLoans() async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get spreadsheet metadata to find the Loans sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return null;
+      }
+
+      // Try to find a dedicated Loans sheet first
+      var loansSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'loans',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      String sheetName = loansSheet.properties?.title ?? 'Loans';
+      bool isLoansSheet = sheetName.toLowerCase() == 'loans';
+
+      // If no dedicated Loans sheet, look in Plan sheet for a Loans section
+      if (!isLoansSheet) {
+        loansSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = loansSheet.properties?.title ?? 'Plan';
+      }
+
+      // Fetch the sheet data
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:Z',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return [];
+      }
+
+      int loansHeaderRow = -1;
+
+      if (isLoansSheet) {
+        // In Loans sheet, look for "Name:" column header to identify header row
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            // Normalize: lowercase, trim, remove any type of colon character
+            final cellValue = data[i][0].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            if (cellWithoutColon == 'name') {
+              loansHeaderRow = i;
+              print('Found Loans table header at row $i in Loans sheet (cell value: "$cellValue")');
+              break;
+            }
+          }
+        }
+      } else {
+        // In Plan sheet, look for "Loans" section header
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'loans') {
+              loansHeaderRow = i;
+              print('Found Loans section at row $i in Plan sheet');
+              break;
+            }
+          }
+        }
+      }
+
+      if (loansHeaderRow == -1) {
+        print('Loans ${isLoansSheet ? "table" : "section"} not found. Searched ${data.length} rows.');
+        print('First 10 rows: ${data.take(10).map((row) => row.isNotEmpty ? row[0] : "empty").toList()}');
+        return [];
+      }
+
+      // Read loan data from rows after the header
+      // In Loans sheet: Row loansHeaderRow = Column headers (Name:, Principal amount:, etc.), data starts at loansHeaderRow + 1
+      // In Plan sheet: Row loansHeaderRow = "Loans" section, loansHeaderRow + 1 = headers, data starts at loansHeaderRow + 2
+      final List<Loan> loans = [];
+
+      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      print('Reading loans starting from row $dataStartRow');
+      print('Sheet has ${data.length} total rows');
+
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          // Empty row - end of loans section
+          break;
+        }
+
+        final name = data[i][0].toString().trim();
+
+        // Skip rows starting with "Name:" (duplicate header)
+        final nameLower = name.toLowerCase();
+        final nameWithoutColon = nameLower.replaceAll(RegExp(r'[:：∶]'), '').trim();
+        if (nameWithoutColon == 'name') {
+          continue;
+        }
+
+        // Check if this is a new section header (only relevant for Plan sheet)
+        if (!isLoansSheet) {
+          if (name.toLowerCase() == 'goals' ||
+              name.toLowerCase() == 'expenses' ||
+              name.toLowerCase() == 'life' ||
+              name.toLowerCase() == 'total' ||
+              name.toLowerCase() == 'period' ||
+              name.toLowerCase() == 'incomes' ||
+              name.toLowerCase() == 'savings' ||
+              name.toLowerCase() == 'investments') {
+            // Hit next section
+            break;
+          }
+        }
+
+        // Parse loan data
+        // Columns: A=Name, B=Principal amount, C=Target date, D=Number of months left (calculated),
+        //          E=Monthly payment (calculated), F=Interest rate, G=Outstanding (calculated), H=Total paid, I=Completed (calculated)
+        if (data[i].length >= 3) {
+          final principalStr = data[i].length > 1 ? data[i][1].toString().trim() : '';
+          final targetDateStr = data[i].length > 2 ? data[i][2].toString().trim() : '';
+          final monthsLeftStr = data[i].length > 3 ? data[i][3].toString().trim() : '';
+          final monthlyPaymentStr = data[i].length > 4 ? data[i][4].toString().trim() : '';
+          final rateStr = data[i].length > 5 ? data[i][5].toString().trim() : '';
+          final outstandingStr = data[i].length > 6 ? data[i][6].toString().trim() : '';
+          final totalPaidStr = data[i].length > 7 ? data[i][7].toString().trim() : '';
+          final completedStr = data[i].length > 8 ? data[i][8].toString().trim() : '';
+
+          // Parse amounts and numbers
+          final principal = double.tryParse(
+                principalStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+              ) ??
+              0.0;
+
+          // Parse target date
+          DateTime? targetDate;
+          if (targetDateStr.isNotEmpty) {
+            targetDate = _parseTargetDate(targetDateStr);
+          }
+
+          // Parse months left (calculated column D)
+          final monthsLeft = int.tryParse(monthsLeftStr.replaceAll(RegExp(r'[,\s]'), ''));
+
+          final monthlyPayment = double.tryParse(
+                monthlyPaymentStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+              ) ??
+              0.0;
+
+          final rate = double.tryParse(
+                rateStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll(',', '.'),
+              ) ??
+              0.0;
+
+          final outstanding = double.tryParse(
+                outstandingStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+              ) ??
+              0.0;
+
+          final totalPaid = double.tryParse(
+                totalPaidStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+              ) ??
+              0.0;
+
+          // Parse completed percentage from Excel (calculated column I)
+          // Handle both decimal (0.75) and percentage (75%) formats
+          double? completedPercentage;
+          if (completedStr.isNotEmpty) {
+            final cleanedStr = completedStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll(',', '.');
+            final parsed = double.tryParse(cleanedStr);
+            if (parsed != null) {
+              // If value is <= 1, it's a decimal (like 0.75 = 75%)
+              // If value is > 1, it's already a percentage (like 75)
+              completedPercentage = parsed <= 1 ? parsed * 100 : parsed;
+            }
+          }
+
+          print('Parsed loan from row $i: $name, Principal: $principal, TargetDate: $targetDate, MonthsLeft: $monthsLeft, Monthly: $monthlyPayment, Rate: $rate%, Outstanding: $outstanding, TotalPaid: $totalPaid, Completed: $completedPercentage%');
+
+          loans.add(Loan(
+            id: '${name}_$i', // Simple ID based on name and row
+            name: name,
+            principalAmount: principal,
+            targetDate: targetDate,
+            monthsLeft: monthsLeft,
+            monthlyPayment: monthlyPayment,
+            interestRate: rate,
+            outstandingBalance: outstanding,
+            totalPaymentsMade: totalPaid,
+            completedFromExcel: completedPercentage,
+          ));
+        }
+      }
+
+      print('Fetched ${loans.length} loans: ${loans.map((l) => l.name).toList()}');
+      return loans;
+    } catch (error) {
+      print('Error fetching loans: $error');
+      return null;
+    }
+  }
+
+  /// Update loans in the Loans sheet or Loans section in Plan sheet
+  /// Takes a list of Loan objects
+  Future<bool> updateLoans(List<Loan> loans) async {
+    try {
+      // Find the FinWise spreadsheet
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      // Get spreadsheet metadata to find the Loans sheet
+      final metadata = await getSpreadsheetMetadata(
+        spreadsheetId: spreadsheet.id!,
+      );
+
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Try to find a dedicated Loans sheet first
+      var loansSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'loans',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      String sheetName = loansSheet.properties?.title ?? 'Loans';
+      bool isLoansSheet = sheetName.toLowerCase() == 'loans';
+
+      // If no dedicated Loans sheet, look in Plan sheet for a Loans section
+      if (!isLoansSheet) {
+        loansSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = loansSheet.properties?.title ?? 'Plan';
+      }
+
+      // Fetch current data
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:Z',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      int loansHeaderRow = 0;
+
+      // Find header row
+      if (isLoansSheet) {
+        // In Loans sheet, look for "Name:" column header to identify header row
+        loansHeaderRow = -1;
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty && data[i][0].toString().toLowerCase().trim() == 'name:') {
+            loansHeaderRow = i;
+            print('Found Loans table header at row $i in Loans sheet');
+            break;
+          }
+        }
+
+        if (loansHeaderRow == -1) {
+          print('Loans table header not found in Loans sheet');
+          return false;
+        }
+      } else {
+        // In Plan sheet, look for "Loans" section header
+        loansHeaderRow = -1;
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'loans') {
+              loansHeaderRow = i;
+              print('Found Loans section at row $i in Plan sheet');
+              break;
+            }
+          }
+        }
+
+        if (loansHeaderRow == -1) {
+          print('Loans section not found in Plan sheet');
+          return false;
+        }
+      }
+
+      // Find where the loans data ends
+      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      int loansEndRow = dataStartRow;
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          loansEndRow = i;
+          break;
+        }
+
+        final name = data[i][0].toString().trim().toLowerCase();
+
+        // Check if this is a new section header (if in Plan sheet)
+        if (!isLoansSheet) {
+          if (name == 'goals' ||
+              name == 'expenses' ||
+              name == 'life' ||
+              name == 'total' ||
+              name == 'period' ||
+              name == 'incomes' ||
+              name == 'savings' ||
+              name == 'investments') {
+            loansEndRow = i;
+            break;
+          }
+        }
+      }
+
+      // Get the authenticated client for API calls
+      final client = await _authService.getAuthenticatedClient();
+
+      if (client == null) {
+        print('Not authenticated. Please sign in first.');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Prepare loans data - ONLY write to non-formula columns
+      // Columns: A=Name, B=Principal amount, C=Target date, D=Number of months left (formula),
+      //          E=Monthly payment (formula), F=Interest rate, G=Outstanding (formula), H=Total paid, I=Completed (formula)
+      // Editable columns: A, B, C, F, H
+      // Formula columns (skip): D, E, G, I
+
+      final batchData = <sheets.ValueRange>[];
+
+      for (int i = 0; i < loans.length; i++) {
+        final loan = loans[i];
+        // Convert from array index to sheet row number (add 1 because sheets are 1-based)
+        final rowNum = dataStartRow + i + 1;
+
+        // Format target date as month/day/year if present
+        String targetDateStr = '';
+        if (loan.targetDate != null) {
+          targetDateStr = '${loan.targetDate!.month}/${loan.targetDate!.day}/${loan.targetDate!.year}';
+        }
+
+        // Write columns A-C (Name, Principal amount, Target date)
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!A$rowNum:C$rowNum',
+          'values': [
+            [loan.name, loan.principalAmount, targetDateStr]
+          ],
+        }));
+
+        // Write column F (Interest rate) - skip D, E which are formulas
+        // Excel expects decimal format (0.05 for 5%), so divide by 100
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!F$rowNum',
+          'values': [
+            [loan.interestRate / 100]
+          ],
+        }));
+
+        // Write column H (Total paid) - skip G which is Outstanding formula
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!H$rowNum',
+          'values': [
+            [loan.totalPaymentsMade]
+          ],
+        }));
+      }
+
+      // Clear any extra rows if we have fewer loans than before
+      if (loansEndRow > dataStartRow + loans.length) {
+        // Convert indices to row numbers for clearing
+        final clearStartRow = dataStartRow + loans.length + 1;
+        final clearEndRow = loansEndRow + 1;
+        batchData.add(sheets.ValueRange.fromJson({
+          'range': '$sheetName!A$clearStartRow:I$clearEndRow',
+          'values': [],
+        }));
+      }
+
+      // OPTIMIZED: Use batchUpdate to write all updates in ONE API call
+      final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: batchData,
+      );
+
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        batchUpdateRequest,
+        spreadsheet.id!,
+      );
+
+      // Copy formulas to new rows if we have more loans than before
+      // Loans formula columns: D (3), E (4), G (6), I (8) - 0-based indices
+      // Formula columns: Number of months left, Monthly payment, Outstanding, Completed
+      final existingRowCount = loansEndRow - dataStartRow;
+      if (loans.length > existingRowCount && existingRowCount > 0) {
+        // We have new rows - copy formulas from the first data row
+        final sourceRowNum = dataStartRow + 1; // First data row (1-based)
+        final newRowNums = <int>[];
+
+        for (int i = existingRowCount; i < loans.length; i++) {
+          newRowNums.add(dataStartRow + i + 1); // Convert to 1-based row number
+        }
+
+        await _copyFormulasToNewRows(
+          sheetsApi: sheetsApi,
+          spreadsheetId: spreadsheet.id!,
+          sheetName: sheetName,
+          sourceRowNum: sourceRowNum,
+          destRowNums: newRowNums,
+          formulaColumns: [3, 4, 6, 8], // D, E, G, I columns (Months left, Monthly Payment, Outstanding, Completed %)
+        );
+      }
+
+      print('Loans updated successfully (formulas preserved)');
+      return true;
+    } catch (error) {
+      print('Error updating loans: $error');
+      return false;
+    }
+  }
+
+  /// Add a new loan using insertDimension (like "Insert row below" in Excel)
+  /// This ensures the new row is part of the existing table and inherits formulas
+  Future<bool> addLoan(Loan loan) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Loans sheet
+      var loansSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'loans',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      String sheetName = loansSheet.properties?.title ?? 'Loans';
+      bool isLoansSheet = sheetName.toLowerCase() == 'loans';
+      int? sheetId = loansSheet.properties?.sheetId;
+
+      if (!isLoansSheet) {
+        loansSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = loansSheet.properties?.title ?? 'Plan';
+        sheetId = loansSheet.properties?.sheetId;
+      }
+
+      // Fetch current data to find table boundaries
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the header row
+      int loansHeaderRow = -1;
+      if (isLoansSheet) {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final cellValue = data[i][0].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            if (cellWithoutColon == 'name') {
+              loansHeaderRow = i;
+              break;
+            }
+          }
+        }
+      } else {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'loans') {
+              loansHeaderRow = i;
+              break;
+            }
+          }
+        }
+      }
+
+      if (loansHeaderRow == -1) {
+        print('Loans header not found');
+        return false;
+      }
+
+      // Find the last row of loans data
+      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      int lastDataRow = dataStartRow;
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+        // Check for section headers if in Plan sheet
+        if (!isLoansSheet) {
+          final name = data[i][0].toString().trim().toLowerCase();
+          if (name == 'goals' || name == 'expenses' || name == 'life' || name == 'total' ||
+              name == 'period' || name == 'incomes' || name == 'savings' || name == 'investments') {
+            break;
+          }
+        }
+        lastDataRow = i + 1; // Convert to 1-based
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Insert new row using insertDimension (like "Insert row below" in Excel)
+      final newRowIndex = lastDataRow; // 0-based index for where to insert
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              insertDimension: sheets.InsertDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: newRowIndex,
+                  endIndex: newRowIndex + 1,
+                ),
+                inheritFromBefore: true, // Inherit formatting from row above
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      // Copy formulas from the first data row to the new row
+      final sourceRowNum = dataStartRow + 1; // First data row (1-based)
+      final newRowNum = newRowIndex + 1; // New row (1-based)
+
+      await _copyFormulasToNewRows(
+        sheetsApi: sheetsApi,
+        spreadsheetId: spreadsheet.id!,
+        sheetName: sheetName,
+        sourceRowNum: sourceRowNum,
+        destRowNums: [newRowNum],
+        formulaColumns: [3, 4, 6, 8], // D, E, G, I columns (Months left, Monthly Payment, Outstanding, Completed %)
+      );
+
+      // Write the editable data to the new row
+      // Columns: A=Name, B=Principal amount, C=Target date, F=Interest rate, H=Total paid
+      String targetDateStr = '';
+      if (loan.targetDate != null) {
+        targetDateStr = '${loan.targetDate!.month}/${loan.targetDate!.day}/${loan.targetDate!.year}';
+      }
+
+      // Write columns A-C (Name, Principal amount, Target date)
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[loan.name, loan.principalAmount, targetDateStr]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!A$newRowNum:C$newRowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      // Write column F (Interest rate) - Excel expects decimal format (0.05 for 5%)
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[loan.interestRate / 100]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!F$newRowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      // Write column H (Total paid)
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[loan.totalPaymentsMade]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!H$newRowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Loan added successfully with insertDimension');
+      return true;
+    } catch (error) {
+      print('Error adding loan: $error');
+      return false;
+    }
+  }
+
+  /// Delete a loan by removing the entire row from the spreadsheet
+  Future<bool> deleteLoan(Loan loan) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Loans sheet
+      var loansSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'loans',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      String sheetName = loansSheet.properties?.title ?? 'Loans';
+      bool isLoansSheet = sheetName.toLowerCase() == 'loans';
+      int? sheetId = loansSheet.properties?.sheetId;
+
+      if (!isLoansSheet) {
+        loansSheet = metadata.sheets!.firstWhere(
+          (sheet) => sheet.properties?.title?.toLowerCase() == 'plan',
+          orElse: () => metadata.sheets!.first,
+        );
+        sheetName = loansSheet.properties?.title ?? 'Plan';
+        sheetId = loansSheet.properties?.sheetId;
+      }
+
+      // Fetch current data to find the loan row
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the header row
+      int loansHeaderRow = -1;
+      if (isLoansSheet) {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final cellValue = data[i][0].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            if (cellWithoutColon == 'name') {
+              loansHeaderRow = i;
+              break;
+            }
+          }
+        }
+      } else {
+        for (int i = 0; i < data.length; i++) {
+          if (data[i].isNotEmpty) {
+            final firstCell = data[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'loans') {
+              loansHeaderRow = i;
+              break;
+            }
+          }
+        }
+      }
+
+      if (loansHeaderRow == -1) {
+        print('Loans header not found');
+        return false;
+      }
+
+      // Find the row with the loan to delete
+      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      int rowToDelete = -1;
+
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+
+        final rowName = data[i][0].toString().trim();
+
+        // Check for section headers if in Plan sheet
+        if (!isLoansSheet) {
+          final name = rowName.toLowerCase();
+          if (name == 'goals' || name == 'expenses' || name == 'life' || name == 'total' ||
+              name == 'period' || name == 'incomes' || name == 'savings' || name == 'investments') {
+            break;
+          }
+        }
+
+        // Match by name
+        if (rowName == loan.name) {
+          rowToDelete = i; // 0-based index
+          break;
+        }
+      }
+
+      if (rowToDelete == -1) {
+        print('Loan "${loan.name}" not found in sheet');
+        return false;
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Delete the row using deleteDimension
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              deleteDimension: sheets.DeleteDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: rowToDelete,
+                  endIndex: rowToDelete + 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      print('Loan "${loan.name}" deleted successfully');
+      return true;
+    } catch (error) {
+      print('Error deleting loan: $error');
       return false;
     }
   }
