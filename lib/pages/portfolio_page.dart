@@ -358,6 +358,80 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
+  void _showRemoveInvestmentDialog() {
+    if (_portfolioData == null || _portfolioData!.investments.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No investments to remove'),
+          backgroundColor: Color(0xFF9CA3AF),
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _cardColor,
+        title: const Text(
+          'Remove Investment',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: ListView.builder(
+            shrinkWrap: true,
+            itemCount: _portfolioData!.investments.length,
+            itemBuilder: (context, index) {
+              final investment = _portfolioData!.investments[index];
+              return ListTile(
+                leading: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _portfolioColor.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Center(
+                    child: Text(
+                      investment.name.isNotEmpty ? investment.name[0].toUpperCase() : '?',
+                      style: const TextStyle(
+                        color: _portfolioColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+                title: Text(
+                  investment.name,
+                  style: const TextStyle(color: Colors.white),
+                ),
+                subtitle: Text(
+                  _formatCurrency(investment.balance),
+                  style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+                ),
+                onTap: () {
+                  Navigator.pop(context);
+                  _showDeleteConfirmationDialog(investment);
+                },
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF9CA3AF)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showDeleteConfirmationDialog(PortfolioInvestment investment) {
     showDialog(
       context: context,
@@ -1293,20 +1367,57 @@ class _PortfolioPageState extends State<PortfolioPage> {
                                 ),
                               ),
                             ),
-                                // Bottom padding for FAB
-                                const SliverToBoxAdapter(
-                                  child: SizedBox(height: 80),
+                                // Add/Remove buttons
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: ElevatedButton.icon(
+                                            onPressed: _showAddInvestmentDialog,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: _portfolioColor,
+                                              foregroundColor: Colors.white,
+                                              padding: const EdgeInsets.symmetric(vertical: 14),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            icon: const Icon(Icons.add, size: 22),
+                                            label: const Text(
+                                              'Add',
+                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: ElevatedButton.icon(
+                                            onPressed: _showRemoveInvestmentDialog,
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: const Color(0xFFFF6B6B),
+                                              foregroundColor: Colors.white,
+                                              padding: const EdgeInsets.symmetric(vertical: 14),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(12),
+                                              ),
+                                            ),
+                                            icon: const Icon(Icons.remove, size: 22),
+                                            label: const Text(
+                                              'Remove',
+                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ],
                             );
                           },
                         ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: _showAddInvestmentDialog,
-            backgroundColor: _portfolioColor,
-            child: const Icon(Icons.add, color: Colors.white),
-          ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
         );
       },
     );
