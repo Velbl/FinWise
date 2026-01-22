@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../services/app_settings_service.dart';
+import '../models/analytics_data.dart';
 
 // Helper function to format numbers using settings service
 String formatNumber(double number) {
@@ -569,29 +571,154 @@ class AssetAllocationPainter extends CustomPainter {
 }
 
 class PortfolioCard extends StatelessWidget {
-  const PortfolioCard({super.key});
+  final double? totalInvested;
+  final double? totalBalance;
+  final double? profitPercent;
+  final List<ChartPoint>? portfolioHistory;
+
+  const PortfolioCard({
+    super.key,
+    this.totalInvested,
+    this.totalBalance,
+    this.profitPercent,
+    this.portfolioHistory,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.account_balance_wallet,
-            color: Color(0xFFB084CC),
-            size: 32,
+    // Show placeholder if no data
+    if (totalBalance == null || totalBalance == 0) {
+      return const Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.account_balance_wallet,
+              color: Color(0xFFB084CC),
+              size: 32,
+            ),
+            SizedBox(height: 8),
+            Text(
+              'No portfolio data',
+              style: TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final profit = profitPercent ?? 0.0;
+    final isPositive = profit >= 0;
+    // Calculate profit amount
+    final profitAmount = (totalBalance ?? 0) - (totalInvested ?? 0);
+    // Net Worth green for positive, Life expenses red for negative (for profit indicator)
+    final profitColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    // Purple for the trendline (matching app theme)
+    const portfolioLineColor = Color(0xFFB084CC);
+
+    // Check if we have enough history data for sparkline
+    final hasHistory = portfolioHistory != null && portfolioHistory!.length >= 2;
+
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // Sparkline chart or profit indicator
+        if (hasHistory)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: _buildSparkline(portfolioLineColor),
+            ),
+          )
+        else
+          const SizedBox(height: 8),
+        // Profit amount and percentage
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isPositive ? Icons.trending_up : Icons.trending_down,
+                color: profitColor,
+                size: 12,
+              ),
+              const SizedBox(width: 2),
+              Text(
+                '${isPositive ? '+' : ''}${formatNumber(profitAmount)}',
+                style: TextStyle(
+                  color: profitColor,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(width: 3),
+              Text(
+                '(${isPositive ? '+' : ''}${profit.toStringAsFixed(1)}%)',
+                style: TextStyle(
+                  color: profitColor.withValues(alpha: 0.7),
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
-          SizedBox(height: 8),
-          Text(
-            'Coming Soon',
-            style: TextStyle(
-              color: Color(0xFF9CA3AF),
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSparkline(Color lineColor) {
+    if (portfolioHistory == null || portfolioHistory!.length < 2) {
+      return const SizedBox.shrink();
+    }
+
+    final data = portfolioHistory!;
+    final minY = data.map((e) => e.y).reduce((a, b) => a < b ? a : b);
+    final maxY = data.map((e) => e.y).reduce((a, b) => a > b ? a : b);
+
+    // Add small padding to prevent flat line when all values are same
+    final yPadding = (maxY - minY) * 0.1;
+    final adjustedMinY = minY - (yPadding > 0 ? yPadding : minY * 0.05);
+    final adjustedMaxY = maxY + (yPadding > 0 ? yPadding : maxY * 0.05);
+
+    return LineChart(
+      LineChartData(
+        gridData: const FlGridData(show: false),
+        titlesData: const FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        minX: data.first.x,
+        maxX: data.last.x,
+        minY: adjustedMinY,
+        maxY: adjustedMaxY,
+        lineBarsData: [
+          LineChartBarData(
+            spots: data.map((point) => FlSpot(point.x, point.y)).toList(),
+            isCurved: true,
+            color: lineColor,
+            barWidth: 2,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                colors: [
+                  lineColor.withValues(alpha: 0.3),
+                  lineColor.withValues(alpha: 0.0),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
             ),
           ),
         ],
+        lineTouchData: const LineTouchData(enabled: false),
       ),
     );
   }

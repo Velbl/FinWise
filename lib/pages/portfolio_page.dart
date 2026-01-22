@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../providers/finance_data_provider.dart';
 import '../models/portfolio_data.dart';
+import '../models/analytics_data.dart';
 import '../services/google_sheets_service.dart';
-import '../services/yahoo_finance_service.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
 
@@ -15,23 +15,32 @@ class PortfolioPage extends StatefulWidget {
   State<PortfolioPage> createState() => _PortfolioPageState();
 }
 
-// Helper function to format currency
-String formatCurrency(double number) {
-  final settings = AppSettingsService();
-  return settings.formatCurrency(number);
-}
-
 class _PortfolioPageState extends State<PortfolioPage> {
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
-  final YahooFinanceService _yahooFinance = YahooFinanceService();
-  List<PortfolioStock> _portfolio = [];
+  PortfolioData? _portfolioData;
   bool _isLoading = true;
   String? _errorMessage;
+  TimePeriod _selectedPeriod = TimePeriod.sixMonths;
+  int? _selectedChartIndex; // Track selected point on chart for hover interaction
+
+  // Colors from the design system
+  static const Color _portfolioColor = Color(0xFFB084CC); // Purple for portfolio
+  static const Color _profitGreenColor = Color(0xFF4ECDC4); // Net worth green (matching Analytics)
+  static const Color _lossRedColor = Color(0xFFFF6B6B); // Life expenses red (matching Analytics)
+  static const Color _investedBlueColor = Color(0xFF4A9FFF); // Savings blue for invested line
+  static const Color _backgroundColor = Color(0xFF14161F);
+  static const Color _cardColor = Color(0xFF1E2432);
 
   @override
   void initState() {
     super.initState();
     _loadPortfolioData();
+    // Load networth data and investment history for the trend chart
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final provider = context.read<FinanceDataProvider>();
+      provider.loadNetworthData();
+      provider.loadInvestmentHistory();
+    });
   }
 
   Future<void> _loadPortfolioData() async {
@@ -41,104 +50,399 @@ class _PortfolioPageState extends State<PortfolioPage> {
     });
 
     try {
-      // Step 1: Fetch portfolio from Google Sheets
-      final portfolioData = await _sheetsService.fetchPortfolioData();
+      final portfolioData = await _sheetsService.fetchPortfolioInvestments();
 
-      if (portfolioData != null && portfolioData.isNotEmpty) {
-        // Step 2: Enrich with real-time data from Yahoo Finance
-        final enrichedPortfolio = await _enrichWithRealTimeData(portfolioData);
-
+      if (portfolioData != null) {
         setState(() {
-          _portfolio = enrichedPortfolio;
+          _portfolioData = portfolioData;
           _isLoading = false;
         });
       } else {
-        // Fallback to demo data if Google Sheets is unavailable
-        print('Using demo portfolio data for testing');
-        final demoPortfolio = _getDemoPortfolio();
-        final enrichedPortfolio = await _enrichWithRealTimeData(demoPortfolio);
-
         setState(() {
-          _portfolio = enrichedPortfolio;
+          _portfolioData = PortfolioData(
+            investments: [],
+            summary: PortfolioSummary(
+              totalInvested: 0.0,
+              totalBalance: 0.0,
+              profitPercent: 0.0,
+            ),
+          );
           _isLoading = false;
         });
       }
     } catch (e) {
-      // Fallback to demo data on error
-      print('Error loading from Google Sheets, using demo data: $e');
-      try {
-        final demoPortfolio = _getDemoPortfolio();
-        final enrichedPortfolio = await _enrichWithRealTimeData(demoPortfolio);
-
-        setState(() {
-          _portfolio = enrichedPortfolio;
-          _isLoading = false;
-        });
-      } catch (e2) {
-        setState(() {
-          _errorMessage = 'Error loading portfolio: $e2';
-          _isLoading = false;
-        });
-      }
+      setState(() {
+        _errorMessage = 'Error loading portfolio: $e';
+        _isLoading = false;
+      });
     }
   }
 
-  /// Get demo portfolio data for testing
-  List<PortfolioStock> _getDemoPortfolio() {
-    return [
-      PortfolioStock(
-        ticker: 'BY6.DE',
-        companyName: 'Bayer AG',
-        exchange: 'XETRA',
-        balance: 0.0,
-      ),
-      PortfolioStock(
-        ticker: 'SPYL.DE',
-        companyName: 'SPDR MSCI Europe',
-        exchange: 'XETRA',
-        balance: 0.0,
-      ),
-    ];
+  String _formatCurrency(double number) {
+    final settings = AppSettingsService();
+    return settings.formatCurrency(number);
   }
 
-  /// Enrich portfolio stocks with real-time data from Yahoo Finance
-  Future<List<PortfolioStock>> _enrichWithRealTimeData(
-    List<PortfolioStock> stocks,
-  ) async {
-    final enrichedStocks = <PortfolioStock>[];
+  String _getCurrencySymbol() {
+    final settings = AppSettingsService();
+    return settings.currency.symbol;
+  }
 
-    for (var stock in stocks) {
-      try {
-        // Fetch quote data
-        final quote = await _yahooFinance.fetchQuote(stock.ticker);
+  void _showAddInvestmentDialog() {
+    final nameController = TextEditingController();
+    final balanceController = TextEditingController();
 
-        // Fetch historical prices for mini chart
-        final history = await _yahooFinance.fetchHistoricalPrices(stock.ticker);
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: _cardColor,
+          title: const Text(
+            'Add Investment',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    labelText: 'Investment Name',
+                    hintText: 'e.g., S&P 500, BYD, BMW',
+                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor),
+                    ),
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor, width: 2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: balanceController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Current Balance',
+                    hintText: 'Current value of investment',
+                    hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    prefixText: '${_getCurrencySymbol()} ',
+                    prefixStyle: const TextStyle(color: _portfolioColor),
+                    enabledBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor),
+                    ),
+                    focusedBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor, width: 2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Color(0xFF9CA3AF)),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                final name = nameController.text.trim();
+                final balance = double.tryParse(balanceController.text.trim());
 
-        if (quote != null) {
-          enrichedStocks.add(stock.copyWithRealTimeData(
-            currentPrice: quote['price'],
-            priceChange: quote['change'],
-            priceChangePercent: quote['changePercent'],
-            priceHistory: history,
-          ));
-        } else {
-          // If Yahoo Finance fails, keep original stock data
-          enrichedStocks.add(stock);
-        }
-      } catch (e) {
-        print('Error enriching $stock.ticker: $e');
-        // Keep original stock data on error
-        enrichedStocks.add(stock);
-      }
-    }
+                if (name.isNotEmpty && balance != null && balance >= 0) {
+                  Navigator.pop(context);
 
-    return enrichedStocks;
+                  // Show loading
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Row(
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            ),
+                            SizedBox(width: 12),
+                            Text('Adding investment...'),
+                          ],
+                        ),
+                        backgroundColor: _portfolioColor,
+                        duration: Duration(seconds: 30),
+                      ),
+                    );
+                  }
+
+                  final newInvestment = PortfolioInvestment(
+                    name: name,
+                    balance: balance,
+                  );
+
+                  final success = await _sheetsService.addInvestment(newInvestment);
+
+                  if (success && mounted) {
+                    final provider = context.read<FinanceDataProvider>();
+                    provider.invalidatePortfolio();
+                    await _loadPortfolioData();
+
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Investment added successfully'),
+                        backgroundColor: _portfolioColor,
+                      ),
+                    );
+                  } else if (mounted) {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Failed to add investment'),
+                        backgroundColor: Color(0xFFFF6B6B),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text(
+                'Add',
+                style: TextStyle(color: _portfolioColor),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showEditInvestmentDialog(PortfolioInvestment investment) {
+    final nameController = TextEditingController(text: investment.name);
+    final balanceController = TextEditingController(text: investment.balance.toString());
+    final oldName = investment.name;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: _cardColor,
+          title: const Text(
+            'Edit Investment',
+            style: TextStyle(color: Colors.white),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    labelText: 'Investment Name',
+                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor),
+                    ),
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor, width: 2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: balanceController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'Current Balance',
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    prefixText: '${_getCurrencySymbol()} ',
+                    prefixStyle: const TextStyle(color: _portfolioColor),
+                    enabledBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor),
+                    ),
+                    focusedBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: _portfolioColor, width: 2),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text(
+                'Cancel',
+                style: TextStyle(color: Color(0xFF9CA3AF)),
+              ),
+            ),
+            TextButton(
+              onPressed: () async {
+                final name = nameController.text.trim();
+                final balance = double.tryParse(balanceController.text.trim());
+
+                if (name.isNotEmpty && balance != null && balance >= 0) {
+                  Navigator.pop(context);
+
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Row(
+                          children: [
+                            SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              ),
+                            ),
+                            SizedBox(width: 12),
+                            Text('Updating investment...'),
+                          ],
+                        ),
+                        backgroundColor: _portfolioColor,
+                        duration: Duration(seconds: 30),
+                      ),
+                    );
+                  }
+
+                  final updatedInvestment = PortfolioInvestment(
+                    name: name,
+                    balance: balance,
+                  );
+
+                  final success = await _sheetsService.updateInvestment(oldName, updatedInvestment);
+
+                  if (success && mounted) {
+                    final provider = context.read<FinanceDataProvider>();
+                    provider.invalidatePortfolio();
+                    await _loadPortfolioData();
+
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Investment updated successfully'),
+                        backgroundColor: _portfolioColor,
+                      ),
+                    );
+                  } else if (mounted) {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Failed to update investment'),
+                        backgroundColor: Color(0xFFFF6B6B),
+                      ),
+                    );
+                  }
+                }
+              },
+              child: const Text(
+                'Save',
+                style: TextStyle(color: _portfolioColor),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showDeleteConfirmationDialog(PortfolioInvestment investment) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _cardColor,
+        title: const Text(
+          'Delete Investment',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: Text(
+          'Are you sure you want to delete "${investment.name}"?',
+          style: const TextStyle(color: Color(0xFF9CA3AF)),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF9CA3AF)),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              Navigator.pop(context);
+
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Text('Deleting investment...'),
+                      ],
+                    ),
+                    backgroundColor: Color(0xFFFF6B6B),
+                    duration: Duration(seconds: 30),
+                  ),
+                );
+              }
+
+              final success = await _sheetsService.deleteInvestment(investment);
+
+              if (success && mounted) {
+                final provider = context.read<FinanceDataProvider>();
+                provider.invalidatePortfolio();
+                await _loadPortfolioData();
+
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Investment deleted successfully'),
+                    backgroundColor: _portfolioColor,
+                  ),
+                );
+              } else if (mounted) {
+                ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Failed to delete investment'),
+                    backgroundColor: Color(0xFFFF6B6B),
+                  ),
+                );
+              }
+            },
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Color(0xFFFF6B6B)),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildLoadingScreen() {
     return Container(
-      color: const Color(0xFF14161F),
+      color: _backgroundColor,
       child: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -147,13 +451,13 @@ class _PortfolioPageState extends State<PortfolioPage> {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: const Color(0xFF1E2432),
+                color: _cardColor,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: const Icon(
                 Icons.account_balance_wallet,
                 size: 48,
-                color: Color(0xFFB084CC),
+                color: _portfolioColor,
               ),
             ),
             const SizedBox(height: 32),
@@ -178,7 +482,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
               width: 40,
               height: 40,
               child: CircularProgressIndicator(
-                color: Color(0xFFB084CC),
+                color: _portfolioColor,
                 strokeWidth: 3,
               ),
             ),
@@ -188,290 +492,139 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildSummaryCard() {
+    if (_portfolioData == null) return const SizedBox.shrink();
+
+    final summary = _portfolioData!.summary;
+    final profitColor = summary.isPositive ? _profitGreenColor : _lossRedColor;
+    final profitIcon = summary.isPositive ? Icons.trending_up : Icons.trending_down;
+
     return Container(
-      color: const Color(0xFF14161F),
-      child: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            Expanded(
-              child: _isLoading
-                  ? _buildLoadingScreen()
-                  : _errorMessage != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(
-                                  Icons.error_outline,
-                                  color: Color(0xFFFF6B6B),
-                                  size: 64,
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  _errorMessage!,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                  ),
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 24),
-                                ElevatedButton(
-                                  onPressed: _loadPortfolioData,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFFB084CC),
-                                    foregroundColor: Colors.white,
-                                  ),
-                                  child: const Text('Retry'),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : _portfolio.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No stocks in portfolio',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            )
-                          : _buildPortfolioList(),
-            ),
-          ],
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _portfolioColor.withValues(alpha: 0.3),
+          width: 1,
         ),
       ),
-    );
-  }
-
-  Widget _buildPortfolioList() {
-    return ListenableBuilder(
-      listenable: AppSettingsService(),
-      builder: (context, child) {
-        return CustomScrollView(
-          slivers: [
-            // Header with reload and settings buttons
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        children: [
+          // Total Balance (main value)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(
+                Icons.account_balance_wallet,
+                color: _portfolioColor,
+                size: 24,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Total Balance',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _formatCurrency(summary.totalBalance),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 32,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Divider
+          Container(
+            height: 1,
+            color: Colors.white.withValues(alpha: 0.1),
+          ),
+          const SizedBox(height: 16),
+          // Total Invested and Profit row
+          Row(
+            children: [
+              // Total Invested
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    const Text(
-                      'Portfolio',
+                    Text(
+                      'Total Invested',
                       style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
+                        color: Colors.white.withValues(alpha: 0.5),
+                        fontSize: 12,
                       ),
                     ),
-                    Row(
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.refresh, color: Colors.white),
-                          onPressed: () async {
-                            // Show loading snackbar
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                      ),
-                                    ),
-                                    SizedBox(width: 12),
-                                    Text('Refreshing from Excel...'),
-                                  ],
-                                ),
-                                backgroundColor: Color(0xFFB084CC),
-                                duration: Duration(seconds: 30),
-                              ),
-                            );
-
-                            // Force refresh from Excel
-                            final provider = context.read<FinanceDataProvider>();
-                            provider.invalidatePortfolio();
-                            await provider.loadPortfolio(forceRefresh: true);
-                            // Reload local state
-                            _loadPortfolioData();
-
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Row(
-                                    children: [
-                                      Icon(Icons.check_circle, color: Colors.white, size: 20),
-                                      SizedBox(width: 12),
-                                      Text('Data refreshed from Excel'),
-                                    ],
-                                  ),
-                                  backgroundColor: Color(0xFFB084CC),
-                                  duration: Duration(seconds: 2),
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                        const SettingsButton(),
-                      ],
+                    const SizedBox(height: 4),
+                    Text(
+                      _formatCurrency(summary.totalInvested),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ],
                 ),
               ),
-            ),
-            // Stock list
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              sliver: SliverList(
-                delegate: SliverChildBuilderDelegate(
-                  (context, index) => _buildStockCard(_portfolio[index]),
-                  childCount: _portfolio.length,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildStockCard(PortfolioStock stock) {
-    // Use real-time data if available, otherwise use balance
-    final displayPrice = stock.currentPrice ?? stock.balance;
-    final priceChange = stock.priceChange ?? 0.0;
-    final changePercent = stock.priceChangePercent ?? 0.0;
-
-    final isPositive = changePercent >= 0;
-    final priceColor = isPositive
-        ? const Color(0xFF4ECDC4)
-        : const Color(0xFFFF6B6B);
-
-    // Background color based on change
-    final backgroundColor = changePercent == 0
-        ? const Color(0xFF6B7280) // Gray for no change
-        : isPositive
-            ? const Color(0xFF4ECDC4) // Mint for positive
-            : const Color(0xFFFF6B6B); // Red for negative
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1E2432),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          // Stock icon/logo placeholder
-          Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: const Color(0xFF2D3748),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Center(
-              child: Text(
-                stock.ticker.substring(0, 1),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-
-          // Stock info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  stock.ticker,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  stock.exchange,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  stock.companyName,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 12,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-
-          // Mini chart with real-time historical data
-          SizedBox(
-            width: 80,
-            height: 40,
-            child: CustomPaint(
-              painter: MiniChartPainter(
-                color: priceColor,
-                prices: stock.priceHistory,
-              ),
-            ),
-          ),
-
-          const SizedBox(width: 12),
-
-          // Price and change
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
+              // Vertical divider
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: backgroundColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  formatCurrency(displayPrice),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                width: 1,
+                height: 40,
+                color: Colors.white.withValues(alpha: 0.1),
               ),
-              const SizedBox(height: 4),
-              Text(
-                changePercent == 0
-                    ? '--'
-                    : '${isPositive ? '+' : ''}${priceChange.toStringAsFixed(2)} (${isPositive ? '+' : ''}${changePercent.toStringAsFixed(2)}%)',
-                style: TextStyle(
-                  color: priceColor,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
+              // Profit
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      'Profit',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.5),
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            profitIcon,
+                            color: profitColor,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${summary.isPositive ? '+' : ''}${_formatCurrency(summary.totalBalance - summary.totalInvested)}',
+                            style: TextStyle(
+                              color: profitColor,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '(${summary.profitPercent >= 0 ? '+' : ''}${summary.profitPercent.toStringAsFixed(1)}%)',
+                            style: TextStyle(
+                              color: profitColor.withValues(alpha: 0.7),
+                              fontSize: 10,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -480,70 +633,682 @@ class _PortfolioPageState extends State<PortfolioPage> {
       ),
     );
   }
-}
 
-/// Custom painter for mini chart with real historical prices
-class MiniChartPainter extends CustomPainter {
-  final Color color;
-  final List<double>? prices;
-
-  MiniChartPainter({required this.color, this.prices});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-
-    // If we have real price data, draw it
-    if (prices != null && prices!.isNotEmpty) {
-      // Find min and max for scaling
-      final minPrice = prices!.reduce((a, b) => a < b ? a : b);
-      final maxPrice = prices!.reduce((a, b) => a > b ? a : b);
-      final priceRange = maxPrice - minPrice;
-
-      if (priceRange == 0) {
-        // If all prices are the same, draw a horizontal line
-        final path = Path();
-        path.moveTo(0, size.height * 0.5);
-        path.lineTo(size.width, size.height * 0.5);
-        canvas.drawPath(path, paint);
-        return;
-      }
-
-      // Draw the price line
-      final path = Path();
-      for (int i = 0; i < prices!.length; i++) {
-        final x = (i / (prices!.length - 1)) * size.width;
-        // Invert y because canvas y increases downward
-        final normalizedPrice = (prices![i] - minPrice) / priceRange;
-        final y = size.height - (normalizedPrice * size.height);
-
-        if (i == 0) {
-          path.moveTo(x, y);
-        } else {
-          path.lineTo(x, y);
-        }
-      }
-
-      canvas.drawPath(path, paint);
-    } else {
-      // Draw a simple placeholder line chart
-      final path = Path();
-      path.moveTo(0, size.height * 0.5);
-      path.lineTo(size.width * 0.2, size.height * 0.3);
-      path.lineTo(size.width * 0.4, size.height * 0.6);
-      path.lineTo(size.width * 0.6, size.height * 0.4);
-      path.lineTo(size.width * 0.8, size.height * 0.2);
-      path.lineTo(size.width, size.height * 0.5);
-
-      canvas.drawPath(path, paint);
+  Widget _buildTrendChart(List<ChartPoint> balanceHistory, List<ChartPoint> investedHistory) {
+    if (balanceHistory.isEmpty) {
+      return const SizedBox.shrink();
     }
+
+    // Determine which index to display values for (selected or last)
+    final displayIndex = _selectedChartIndex ?? (balanceHistory.length - 1);
+    final displayBalance = balanceHistory[displayIndex].y;
+    final displayInvested = investedHistory.isNotEmpty && displayIndex < investedHistory.length
+        ? investedHistory[displayIndex].y
+        : 0.0;
+    final displayLabel = balanceHistory[displayIndex].label ?? '';
+
+    // Calculate profit based on displayed balance vs invested
+    final profitAmount = displayBalance - displayInvested;
+    final profitPercent = displayInvested > 0 ? (profitAmount / displayInvested * 100) : 0.0;
+    final isPositive = profitPercent >= 0;
+    final profitColor = isPositive ? _profitGreenColor : _lossRedColor;
+
+    // Calculate min/max Y for both lines
+    final allBalanceValues = balanceHistory.map((e) => e.y);
+    final allInvestedValues = investedHistory.isNotEmpty
+        ? investedHistory.map((e) => e.y)
+        : [0.0];
+    final allValues = [...allBalanceValues, ...allInvestedValues];
+    final minY = allValues.reduce((a, b) => a < b ? a : b);
+    final maxY = allValues.reduce((a, b) => a > b ? a : b);
+    final yPadding = (maxY - minY) * 0.1;
+    final adjustedMinY = minY - (yPadding > 0 ? yPadding : minY * 0.05);
+    final adjustedMaxY = maxY + (yPadding > 0 ? yPadding : maxY * 0.05);
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: _portfolioColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header with balance, invested and profit amounts
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Title with time indicator
+              Row(
+                children: [
+                  Text(
+                    'Portfolio Trend',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 12,
+                    ),
+                  ),
+                  if (displayLabel.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: _portfolioColor.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        displayLabel,
+                        style: const TextStyle(
+                          color: _portfolioColor,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 4),
+              // Total Balance (purple line indicator)
+              Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: _portfolioColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    _formatCurrency(displayBalance),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 2),
+              // Total Invested (blue)
+              Row(
+                children: [
+                  Container(
+                    width: 6,
+                    height: 6,
+                    decoration: const BoxDecoration(
+                      color: _investedBlueColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    _formatCurrency(displayInvested),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              // Profit indicator with amount and percentage
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: profitColor.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isPositive ? Icons.trending_up : Icons.trending_down,
+                      color: profitColor,
+                      size: 12,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${isPositive ? '+' : ''}${_formatCurrency(profitAmount)}',
+                      style: TextStyle(
+                        color: profitColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '(${isPositive ? '+' : ''}${profitPercent.toStringAsFixed(1)}%)',
+                      style: TextStyle(
+                        color: profitColor.withValues(alpha: 0.7),
+                        fontSize: 9,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // Dual line chart
+          SizedBox(
+            height: 120,
+            child: LineChart(
+              LineChartData(
+                gridData: const FlGridData(show: false),
+                titlesData: const FlTitlesData(show: false),
+                borderData: FlBorderData(show: false),
+                minX: balanceHistory.first.x,
+                maxX: balanceHistory.last.x,
+                minY: adjustedMinY,
+                maxY: adjustedMaxY,
+                lineBarsData: [
+                  // Total Balance line (purple - app theme color)
+                  LineChartBarData(
+                    spots: balanceHistory.map((p) => FlSpot(p.x, p.y)).toList(),
+                    isCurved: true,
+                    color: _portfolioColor,
+                    barWidth: 3,
+                    isStrokeCapRound: true,
+                    dotData: const FlDotData(show: false),
+                    belowBarData: BarAreaData(
+                      show: true,
+                      gradient: LinearGradient(
+                        colors: [
+                          _portfolioColor.withValues(alpha: 0.2),
+                          _portfolioColor.withValues(alpha: 0.0),
+                        ],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                    ),
+                  ),
+                  // Total Invested line (blue)
+                  if (investedHistory.isNotEmpty)
+                    LineChartBarData(
+                      spots: investedHistory.map((p) => FlSpot(p.x, p.y)).toList(),
+                      isCurved: true,
+                      color: _investedBlueColor,
+                      barWidth: 2,
+                      isStrokeCapRound: true,
+                      dotData: const FlDotData(show: false),
+                      dashArray: [5, 3], // Dashed line to differentiate
+                    ),
+                ],
+                lineTouchData: LineTouchData(
+                  enabled: true,
+                  handleBuiltInTouches: true,
+                  touchTooltipData: LineTouchTooltipData(
+                    tooltipBgColor: Colors.transparent,
+                    tooltipPadding: EdgeInsets.zero,
+                    getTooltipItems: (touchedSpots) {
+                      // Return empty tooltips - we update the header instead
+                      return touchedSpots.map((spot) => null).toList();
+                    },
+                  ),
+                  touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
+                    if (response == null || response.lineBarSpots == null || response.lineBarSpots!.isEmpty) {
+                      if (event is FlTapUpEvent || event is FlPanEndEvent || event is FlLongPressEnd) {
+                        // Reset to latest values when touch ends
+                        setState(() {
+                          _selectedChartIndex = null;
+                        });
+                      }
+                      return;
+                    }
+
+                    final spot = response.lineBarSpots!.first;
+                    final index = spot.x.toInt();
+
+                    if (index >= 0 && index < balanceHistory.length) {
+                      setState(() {
+                        _selectedChartIndex = index;
+                      });
+                    }
+                  },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Legend
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildLegendItem('Balance', _portfolioColor),
+              const SizedBox(width: 16),
+              _buildLegendItem('Invested', _investedBlueColor, isDashed: true),
+            ],
+          ),
+          const SizedBox(height: 12),
+          // Period selector
+          _buildPeriodSelector(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendItem(String label, Color color, {bool isDashed = false}) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (isDashed)
+          SizedBox(
+            width: 16,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Container(width: 4, height: 2, color: color),
+                Container(width: 4, height: 2, color: color),
+                Container(width: 4, height: 2, color: color),
+              ],
+            ),
+          )
+        else
+          Container(width: 16, height: 2, color: color),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.7),
+            fontSize: 10,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPeriodSelector() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: TimePeriod.values.map((period) {
+        final isSelected = period == _selectedPeriod;
+        return GestureDetector(
+          onTap: () {
+            setState(() {
+              _selectedPeriod = period;
+              _selectedChartIndex = null; // Reset selected point when period changes
+            });
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? _portfolioColor.withValues(alpha: 0.2)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(8),
+              border: isSelected
+                  ? Border.all(color: _portfolioColor, width: 1)
+                  : null,
+            ),
+            child: Text(
+              period.label,
+              style: TextStyle(
+                color: isSelected
+                    ? _portfolioColor
+                    : Colors.white.withValues(alpha: 0.5),
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  List<ChartPoint> _getFilteredPortfolioHistory(List<ChartPoint> allHistory) {
+    if (_selectedPeriod == TimePeriod.all || allHistory.isEmpty) {
+      return allHistory;
+    }
+
+    final monthsToFilter = _selectedPeriod.monthsToFilter;
+    if (monthsToFilter == null) return allHistory;
+
+    final dataPointsNeeded = monthsToFilter + 1;
+    if (allHistory.length <= dataPointsNeeded) {
+      return allHistory;
+    }
+
+    final filteredData = allHistory.sublist(allHistory.length - dataPointsNeeded);
+    // Re-index the filtered data
+    return filteredData.asMap().entries.map((entry) {
+      return ChartPoint(
+        entry.key.toDouble(),
+        entry.value.y,
+        label: entry.value.label,
+      );
+    }).toList();
+  }
+
+  Widget _buildInvestmentCard(PortfolioInvestment investment) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: _cardColor,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: _portfolioColor.withValues(alpha: 0.3),
+          width: 1,
+        ),
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        onTap: () => _showEditInvestmentDialog(investment),
+        leading: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: _portfolioColor.withValues(alpha: 0.2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Center(
+            child: Text(
+              investment.name.isNotEmpty ? investment.name[0].toUpperCase() : '?',
+              style: const TextStyle(
+                color: _portfolioColor,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+        title: Text(
+          investment.name,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 16,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        subtitle: Text(
+          'Tap to edit',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.5),
+            fontSize: 12,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: _portfolioColor.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                _formatCurrency(investment.balance),
+                style: const TextStyle(
+                  color: _portfolioColor,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Color(0xFFFF6B6B), size: 20),
+              onPressed: () => _showDeleteConfirmationDialog(investment),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
-  bool shouldRepaint(MiniChartPainter oldDelegate) {
-    return oldDelegate.color != color || oldDelegate.prices != prices;
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: AppSettingsService(),
+      builder: (context, child) {
+        return Scaffold(
+          backgroundColor: _backgroundColor,
+          appBar: AppBar(
+            backgroundColor: _cardColor,
+            elevation: 0,
+            iconTheme: const IconThemeData(color: Colors.white),
+            title: const Text(
+              'Portfolio',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            actions: [
+              // Compounding feature icon (placeholder for future implementation)
+              IconButton(
+                icon: const Icon(Icons.auto_graph, color: _portfolioColor),
+                onPressed: () {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Compounding features coming soon!'),
+                      backgroundColor: _portfolioColor,
+                    ),
+                  );
+                },
+                tooltip: 'Compounding',
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh, color: Colors.white),
+                onPressed: () async {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Row(
+                        children: [
+                          SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          ),
+                          SizedBox(width: 12),
+                          Text('Refreshing from Excel...'),
+                        ],
+                      ),
+                      backgroundColor: _portfolioColor,
+                      duration: Duration(seconds: 30),
+                    ),
+                  );
+
+                  final provider = context.read<FinanceDataProvider>();
+                  provider.invalidatePortfolio();
+                  await _loadPortfolioData();
+
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Row(
+                          children: [
+                            Icon(Icons.check_circle, color: Colors.white, size: 20),
+                            SizedBox(width: 12),
+                            Text('Data refreshed from Excel'),
+                          ],
+                        ),
+                        backgroundColor: _portfolioColor,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+              ),
+              const SettingsButton(),
+            ],
+          ),
+          body: _isLoading
+              ? _buildLoadingScreen()
+              : _errorMessage != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Color(0xFFFF6B6B),
+                              size: 64,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _errorMessage!,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 24),
+                            ElevatedButton(
+                              onPressed: _loadPortfolioData,
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: _portfolioColor,
+                                foregroundColor: Colors.white,
+                              ),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : _portfolioData == null || _portfolioData!.investments.isEmpty
+                      ? const Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.account_balance_wallet_outlined,
+                                size: 64,
+                                color: Color(0xFF9CA3AF),
+                              ),
+                              SizedBox(height: 16),
+                              Text(
+                                'No investments yet',
+                                style: TextStyle(
+                                  color: Color(0xFF9CA3AF),
+                                  fontSize: 18,
+                                ),
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Tap + to add an investment',
+                                style: TextStyle(
+                                  color: Color(0xFF6B7280),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : Consumer<FinanceDataProvider>(
+                          builder: (context, provider, child) {
+                            // Build portfolio balance history from networth data
+                            final networthData = provider.networthData ?? [];
+                            final investmentHistoryMap = provider.investmentHistory ?? {};
+
+                            final allBalanceHistory = networthData.asMap().entries.map((entry) {
+                              return ChartPoint(
+                                entry.key.toDouble(),
+                                entry.value.portfolio,
+                                label: entry.value.period,
+                              );
+                            }).toList();
+
+                            // Build invested history matching the same periods (cumulative sum)
+                            double cumulativeInvested = 0.0;
+                            final allInvestedHistory = networthData.asMap().entries.map((entry) {
+                              final period = entry.value.period;
+                              final monthlyInvested = investmentHistoryMap[period] ?? 0.0;
+                              cumulativeInvested += monthlyInvested;
+                              return ChartPoint(
+                                entry.key.toDouble(),
+                                cumulativeInvested,
+                                label: period,
+                              );
+                            }).toList();
+
+                            final filteredBalanceHistory = _getFilteredPortfolioHistory(allBalanceHistory);
+                            final filteredInvestedHistory = _getFilteredPortfolioHistory(allInvestedHistory);
+
+                            return CustomScrollView(
+                              slivers: [
+                                // Trend chart (only if we have history data)
+                                if (filteredBalanceHistory.length >= 2)
+                                  SliverToBoxAdapter(
+                                    child: _buildTrendChart(filteredBalanceHistory, filteredInvestedHistory),
+                                  ),
+                                // Summary card
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: EdgeInsets.only(top: filteredBalanceHistory.length >= 2 ? 8 : 16),
+                                    child: _buildSummaryCard(),
+                                  ),
+                                ),
+                            // Section header
+                            SliverToBoxAdapter(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                                child: Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.pie_chart_outline,
+                                      color: _portfolioColor,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Investments (${_portfolioData!.investments.length})',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // Investment list
+                            SliverPadding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              sliver: SliverList(
+                                delegate: SliverChildBuilderDelegate(
+                                  (context, index) => _buildInvestmentCard(_portfolioData!.investments[index]),
+                                  childCount: _portfolioData!.investments.length,
+                                ),
+                              ),
+                            ),
+                                // Bottom padding for FAB
+                                const SliverToBoxAdapter(
+                                  child: SizedBox(height: 80),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: _showAddInvestmentDialog,
+            backgroundColor: _portfolioColor,
+            child: const Icon(Icons.add, color: Colors.white),
+          ),
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+        );
+      },
+    );
   }
 }
