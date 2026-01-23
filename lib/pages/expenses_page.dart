@@ -6,6 +6,7 @@ import '../widgets/settings_button.dart';
 import 'fixed_expenses_config_page.dart';
 import 'loan_calculator_page.dart';
 import 'life_expenses_page.dart';
+import 'loans_page.dart';
 
 class ExpensesPage extends StatefulWidget {
   const ExpensesPage({super.key});
@@ -167,6 +168,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
         final isLoading = provider.isLoadingNetworthData || provider.isLoadingFixedExpenses;
         final currentLifeExpenses = provider.currentLifeExpenses ?? 0;
         final currentFixedExpenses = provider.fixedExpenses?.values.fold(0.0, (sum, amount) => sum + amount) ?? 0;
+        final totalOutstandingLoans = provider.loans?.fold(0.0, (sum, loan) => sum + loan.outstandingBalance) ?? 0;
 
         return Container(
           color: const Color(0xFF14161F),
@@ -218,9 +220,11 @@ class _ExpensesPageState extends State<ExpensesPage> {
                               // Force refresh from Excel
                               provider.invalidateFixedExpenses();
                               provider.invalidateLifeExpenses();
+                              provider.invalidateLoans();
                               await Future.wait([
                                 provider.loadFixedExpenses(forceRefresh: true),
                                 provider.loadLifeExpensesTable(forceRefresh: true),
+                                provider.loadLoans(forceRefresh: true),
                               ]);
 
                               if (context.mounted) {
@@ -299,15 +303,15 @@ class _ExpensesPageState extends State<ExpensesPage> {
                                     // Loans Card (Bottom)
                                     _buildExpenseCard(
                                       title: 'Loans',
-                                      subtitle: 'Calculate apartment & other loans',
-                                      amount: 0,
-                                      color: const Color(0xFFFFA500),
-                                      icon: Icons.calculate,
+                                      subtitle: 'Track outstanding loans',
+                                      amount: totalOutstandingLoans,
+                                      color: const Color(0xFF9B59B6),
+                                      icon: Icons.account_balance,
                                       onTap: () {
                                         Navigator.push(
                                           context,
                                           MaterialPageRoute(
-                                            builder: (context) => const LoanCalculatorPage(),
+                                            builder: (context) => const LoansPage(),
                                           ),
                                         );
                                       },

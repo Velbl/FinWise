@@ -47,6 +47,7 @@ class _MainNavigationState extends State<MainNavigation> {
         provider.loadLifeExpensesTable(), // Preload for Life Expenses page
         provider.loadBudgetPlan(), // Preload for Budget page
         provider.loadGoals(),
+        provider.loadLoans(), // Preload for Loans page
         provider.loadPortfolio(),
       ]).timeout(
         const Duration(seconds: 30),
@@ -101,6 +102,7 @@ class _MainNavigationState extends State<MainNavigation> {
         provider.loadLifeExpensesTable(forceRefresh: true),
         provider.loadBudgetPlan(forceRefresh: true),
         provider.loadGoals(forceRefresh: true),
+        provider.loadLoans(forceRefresh: true),
         provider.loadPortfolio(forceRefresh: true),
       ]);
 

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import '../services/google_sheets_service.dart';
 import '../models/networth_data.dart';
 import '../models/goal.dart';
+import '../models/loan.dart';
 import '../models/portfolio_data.dart';
 
 /// Centralized state management for all financial data
@@ -45,10 +46,20 @@ class FinanceDataProvider with ChangeNotifier {
   DateTime? _goalsTimestamp;
   bool _isLoadingGoals = false;
 
+  // Loans
+  List<Loan>? _loans;
+  DateTime? _loansTimestamp;
+  bool _isLoadingLoans = false;
+
   // Portfolio
-  List<PortfolioStock>? _portfolio;
+  PortfolioData? _portfolioData;
   DateTime? _portfolioTimestamp;
   bool _isLoadingPortfolio = false;
+
+  // Investment History (for Portfolio trend chart)
+  Map<String, double>? _investmentHistory;
+  DateTime? _investmentHistoryTimestamp;
+  bool _isLoadingInvestmentHistory = false;
 
   // Budget Plan Data
   Map<String, dynamic>? _budgetPlanData;
@@ -78,8 +89,14 @@ class FinanceDataProvider with ChangeNotifier {
   List<Goal>? get goals => _goals;
   bool get isLoadingGoals => _isLoadingGoals;
 
-  List<PortfolioStock>? get portfolio => _portfolio;
+  List<Loan>? get loans => _loans;
+  bool get isLoadingLoans => _isLoadingLoans;
+
+  PortfolioData? get portfolioData => _portfolioData;
   bool get isLoadingPortfolio => _isLoadingPortfolio;
+
+  Map<String, double>? get investmentHistory => _investmentHistory;
+  bool get isLoadingInvestmentHistory => _isLoadingInvestmentHistory;
 
   Map<String, dynamic>? get budgetPlanData => _budgetPlanData;
   bool get isLoadingBudgetPlan => _isLoadingBudgetPlan;
@@ -285,6 +302,30 @@ class FinanceDataProvider with ChangeNotifier {
     }
   }
 
+  /// Load loans with caching
+  Future<void> loadLoans({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_loansTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingLoans) return;
+
+    _isLoadingLoans = true;
+    notifyListeners();
+
+    try {
+      final result = await _sheetsService.fetchLoans();
+      _loans = result;
+      _loansTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading loans: $e');
+      rethrow;
+    } finally {
+      _isLoadingLoans = false;
+      notifyListeners();
+    }
+  }
+
   /// Load portfolio with caching
   Future<void> loadPortfolio({bool forceRefresh = false}) async {
     if (!forceRefresh && _isCacheValid(_portfolioTimestamp)) {
@@ -297,14 +338,38 @@ class FinanceDataProvider with ChangeNotifier {
     notifyListeners();
 
     try {
-      final result = await _sheetsService.fetchPortfolioData();
-      _portfolio = result;
+      final result = await _sheetsService.fetchPortfolioInvestments();
+      _portfolioData = result;
       _portfolioTimestamp = DateTime.now();
     } catch (e) {
       debugPrint('Error loading portfolio: $e');
       rethrow;
     } finally {
       _isLoadingPortfolio = false;
+      notifyListeners();
+    }
+  }
+
+  /// Load investment history with caching (for Portfolio trend chart)
+  Future<void> loadInvestmentHistory({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_investmentHistoryTimestamp)) {
+      return;
+    }
+
+    if (_isLoadingInvestmentHistory) return;
+
+    _isLoadingInvestmentHistory = true;
+    notifyListeners();
+
+    try {
+      final result = await _sheetsService.fetchInvestmentHistory();
+      _investmentHistory = result;
+      _investmentHistoryTimestamp = DateTime.now();
+    } catch (e) {
+      debugPrint('Error loading investment history: $e');
+      rethrow;
+    } finally {
+      _isLoadingInvestmentHistory = false;
       notifyListeners();
     }
   }
@@ -374,6 +439,8 @@ class FinanceDataProvider with ChangeNotifier {
       loadPlanSavings(forceRefresh: forceRefresh),
       loadPlanLife(forceRefresh: forceRefresh),
       loadActualLifeExpenses(forceRefresh: forceRefresh),
+      loadPortfolio(forceRefresh: forceRefresh),
+      loadInvestmentHistory(forceRefresh: forceRefresh),
     ]);
   }
 
@@ -398,6 +465,10 @@ class FinanceDataProvider with ChangeNotifier {
 
   void invalidateGoals() {
     _goalsTimestamp = null;
+  }
+
+  void invalidateLoans() {
+    _loansTimestamp = null;
   }
 
   void invalidatePortfolio() {
@@ -436,8 +507,10 @@ class FinanceDataProvider with ChangeNotifier {
     _fixedExpensesTimestamp = null;
     _goals = null;
     _goalsTimestamp = null;
-    _portfolio = null;
+    _portfolioData = null;
     _portfolioTimestamp = null;
+    _investmentHistory = null;
+    _investmentHistoryTimestamp = null;
     _budgetPlanData = null;
     _budgetPlanDataTimestamp = null;
     _monthlyUpdateData = null;

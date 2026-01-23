@@ -6,6 +6,7 @@ import '../models/networth_data.dart';
 import '../models/portfolio_data.dart';
 import '../models/goal.dart';
 import '../models/loan.dart';
+import '../models/compounding_data.dart';
 
 class GoogleSheetsService {
   static final GoogleSheetsService _instance = GoogleSheetsService._internal();
@@ -1367,6 +1368,101 @@ class GoogleSheetsService {
     }
   }
 
+  /// Fetch Investment history from Performance sheet (column G)
+  /// Returns a map of period -> invested amount for the portfolio trend chart
+  Future<Map<String, double>?> fetchInvestmentHistory() async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null) {
+        print('Unable to get spreadsheet metadata');
+        return null;
+      }
+
+      // Find the Performance sheet
+      final performanceSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'performance',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = performanceSheet.properties?.title ?? 'Performance';
+
+      // Fetch columns A (Period) and G (Investment) - Investment starts at G2
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:G',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in Performance sheet');
+        return null;
+      }
+
+      // Find the Performance table header (look for "Period" in column A)
+      int headerIndex = -1;
+      int investmentColIndex = 6; // Column G = index 6
+
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          final firstCell = data[i][0].toString().toLowerCase().trim();
+          if (firstCell.contains('period')) {
+            headerIndex = i;
+            // Also verify Investment column header
+            if (data[i].length > investmentColIndex) {
+              final investmentHeader = data[i][investmentColIndex].toString().toLowerCase().trim();
+              print('Found Performance header at row $i, Investment column header: "$investmentHeader"');
+            }
+            break;
+          }
+        }
+      }
+
+      if (headerIndex == -1) {
+        print('Performance table header not found');
+        return null;
+      }
+
+      // Parse data: Period -> Investment amount
+      final investmentHistory = <String, double>{};
+
+      for (int i = headerIndex + 1; i < data.length; i++) {
+        final row = data[i];
+
+        // Stop if we hit an empty row
+        if (row.isEmpty || row[0].toString().trim().isEmpty) {
+          break;
+        }
+
+        final period = row[0].toString().trim();
+
+        // Get Investment value from column G (index 6)
+        double investedAmount = 0.0;
+        if (row.length > investmentColIndex) {
+          final investedStr = row[investmentColIndex]
+              .toString()
+              .replaceAll('€', '')
+              .replaceAll(',', '')
+              .replaceAll(' ', '')
+              .trim();
+          investedAmount = double.tryParse(investedStr) ?? 0.0;
+        }
+
+        investmentHistory[period] = investedAmount;
+      }
+
+      print('Fetched ${investmentHistory.length} investment history entries');
+      return investmentHistory;
+    } catch (error) {
+      print('Error fetching investment history: $error');
+      return null;
+    }
+  }
+
   /// Fetch Networth data from the Finances sheet
   Future<List<NetworthData>?> fetchNetworthData() async {
     try {
@@ -1449,8 +1545,9 @@ class GoogleSheetsService {
   }
 
   /// Fetch Portfolio data from the Finances sheet
-  /// Portfolio table should have columns: Ticker, Company Name, Exchange, Balance
-  Future<List<PortfolioStock>?> fetchPortfolioData() async {
+  /// New structure: Name, Balance, Total Invested, Total Balance, Profit
+  /// Table can be at any column position (e.g., starting at column T)
+  Future<PortfolioData?> fetchPortfolioInvestments() async {
     try {
       // Find the FinWise spreadsheet
       final spreadsheet = await findSpreadsheetByName('FinWise');
@@ -1478,11 +1575,10 @@ class GoogleSheetsService {
 
       final sheetName = financesSheet.properties?.title ?? 'Finances';
 
-      // Fetch the Portfolio table data
-      // We need to find the Portfolio table within the Finances sheet
+      // Fetch the Portfolio table data - expand range to cover more columns
       final data = await fetchSheetData(
         spreadsheetId: spreadsheet.id!,
-        range: '$sheetName!A:Z', // Fetch broader range to find Portfolio table
+        range: '$sheetName!A:Z',
       );
 
       if (data == null || data.isEmpty) {
@@ -1490,61 +1586,493 @@ class GoogleSheetsService {
         return null;
       }
 
-      // Find the Portfolio table by looking for a header row with "Ticker" or "Portfolio"
-      int portfolioStartIndex = -1;
+      // Find the Portfolio table by searching for "Name" header in ANY column
+      // The table can start at any column (e.g., column T)
+      int portfolioRowIndex = -1;
+      int portfolioColIndex = -1;
+
       for (int i = 0; i < data.length; i++) {
         if (data[i].isNotEmpty) {
-          final rowText = data[i].join(' ').toLowerCase();
-          // Look for "Portfolio" section marker or "Ticker" column header
-          if (rowText.contains('portfolio')) {
-            // Check next few rows for actual data header
-            for (int j = i; j < (i + 5 < data.length ? i + 5 : data.length); j++) {
-              if (data[j].isNotEmpty &&
-                  data[j][0].toString().toLowerCase().contains('ticker')) {
-                portfolioStartIndex = j;
-                break;
+          // Search each cell in the row for "Name" header
+          for (int j = 0; j < data[i].length; j++) {
+            final cellValue = data[i][j].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+
+            if (cellWithoutColon == 'name') {
+              // Verify this is Portfolio table by checking next column for "Balance"
+              if (j + 1 < data[i].length) {
+                final nextCell = data[i][j + 1].toString().toLowerCase().trim();
+                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                if (nextCellWithoutColon == 'balance') {
+                  portfolioRowIndex = i;
+                  portfolioColIndex = j;
+                  print('Found Portfolio table at row $i, column $j');
+                  break;
+                }
               }
             }
-            if (portfolioStartIndex != -1) break;
           }
-          // Also directly check for "Ticker" as first column
-          if (data[i][0].toString().toLowerCase().contains('ticker')) {
-            portfolioStartIndex = i;
-            break;
-          }
+          if (portfolioRowIndex != -1) break;
         }
       }
 
-      if (portfolioStartIndex == -1) {
+      if (portfolioRowIndex == -1 || portfolioColIndex == -1) {
         print('Portfolio table not found in Finances sheet');
         return null;
       }
 
-      print('Found Portfolio table starting at row $portfolioStartIndex');
+      print('Portfolio table header at row $portfolioRowIndex, starting column $portfolioColIndex');
 
       // Parse data starting from the row after the header
-      final portfolioDataList = <PortfolioStock>[];
-      for (int i = portfolioStartIndex + 1; i < data.length; i++) {
+      final investments = <PortfolioInvestment>[];
+      PortfolioSummary? summary;
+      int consecutiveEmptyRows = 0;
+      const maxEmptyRows = 10; // Stop after 10 consecutive empty rows
+
+      for (int i = portfolioRowIndex + 1; i < data.length; i++) {
         final row = data[i];
 
-        // Stop if we hit an empty row or another table
-        if (row.isEmpty || row[0].toString().trim().isEmpty) {
-          break;
+        // Check if we have enough columns - skip rows without data in portfolio area
+        if (row.length <= portfolioColIndex) {
+          consecutiveEmptyRows++;
+          if (consecutiveEmptyRows >= maxEmptyRows) break;
+          continue;
         }
 
+        // Get the name cell at the portfolio column
+        final nameCell = row[portfolioColIndex].toString().trim();
+
+        // Skip if we hit an empty name cell (might have more data below)
+        if (nameCell.isEmpty) {
+          consecutiveEmptyRows++;
+          if (consecutiveEmptyRows >= maxEmptyRows) break;
+          continue;
+        }
+
+        // Reset counter when we find valid data
+        consecutiveEmptyRows = 0;
+
         try {
-          final stock = PortfolioStock.fromRow(row);
-          portfolioDataList.add(stock);
-          print('Parsed stock: ${stock.ticker} - ${stock.balance}');
+          // Extract the relevant columns starting from portfolioColIndex
+          // Columns: Name (col+0), Balance (col+1), Total Invested (col+2), Total Balance (col+3), Profit (col+4)
+          final portfolioRow = <dynamic>[];
+          for (int c = portfolioColIndex; c < row.length && c < portfolioColIndex + 5; c++) {
+            portfolioRow.add(row[c]);
+          }
+
+          final investment = PortfolioInvestment.fromRow(portfolioRow);
+          investments.add(investment);
+          print('Parsed investment: ${investment.name} - ${investment.balance}');
+
+          // Parse summary from the first data row (summary values are in relative columns 2, 3, 4)
+          if (summary == null) {
+            summary = PortfolioSummary.fromRow(portfolioRow);
+            print('Parsed summary: $summary');
+          }
         } catch (e) {
           print('Error parsing portfolio row $i: $e');
         }
       }
 
-      return portfolioDataList;
+      // Create default summary if not parsed
+      summary ??= PortfolioSummary(
+        totalInvested: 0.0,
+        totalBalance: 0.0,
+        profitPercent: 0.0,
+      );
+
+      return PortfolioData(
+        investments: investments,
+        summary: summary,
+      );
     } catch (error) {
       print('Error fetching portfolio data: $error');
       return null;
+    }
+  }
+
+  /// Legacy method for backward compatibility
+  @Deprecated('Use fetchPortfolioInvestments instead')
+  Future<List<PortfolioStock>?> fetchPortfolioData() async {
+    // Return empty list - this method is deprecated
+    return [];
+  }
+
+  /// Helper method to find Portfolio table position
+  /// Returns a map with 'rowIndex' and 'colIndex' or null if not found
+  Map<String, int>? _findPortfolioTablePosition(List<List<dynamic>> data) {
+    for (int i = 0; i < data.length; i++) {
+      if (data[i].isNotEmpty) {
+        for (int j = 0; j < data[i].length; j++) {
+          final cellValue = data[i][j].toString().toLowerCase().trim();
+          final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+
+          if (cellWithoutColon == 'name') {
+            if (j + 1 < data[i].length) {
+              final nextCell = data[i][j + 1].toString().toLowerCase().trim();
+              final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+              if (nextCellWithoutColon == 'balance') {
+                return {'rowIndex': i, 'colIndex': j};
+              }
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  /// Convert column index to Excel column letter (0 = A, 1 = B, etc.)
+  String _colIndexToLetter(int index) {
+    String result = '';
+    int temp = index;
+    while (temp >= 0) {
+      result = String.fromCharCode(65 + (temp % 26)) + result;
+      temp = (temp ~/ 26) - 1;
+    }
+    return result;
+  }
+
+  /// Add a new investment to the Portfolio table
+  Future<bool> addInvestment(PortfolioInvestment investment) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch current data to find Portfolio table boundaries
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the Portfolio table header (Name, Balance) in ANY column
+      int portfolioHeaderRow = -1;
+      int portfolioColIndex = -1;
+
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          for (int j = 0; j < data[i].length; j++) {
+            final cellValue = data[i][j].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+
+            if (cellWithoutColon == 'name') {
+              // Verify this is Portfolio table by checking next column for "Balance"
+              if (j + 1 < data[i].length) {
+                final nextCell = data[i][j + 1].toString().toLowerCase().trim();
+                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                if (nextCellWithoutColon == 'balance') {
+                  portfolioHeaderRow = i;
+                  portfolioColIndex = j;
+                  print('Found Portfolio table at row $i, column $j');
+                  break;
+                }
+              }
+            }
+          }
+          if (portfolioHeaderRow != -1) break;
+        }
+      }
+
+      if (portfolioHeaderRow == -1 || portfolioColIndex == -1) {
+        print('Portfolio header not found');
+        return false;
+      }
+
+      // Find the last row of Portfolio data
+      final int dataStartRow = portfolioHeaderRow + 1;
+      int lastDataRow = dataStartRow;
+      int consecutiveEmpty = 0;
+
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].length <= portfolioColIndex ||
+            data[i][portfolioColIndex].toString().trim().isEmpty) {
+          consecutiveEmpty++;
+          if (consecutiveEmpty >= 3) break;
+          continue;
+        }
+        consecutiveEmpty = 0;
+        lastDataRow = i + 1; // Convert to 1-based
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Write the investment data to the next available row
+      final newRowNum = lastDataRow + 1; // 1-based, next row after last data
+      final colLetter = _colIndexToLetter(portfolioColIndex);
+      final colLetter2 = _colIndexToLetter(portfolioColIndex + 1);
+
+      // Write columns at Portfolio table position (Name, Balance)
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[investment.name, investment.balance]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!$colLetter$newRowNum:$colLetter2$newRowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Investment added successfully at row $newRowNum, columns $colLetter-$colLetter2');
+      return true;
+    } catch (error) {
+      print('Error adding investment: $error');
+      return false;
+    }
+  }
+
+  /// Update an existing investment in the Portfolio table
+  Future<bool> updateInvestment(String oldName, PortfolioInvestment updatedInvestment) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch current data
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the Portfolio table header (Name, Balance) in ANY column
+      int portfolioHeaderRow = -1;
+      int portfolioColIndex = -1;
+
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          for (int j = 0; j < data[i].length; j++) {
+            final cellValue = data[i][j].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+
+            if (cellWithoutColon == 'name') {
+              // Verify this is Portfolio table by checking next column for "Balance"
+              if (j + 1 < data[i].length) {
+                final nextCell = data[i][j + 1].toString().toLowerCase().trim();
+                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                if (nextCellWithoutColon == 'balance') {
+                  portfolioHeaderRow = i;
+                  portfolioColIndex = j;
+                  break;
+                }
+              }
+            }
+          }
+          if (portfolioHeaderRow != -1) break;
+        }
+      }
+
+      if (portfolioHeaderRow == -1 || portfolioColIndex == -1) {
+        print('Portfolio header not found');
+        return false;
+      }
+
+      // Find the row with the investment to update
+      final int dataStartRow = portfolioHeaderRow + 1;
+      int rowToUpdate = -1;
+
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].length <= portfolioColIndex) {
+          continue;
+        }
+
+        final cellValue = data[i][portfolioColIndex].toString().trim();
+        if (cellValue.isEmpty) {
+          continue;
+        }
+
+        if (cellValue == oldName) {
+          rowToUpdate = i; // 0-based index
+          break;
+        }
+      }
+
+      if (rowToUpdate == -1) {
+        print('Investment "$oldName" not found in sheet');
+        return false;
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+      final rowNum = rowToUpdate + 1; // 1-based
+      final colLetter = _colIndexToLetter(portfolioColIndex);
+      final colLetter2 = _colIndexToLetter(portfolioColIndex + 1);
+
+      // Update the investment data at the correct column position
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange.fromJson({
+          'values': [[updatedInvestment.name, updatedInvestment.balance]],
+        }),
+        spreadsheet.id!,
+        '$sheetName!$colLetter$rowNum:$colLetter2$rowNum',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Investment updated successfully at row $rowNum');
+      return true;
+    } catch (error) {
+      print('Error updating investment: $error');
+      return false;
+    }
+  }
+
+  /// Delete an investment from the Portfolio table
+  /// Clears the cells in the portfolio columns (doesn't delete entire row to preserve other data)
+  Future<bool> deleteInvestment(PortfolioInvestment investment) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+        print('No sheets found in spreadsheet');
+        return false;
+      }
+
+      // Find Finances sheet
+      final financesSheet = metadata.sheets!.firstWhere(
+        (sheet) => sheet.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+
+      // Fetch current data
+      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return false;
+      }
+
+      // Find the Portfolio table header (Name, Balance) in ANY column
+      int portfolioHeaderRow = -1;
+      int portfolioColIndex = -1;
+
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          for (int j = 0; j < data[i].length; j++) {
+            final cellValue = data[i][j].toString().toLowerCase().trim();
+            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+
+            if (cellWithoutColon == 'name') {
+              // Verify this is Portfolio table by checking next column for "Balance"
+              if (j + 1 < data[i].length) {
+                final nextCell = data[i][j + 1].toString().toLowerCase().trim();
+                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                if (nextCellWithoutColon == 'balance') {
+                  portfolioHeaderRow = i;
+                  portfolioColIndex = j;
+                  break;
+                }
+              }
+            }
+          }
+          if (portfolioHeaderRow != -1) break;
+        }
+      }
+
+      if (portfolioHeaderRow == -1 || portfolioColIndex == -1) {
+        print('Portfolio header not found');
+        return false;
+      }
+
+      // Find the row with the investment to delete
+      final int dataStartRow = portfolioHeaderRow + 1;
+      int rowToDelete = -1;
+
+      for (int i = dataStartRow; i < data.length; i++) {
+        if (data[i].length <= portfolioColIndex) {
+          continue;
+        }
+
+        final cellValue = data[i][portfolioColIndex].toString().trim();
+        if (cellValue.isEmpty) {
+          continue;
+        }
+
+        if (cellValue == investment.name) {
+          rowToDelete = i; // 0-based index
+          break;
+        }
+      }
+
+      if (rowToDelete == -1) {
+        print('Investment "${investment.name}" not found in sheet');
+        return false;
+      }
+
+      // Get the authenticated client
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+      final rowNum = rowToDelete + 1; // 1-based
+      final colLetter = _colIndexToLetter(portfolioColIndex);
+      final colLetter2 = _colIndexToLetter(portfolioColIndex + 1);
+
+      // Clear the cells in the portfolio columns (don't delete entire row)
+      await sheetsApi.spreadsheets.values.clear(
+        sheets.ClearValuesRequest(),
+        spreadsheet.id!,
+        '$sheetName!$colLetter$rowNum:$colLetter2$rowNum',
+      );
+
+      print('Investment "${investment.name}" deleted successfully from row $rowNum');
+      return true;
+    } catch (error) {
+      print('Error deleting investment: $error');
+      return false;
     }
   }
 
@@ -4629,6 +5157,486 @@ class GoogleSheetsService {
       return true;
     } catch (error) {
       print('Error deleting loan: $error');
+      return false;
+    }
+  }
+
+  // ============================================================================
+  // COMPOUNDING METHODS
+  // ============================================================================
+
+  /// Fetch Compounding Plan data from CompoundingPlan or Compounding Plan sheet
+  Future<List<CompoundingPlanYear>?> fetchCompoundingPlan() async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get sheet metadata to find the correct sheet name
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null) {
+        print('Could not get spreadsheet metadata');
+        return [];
+      }
+
+      // Find sheet - try both "Compounding Plan" (with space) and "CompoundingPlan" (without space)
+      final planSheet = metadata.sheets!.firstWhere(
+        (s) {
+          final title = s.properties?.title?.toLowerCase() ?? '';
+          return title == 'compounding plan' || title == 'compoundingplan';
+        },
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = planSheet.properties?.title ?? 'Compounding Plan';
+      final sheetNameLower = sheetName.toLowerCase();
+      if (sheetNameLower != 'compounding plan' && sheetNameLower != 'compoundingplan') {
+        print('Compounding Plan sheet not found');
+        return [];
+      }
+
+      print('Found compounding plan sheet: $sheetName');
+
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:L',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return [];
+      }
+
+      // Debug: Print first few rows to understand structure
+      print('CompoundingPlan raw data - first 5 rows:');
+      for (int i = 0; i < data.length && i < 5; i++) {
+        print('  Row $i: ${data[i]}');
+      }
+
+      // Find header row (look for "Calendar Year" or "Year" in first column)
+      int headerRow = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          final firstCell = data[i][0].toString().toLowerCase().trim();
+          print('  Checking row $i, first cell: "$firstCell"');
+          if (firstCell == 'calendar year' || firstCell == 'year') {
+            headerRow = i;
+            print('  Found header at row $i');
+            break;
+          }
+        }
+      }
+
+      if (headerRow == -1) {
+        print('CompoundingPlan header row not found');
+        return [];
+      }
+
+      final List<CompoundingPlanYear> planYears = [];
+      for (int i = headerRow + 1; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+
+        try {
+          final year = CompoundingPlanYear.fromRow(data[i]);
+          print('  Parsed Plan year ${year.calendarYear}: invested=${year.invested}, principal=${year.principalAmount}, interest=${year.forecastedInterest}');
+          planYears.add(year);
+        } catch (e) {
+          print('Error parsing CompoundingPlan row $i: $e');
+        }
+      }
+
+      print('Fetched ${planYears.length} compounding plan years');
+      return planYears;
+    } catch (error) {
+      print('Error fetching compounding plan: $error');
+      return null;
+    }
+  }
+
+  /// Fetch Compounding Performance data from CompoundingPerformance or Compounding Performance sheet
+  Future<List<CompoundingPerformanceYear>?> fetchCompoundingPerformance() async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return null;
+      }
+
+      // Get sheet metadata to find the correct sheet name
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null) {
+        print('Could not get spreadsheet metadata');
+        return [];
+      }
+
+      // Find sheet - try both "Compounding Performance" (with space) and "CompoundingPerformance" (without space)
+      final perfSheet = metadata.sheets!.firstWhere(
+        (s) {
+          final title = s.properties?.title?.toLowerCase() ?? '';
+          return title == 'compounding performance' || title == 'compoundingperformance';
+        },
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = perfSheet.properties?.title ?? 'Compounding Performance';
+      final sheetNameLower = sheetName.toLowerCase();
+      if (sheetNameLower != 'compounding performance' && sheetNameLower != 'compoundingperformance') {
+        print('Compounding Performance sheet not found');
+        return [];
+      }
+
+      print('Found compounding performance sheet: $sheetName');
+
+      final data = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:O',
+      );
+
+      if (data == null || data.isEmpty) {
+        print('No data found in $sheetName sheet');
+        return [];
+      }
+
+      // Debug: Print first few rows to understand structure
+      print('CompoundingPerformance raw data - first 5 rows:');
+      for (int i = 0; i < data.length && i < 5; i++) {
+        print('  Row $i: ${data[i]}');
+      }
+
+      // Find header row (look for "Calendar Year" or "Year" in first column)
+      int headerRow = -1;
+      for (int i = 0; i < data.length; i++) {
+        if (data[i].isNotEmpty) {
+          final firstCell = data[i][0].toString().toLowerCase().trim();
+          print('  Checking row $i, first cell: "$firstCell"');
+          if (firstCell == 'calendar year' || firstCell == 'year') {
+            headerRow = i;
+            print('  Found header at row $i');
+            break;
+          }
+        }
+      }
+
+      if (headerRow == -1) {
+        print('CompoundingPerformance header row not found');
+        return [];
+      }
+
+      final List<CompoundingPerformanceYear> perfYears = [];
+      for (int i = headerRow + 1; i < data.length; i++) {
+        if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
+          break;
+        }
+
+        try {
+          final year = CompoundingPerformanceYear.fromRow(data[i]);
+          print('  Parsed Perf year ${year.calendarYear} (${year.yearLabel}): invested=${year.totalInvested}, principal=${year.totalPrincipalAmount}, interest=${year.totalInterestReal}');
+          perfYears.add(year);
+        } catch (e) {
+          print('Error parsing CompoundingPerformance row $i: $e');
+        }
+      }
+
+      print('Fetched ${perfYears.length} compounding performance years');
+      return perfYears;
+    } catch (error) {
+      print('Error fetching compounding performance: $error');
+      return null;
+    }
+  }
+
+  /// Update Compounding Plan with new data (replaces all rows)
+  Future<bool> updateCompoundingPlan(List<CompoundingPlanYear> planYears) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Get sheet metadata to find sheet ID
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null) return false;
+
+      // Find sheet - try both "Compounding Plan" (with space) and "CompoundingPlan" (without space)
+      final planSheet = metadata.sheets?.firstWhere(
+        (s) {
+          final title = s.properties?.title?.toLowerCase() ?? '';
+          return title == 'compounding plan' || title == 'compoundingplan';
+        },
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = planSheet?.properties?.title ?? '';
+      final sheetNameLower = sheetName.toLowerCase();
+      if (sheetNameLower != 'compounding plan' && sheetNameLower != 'compoundingplan') {
+        print('Compounding Plan sheet not found');
+        return false;
+      }
+
+      final sheetId = planSheet!.properties!.sheetId!;
+
+      // Fetch existing data to find header row
+      final existingData = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:H',
+      );
+
+      int headerRow = 0;
+      if (existingData != null) {
+        for (int i = 0; i < existingData.length; i++) {
+          if (existingData[i].isNotEmpty &&
+              existingData[i][0].toString().toLowerCase().trim() == 'year') {
+            headerRow = i;
+            break;
+          }
+        }
+      }
+
+      // Clear existing data rows (keep header)
+      final dataStartRow = headerRow + 2; // 1-indexed, after header
+
+      // Delete all rows after header first
+      if (existingData != null && existingData.length > headerRow + 1) {
+        final rowsToDelete = existingData.length - headerRow - 1;
+        if (rowsToDelete > 0) {
+          await sheetsApi.spreadsheets.batchUpdate(
+            sheets.BatchUpdateSpreadsheetRequest(
+              requests: [
+                sheets.Request(
+                  deleteDimension: sheets.DeleteDimensionRequest(
+                    range: sheets.DimensionRange(
+                      sheetId: sheetId,
+                      dimension: 'ROWS',
+                      startIndex: headerRow + 1,
+                      endIndex: existingData.length,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            spreadsheet.id!,
+          );
+        }
+      }
+
+      // Insert new rows
+      if (planYears.isNotEmpty) {
+        final values = planYears.map((year) => year.toRow()).toList();
+
+        await sheetsApi.spreadsheets.values.update(
+          sheets.ValueRange(values: values),
+          spreadsheet.id!,
+          '$sheetName!A$dataStartRow:L${dataStartRow + planYears.length - 1}',
+          valueInputOption: 'USER_ENTERED',
+        );
+      }
+
+      print('Updated CompoundingPlan with ${planYears.length} years');
+      return true;
+    } catch (error) {
+      print('Error updating compounding plan: $error');
+      return false;
+    }
+  }
+
+  /// Add a performance year to CompoundingPerformance sheet
+  Future<bool> addCompoundingPerformanceYear(CompoundingPerformanceYear year) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Get sheet metadata
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null) return false;
+
+      // Find sheet - try both "Compounding Performance" (with space) and "CompoundingPerformance" (without space)
+      final perfSheet = metadata.sheets?.firstWhere(
+        (s) {
+          final title = s.properties?.title?.toLowerCase() ?? '';
+          return title == 'compounding performance' || title == 'compoundingperformance';
+        },
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = perfSheet?.properties?.title ?? '';
+      final sheetNameLower = sheetName.toLowerCase();
+      if (sheetNameLower != 'compounding performance' && sheetNameLower != 'compoundingperformance') {
+        print('Compounding Performance sheet not found');
+        return false;
+      }
+
+      final sheetId = perfSheet!.properties!.sheetId!;
+
+      // Fetch existing data to find where to insert
+      final existingData = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:E',
+      );
+
+      int headerRow = 0;
+      int lastDataRow = 0;
+
+      if (existingData != null) {
+        for (int i = 0; i < existingData.length; i++) {
+          if (existingData[i].isNotEmpty) {
+            final firstCell = existingData[i][0].toString().toLowerCase().trim();
+            if (firstCell == 'year') {
+              headerRow = i;
+            } else if (headerRow > 0 && existingData[i][0].toString().trim().isNotEmpty) {
+              lastDataRow = i;
+            }
+          }
+        }
+      }
+
+      // Insert new row after last data row
+      final newRowIndex = lastDataRow > 0 ? lastDataRow + 1 : headerRow + 1;
+
+      // Insert row
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              insertDimension: sheets.InsertDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: newRowIndex,
+                  endIndex: newRowIndex + 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      // Write the data
+      await sheetsApi.spreadsheets.values.update(
+        sheets.ValueRange(values: [year.toRow()]),
+        spreadsheet.id!,
+        '$sheetName!A${newRowIndex + 1}:N${newRowIndex + 1}',
+        valueInputOption: 'USER_ENTERED',
+      );
+
+      print('Added performance year ${year.calendarYear}');
+      return true;
+    } catch (error) {
+      print('Error adding compounding performance year: $error');
+      return false;
+    }
+  }
+
+  /// Delete a performance year from CompoundingPerformance sheet
+  Future<bool> deleteCompoundingPerformanceYear(int year) async {
+    try {
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) {
+        print('FinWise spreadsheet not found');
+        return false;
+      }
+
+      final client = await _authService.getAuthenticatedClient();
+      if (client == null) {
+        print('Not authenticated');
+        return false;
+      }
+
+      final sheetsApi = sheets.SheetsApi(client);
+
+      // Get sheet metadata
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null) return false;
+
+      // Find sheet - try both "Compounding Performance" (with space) and "CompoundingPerformance" (without space)
+      final perfSheet = metadata.sheets?.firstWhere(
+        (s) {
+          final title = s.properties?.title?.toLowerCase() ?? '';
+          return title == 'compounding performance' || title == 'compoundingperformance';
+        },
+        orElse: () => metadata.sheets!.first,
+      );
+
+      final sheetName = perfSheet?.properties?.title ?? '';
+      final sheetNameLower = sheetName.toLowerCase();
+      if (sheetNameLower != 'compounding performance' && sheetNameLower != 'compoundingperformance') {
+        print('Compounding Performance sheet not found');
+        return false;
+      }
+
+      final sheetId = perfSheet!.properties!.sheetId!;
+
+      // Find the row with this year
+      final existingData = await fetchSheetData(
+        spreadsheetId: spreadsheet.id!,
+        range: '$sheetName!A:E',
+      );
+
+      if (existingData == null) return false;
+
+      int rowToDelete = -1;
+      for (int i = 0; i < existingData.length; i++) {
+        if (existingData[i].isNotEmpty) {
+          final yearValue = int.tryParse(existingData[i][0].toString().trim());
+          if (yearValue == year) {
+            rowToDelete = i;
+            break;
+          }
+        }
+      }
+
+      if (rowToDelete == -1) {
+        print('Year $year not found in $sheetName');
+        return false;
+      }
+
+      // Delete the row
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              deleteDimension: sheets.DeleteDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: rowToDelete,
+                  endIndex: rowToDelete + 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      print('Deleted performance year $year');
+      return true;
+    } catch (error) {
+      print('Error deleting compounding performance year: $error');
       return false;
     }
   }

@@ -7,6 +7,7 @@ import '../models/analytics_data.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
+import 'compounding_page.dart';
 
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
@@ -358,80 +359,6 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  void _showRemoveInvestmentDialog() {
-    if (_portfolioData == null || _portfolioData!.investments.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No investments to remove'),
-          backgroundColor: Color(0xFF9CA3AF),
-        ),
-      );
-      return;
-    }
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: _cardColor,
-        title: const Text(
-          'Remove Investment',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: _portfolioData!.investments.length,
-            itemBuilder: (context, index) {
-              final investment = _portfolioData!.investments[index];
-              return ListTile(
-                leading: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: _portfolioColor.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: Text(
-                      investment.name.isNotEmpty ? investment.name[0].toUpperCase() : '?',
-                      style: const TextStyle(
-                        color: _portfolioColor,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-                ),
-                title: Text(
-                  investment.name,
-                  style: const TextStyle(color: Colors.white),
-                ),
-                subtitle: Text(
-                  _formatCurrency(investment.balance),
-                  style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
-                ),
-                onTap: () {
-                  Navigator.pop(context);
-                  _showDeleteConfirmationDialog(investment);
-                },
-              );
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   void _showDeleteConfirmationDialog(PortfolioInvestment investment) {
     showDialog(
       context: context,
@@ -506,6 +433,310 @@ class _PortfolioPageState extends State<PortfolioPage> {
             },
             child: const Text(
               'Delete',
+              style: TextStyle(color: Color(0xFFFF6B6B)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showAddToInvestmentDialog(PortfolioInvestment investment) {
+    final amountController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _cardColor,
+        title: const Text(
+          'Add to Investment',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _backgroundColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      investment.name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Current Balance: ${_formatCurrency(investment.balance)}',
+                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: amountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                autofocus: true,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Amount to Add',
+                  hintText: 'Enter amount',
+                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                  prefixText: '${_getCurrencySymbol()} ',
+                  prefixStyle: const TextStyle(color: _portfolioColor),
+                  enabledBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: _portfolioColor),
+                  ),
+                  focusedBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: _portfolioColor, width: 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF9CA3AF)),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final settings = AppSettingsService();
+              final amount = double.tryParse(amountController.text.trim().replaceAll(',', '.'));
+
+              if (amount != null && amount > 0) {
+                final amountInEur = settings.convertToEur(amount);
+                final newBalance = investment.balance + amountInEur;
+
+                Navigator.pop(context);
+
+                // Show saving indicator
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Text('Updating investment...'),
+                      ],
+                    ),
+                    backgroundColor: _portfolioColor,
+                    duration: Duration(seconds: 30),
+                  ),
+                );
+
+                final updatedInvestment = PortfolioInvestment(
+                  name: investment.name,
+                  balance: newBalance,
+                );
+
+                final success = await _sheetsService.updateInvestment(
+                  investment.name,
+                  updatedInvestment,
+                );
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Added ${_formatCurrency(amountInEur)} to ${investment.name}'),
+                        backgroundColor: _portfolioColor,
+                      ),
+                    );
+                    _loadPortfolioData();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Failed to update investment'),
+                        backgroundColor: Color(0xFFFF6B6B),
+                      ),
+                    );
+                  }
+                }
+              }
+            },
+            child: const Text(
+              'Add',
+              style: TextStyle(color: _portfolioColor),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showRemoveFromInvestmentDialog(PortfolioInvestment investment) {
+    final amountController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: _cardColor,
+        title: const Text(
+          'Remove from Investment',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: _backgroundColor,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      investment.name,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Current Balance: ${_formatCurrency(investment.balance)}',
+                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 24),
+              TextField(
+                controller: amountController,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                autofocus: true,
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Amount to Remove',
+                  hintText: 'Enter amount',
+                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                  prefixText: '${_getCurrencySymbol()} ',
+                  prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                  enabledBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                  ),
+                  focusedBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF9CA3AF)),
+            ),
+          ),
+          TextButton(
+            onPressed: () async {
+              final settings = AppSettingsService();
+              final amount = double.tryParse(amountController.text.trim().replaceAll(',', '.'));
+
+              if (amount != null && amount > 0) {
+                final amountInEur = settings.convertToEur(amount);
+
+                // Prevent removing more than current balance
+                if (amountInEur > investment.balance) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Cannot remove more than current balance'),
+                      backgroundColor: Color(0xFFFF6B6B),
+                    ),
+                  );
+                  return;
+                }
+
+                final newBalance = investment.balance - amountInEur;
+
+                Navigator.pop(context);
+
+                // Show saving indicator
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Text('Updating investment...'),
+                      ],
+                    ),
+                    backgroundColor: Color(0xFFFF6B6B),
+                    duration: Duration(seconds: 30),
+                  ),
+                );
+
+                final updatedInvestment = PortfolioInvestment(
+                  name: investment.name,
+                  balance: newBalance,
+                );
+
+                final success = await _sheetsService.updateInvestment(
+                  investment.name,
+                  updatedInvestment,
+                );
+
+                if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  if (success) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Removed ${_formatCurrency(amountInEur)} from ${investment.name}'),
+                        backgroundColor: const Color(0xFFFF6B6B),
+                      ),
+                    );
+                    _loadPortfolioData();
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Failed to update investment'),
+                        backgroundColor: Color(0xFFFF6B6B),
+                      ),
+                    );
+                  }
+                }
+              }
+            },
+            child: const Text(
+              'Remove',
               style: TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
@@ -1075,66 +1306,111 @@ class _PortfolioPageState extends State<PortfolioPage> {
           width: 1,
         ),
       ),
-      child: ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        onTap: () => _showEditInvestmentDialog(investment),
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: _portfolioColor.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Center(
-            child: Text(
-              investment.name.isNotEmpty ? investment.name[0].toUpperCase() : '?',
-              style: const TextStyle(
-                color: _portfolioColor,
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ),
-        title: Text(
-          investment.name,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-        subtitle: Text(
-          'Tap to edit',
-          style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.5),
-            fontSize: 12,
-          ),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: _portfolioColor.withValues(alpha: 0.2),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                _formatCurrency(investment.balance),
-                style: const TextStyle(
-                  color: _portfolioColor,
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
+            // Header row with name and balance
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: _portfolioColor.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Text(
+                      investment.name.isNotEmpty ? investment.name[0].toUpperCase() : '?',
+                      style: const TextStyle(
+                        color: _portfolioColor,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        investment.name,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _formatCurrency(investment.balance),
+                        style: const TextStyle(
+                          color: _portfolioColor,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.edit, color: Colors.white54, size: 20),
+                  onPressed: () => _showEditInvestmentDialog(investment),
+                  tooltip: 'Edit name',
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, color: Color(0xFFFF6B6B), size: 20),
+                  onPressed: () => _showDeleteConfirmationDialog(investment),
+                  tooltip: 'Delete',
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            IconButton(
-              icon: const Icon(Icons.delete_outline, color: Color(0xFFFF6B6B), size: 20),
-              onPressed: () => _showDeleteConfirmationDialog(investment),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
+            const SizedBox(height: 12),
+            // Add/Remove buttons row
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 36,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showAddToInvestmentDialog(investment),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _portfolioColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add', style: TextStyle(fontSize: 13)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SizedBox(
+                    height: 36,
+                    child: ElevatedButton.icon(
+                      onPressed: () => _showRemoveFromInvestmentDialog(investment),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF6B6B),
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      icon: const Icon(Icons.remove, size: 18),
+                      label: const Text('Remove', style: TextStyle(fontSize: 13)),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -1162,14 +1438,14 @@ class _PortfolioPageState extends State<PortfolioPage> {
               ),
             ),
             actions: [
-              // Compounding feature icon (placeholder for future implementation)
+              // Compounding feature icon
               IconButton(
                 icon: const Icon(Icons.auto_graph, color: _portfolioColor),
                 onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Compounding features coming soon!'),
-                      backgroundColor: _portfolioColor,
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const CompoundingPage(),
                     ),
                   );
                 },
@@ -1224,6 +1500,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
               const SettingsButton(),
             ],
           ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: _showAddInvestmentDialog,
+            backgroundColor: _portfolioColor,
+            child: const Icon(Icons.add, color: Colors.white),
+          ),
+          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
           body: _isLoading
               ? _buildLoadingScreen()
               : _errorMessage != null
@@ -1367,53 +1649,10 @@ class _PortfolioPageState extends State<PortfolioPage> {
                                 ),
                               ),
                             ),
-                                // Add/Remove buttons
-                                SliverToBoxAdapter(
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: ElevatedButton.icon(
-                                            onPressed: _showAddInvestmentDialog,
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: _portfolioColor,
-                                              foregroundColor: Colors.white,
-                                              padding: const EdgeInsets.symmetric(vertical: 14),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                            ),
-                                            icon: const Icon(Icons.add, size: 22),
-                                            label: const Text(
-                                              'Add',
-                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: ElevatedButton.icon(
-                                            onPressed: _showRemoveInvestmentDialog,
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: const Color(0xFFFF6B6B),
-                                              foregroundColor: Colors.white,
-                                              padding: const EdgeInsets.symmetric(vertical: 14),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(12),
-                                              ),
-                                            ),
-                                            icon: const Icon(Icons.remove, size: 22),
-                                            label: const Text(
-                                              'Remove',
-                                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
+                            // Bottom padding for FAB
+                            const SliverToBoxAdapter(
+                              child: SizedBox(height: 80),
+                            ),
                               ],
                             );
                           },

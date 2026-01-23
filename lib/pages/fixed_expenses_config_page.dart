@@ -399,12 +399,102 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             ),
           ),
           TextButton(
-            onPressed: () {
+            onPressed: () async {
+              Navigator.pop(context);
+
+              // Backup and remove locally
+              final backupExpenses = Map<String, double>.from(_expenses);
               setState(() {
                 _expenses.remove(category);
-                _hasChanges = true;
+                _hasChanges = false; // Mark as no changes since we're saving immediately
               });
-              Navigator.pop(context);
+
+              // Show "Deleting..." snackbar
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 12),
+                        Text('Deleting expense...'),
+                      ],
+                    ),
+                    backgroundColor: Color(0xFF4ECDC4),
+                    duration: Duration(seconds: 30),
+                  ),
+                );
+              }
+
+              // Save to Excel immediately
+              try {
+                final success = await _sheetsService.updateFixedExpensesInFinances(_expenses);
+
+                if (!success) {
+                  throw Exception('Failed to delete expense');
+                }
+
+                // Show success message
+                if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Row(
+                        children: [
+                          Icon(Icons.check_circle, color: Colors.white, size: 20),
+                          SizedBox(width: 12),
+                          Text('Expense deleted successfully'),
+                        ],
+                      ),
+                      backgroundColor: Color(0xFF4ECDC4),
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+
+                  // Invalidate cache and reload data
+                  final provider = context.read<FinanceDataProvider>();
+                  provider.invalidateFixedExpenses();
+                  await provider.loadFixedExpenses(forceRefresh: true);
+                  provider.loadAnalyticsData(forceRefresh: true);
+
+                  // Update local state from provider
+                  if (mounted) {
+                    _loadFromProvider();
+                  }
+                }
+              } catch (e) {
+                // Rollback on error
+                setState(() {
+                  _expenses.clear();
+                  _expenses.addAll(backupExpenses);
+                  _hasChanges = false;
+                });
+
+                // Show error message
+                if (mounted) {
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Row(
+                        children: [
+                          const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text('Failed to delete: $e')),
+                        ],
+                      ),
+                      backgroundColor: const Color(0xFFFF6B6B),
+                      duration: const Duration(seconds: 4),
+                    ),
+                  );
+                }
+              }
             },
             child: const Text(
               'Delete',

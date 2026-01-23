@@ -9,6 +9,7 @@ import '../widgets/settings_button.dart';
 import 'statistics_page.dart';
 import 'net_worth_breakdown_page.dart';
 import 'budget_config_page.dart';
+import 'portfolio_page.dart';
 
 class AnalyticsPage extends StatefulWidget {
   const AnalyticsPage({super.key});
@@ -360,10 +361,40 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 ),
                 SizedBox(width: cardSpacing),
                 Expanded(
-                  child: InfoCard(
-                    title: 'Portfolio',
-                    height: cardHeight,
-                    content: const PortfolioCard(),
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PortfolioPage(),
+                        ),
+                      );
+                    },
+                    child: InfoCard(
+                      title: 'Portfolio',
+                      height: cardHeight,
+                      content: Consumer<FinanceDataProvider>(
+                        builder: (context, provider, child) {
+                          final portfolioData = provider.portfolioData;
+                          // Build portfolio history from networth data
+                          final portfolioHistory = filteredData.rawData.isNotEmpty
+                              ? filteredData.rawData.asMap().entries.map((entry) {
+                                  return ChartPoint(
+                                    entry.key.toDouble(),
+                                    entry.value.portfolio,
+                                    label: entry.value.period,
+                                  );
+                                }).toList()
+                              : null;
+                          return PortfolioCard(
+                            totalInvested: portfolioData?.summary.totalInvested,
+                            totalBalance: portfolioData?.summary.totalBalance,
+                            profitPercent: portfolioData?.summary.profitPercent,
+                            portfolioHistory: portfolioHistory,
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
               ],
