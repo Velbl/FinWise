@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/google_auth_service.dart';
+import '../services/excel_template_service.dart';
 import 'main_navigation.dart';
 
 class LoginPage extends StatefulWidget {
@@ -11,7 +12,9 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final GoogleAuthService _authService = GoogleAuthService();
+  final ExcelTemplateService _templateService = ExcelTemplateService();
   bool _isLoading = false;
+  String _loadingMessage = '';
 
   @override
   void initState() {
@@ -25,7 +28,46 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _checkSignInStatus() async {
     // Check if user is already signed in
     if (_authService.isSignedIn && mounted) {
+      await _ensureSpreadsheetAndNavigate();
+    }
+  }
+
+  /// Ensures user has a FinWise spreadsheet (creates one if needed) then navigates
+  Future<void> _ensureSpreadsheetAndNavigate() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _loadingMessage = 'Checking your FinWise data...';
+    });
+
+    try {
+      // This method will throw with detailed error message if something fails
+      await _templateService.ensureFinWiseSpreadsheetExistsOrThrow();
+
+      // Success - navigate to home
       _navigateToHome();
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingMessage = '';
+        });
+
+        // Extract meaningful error message
+        String errorMsg = e.toString();
+        if (errorMsg.contains('Exception: ')) {
+          errorMsg = errorMsg.replaceFirst('Exception: ', '');
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Setup failed: $errorMsg'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 8),
+          ),
+        );
+      }
     }
   }
 
@@ -43,14 +85,20 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _handleGoogleSignIn() async {
     setState(() {
       _isLoading = true;
+      _loadingMessage = 'Signing in...';
     });
 
     try {
       final account = await _authService.signIn();
 
       if (account != null && mounted) {
-        _navigateToHome();
+        // After successful sign-in, ensure spreadsheet exists
+        await _ensureSpreadsheetAndNavigate();
       } else if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingMessage = '';
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Sign in failed. Please try again.'),
@@ -60,18 +108,16 @@ class _LoginPageState extends State<LoginPage> {
       }
     } catch (e) {
       if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadingMessage = '';
+        });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Error: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
       }
     }
   }
@@ -129,57 +175,73 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 80),
 
-                // Google Sign In Button
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _handleGoogleSignIn,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: const Color(0xFF14161F),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                // Loading state with message
+                if (_isLoading) ...[
+                  Column(
+                    children: [
+                      const SizedBox(
+                        height: 48,
+                        width: 48,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Color(0xFF4ECDC4),
+                          ),
+                        ),
                       ),
-                      elevation: 0,
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(
+                      const SizedBox(height: 24),
+                      Text(
+                        _loadingMessage,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Color(0xFF9CA3AF),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ] else ...[
+                  // Google Sign In Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: _handleGoogleSignIn,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF14161F),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            'images/google_logo.png',
                             height: 24,
                             width: 24,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Color(0xFF4ECDC4),
-                              ),
-                            ),
-                          )
-                        : Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Image.asset(
-                                'images/google_logo.png',
-                                height: 24,
-                                width: 24,
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Icon(
-                                    Icons.login,
-                                    size: 24,
-                                  );
-                                },
-                              ),
-                              const SizedBox(width: 12),
-                              const Text(
-                                'Continue with Google',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
+                            errorBuilder: (context, error, stackTrace) {
+                              return const Icon(
+                                Icons.login,
+                                size: 24,
+                              );
+                            },
                           ),
+                          const SizedBox(width: 12),
+                          const Text(
+                            'Continue with Google',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),

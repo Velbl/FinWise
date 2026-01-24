@@ -46,7 +46,7 @@ class AnalyticsData {
   /// Uses Life + Expenses for spending vs income value
   factory AnalyticsData.fromNetworthData(List<NetworthData> networthData) {
     if (networthData.isEmpty) {
-      return AnalyticsData.mock();
+      return AnalyticsData.empty();
     }
 
     // Create balance history from Savings column
@@ -158,41 +158,26 @@ class AnalyticsData {
     return AnalyticsData.fromNetworthData(filteredData);
   }
 
-  /// Factory method to create mock data for demo purposes
-  factory AnalyticsData.mock() {
+  /// Factory method to create empty data for new users with no history
+  factory AnalyticsData.empty() {
     return AnalyticsData(
-      balanceHistory: [
-        ChartPoint(0, 3200),
-        ChartPoint(1, 3800),
-        ChartPoint(2, 4200),
-        ChartPoint(3, 3900),
-        ChartPoint(4, 4500),
-        ChartPoint(5, 4800),
-        ChartPoint(6, 5043),
-      ],
-      currentBalance: 5043,
-      changeAmount: 1206,
-      changePercentage: 31,
-      totalIncome: 8500,
-      totalExpenses: 3457,
-      spendingVsIncome: 3000,
-      biggestExpenseCategory: ExpenseCategory('Food', 1299),
-      goalProgress: 0.75,
-      netWorth: 12430,
-      netWorthHistory: [
-        ChartPoint(0, 10000),
-        ChartPoint(1, 10500),
-        ChartPoint(2, 11200),
-        ChartPoint(3, 11800),
-        ChartPoint(4, 12100),
-        ChartPoint(5, 12430),
-      ],
-      currentPeriod: 'Nov 2025',
+      balanceHistory: [ChartPoint(0, 0)],
+      currentBalance: 0,
+      changeAmount: 0,
+      changePercentage: 0,
+      totalIncome: 0,
+      totalExpenses: 0,
+      spendingVsIncome: 0,
+      biggestExpenseCategory: ExpenseCategory('None', 0),
+      goalProgress: 0,
+      netWorth: 0,
+      netWorthHistory: [ChartPoint(0, 0)],
+      currentPeriod: null,
       rawData: [],
-      plannedSavings: 2000,
-      actualExpenses: 3457,
-      plannedLife: 1500,
-      actualLife: 1200,
+      plannedSavings: 0,
+      actualExpenses: 0,
+      plannedLife: 0,
+      actualLife: 0,
     );
   }
 }

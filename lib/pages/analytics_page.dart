@@ -36,7 +36,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   /// Build AnalyticsData from provider data
   AnalyticsData _buildAnalyticsData(FinanceDataProvider provider) {
     if (provider.networthData == null || provider.networthData!.isEmpty) {
-      return AnalyticsData.mock();
+      return AnalyticsData.empty();
     }
 
     var analyticsData = AnalyticsData.fromNetworthData(provider.networthData!);
