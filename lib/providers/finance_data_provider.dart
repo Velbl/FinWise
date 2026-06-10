@@ -32,6 +32,7 @@ class FinanceDataProvider with ChangeNotifier {
 
   // Life Expenses Table
   Map<String, double>? _lifeExpensesTable;
+  Map<String, DateTime?>? _lifeExpensesTimestamps;
   DateTime? _lifeExpensesTableTimestamp;
   String? _lifeExpensesLastModified;
   bool _isLoadingLifeExpenses = false;
@@ -80,6 +81,7 @@ class FinanceDataProvider with ChangeNotifier {
   double? get actualLifeExpenses => _actualLifeExpenses;
 
   Map<String, double>? get lifeExpensesTable => _lifeExpensesTable;
+  Map<String, DateTime?>? get lifeExpensesTimestamps => _lifeExpensesTimestamps;
   String? get lifeExpensesLastModified => _lifeExpensesLastModified;
   bool get isLoadingLifeExpenses => _isLoadingLifeExpenses;
 
@@ -234,12 +236,18 @@ class FinanceDataProvider with ChangeNotifier {
         _sheetsService.fetchLifeExpensesTimestamp(),
       ]);
 
-      // Convert List<Map<String, dynamic>> to Map<String, double>
+      // Convert List<Map<String, dynamic>> to Map<String, double> + timestamps
       final lifeExpensesList = results[0] as List<Map<String, dynamic>>?;
       if (lifeExpensesList != null) {
         _lifeExpensesTable = {
           for (var item in lifeExpensesList)
             item['name'].toString(): (item['amount'] as num).toDouble()
+        };
+        _lifeExpensesTimestamps = {
+          for (var item in lifeExpensesList)
+            item['name'].toString(): item['lastUpdated'] != null
+                ? DateTime.tryParse(item['lastUpdated'].toString())
+                : null,
         };
       }
 

@@ -57,15 +57,19 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
     final cachedData = provider.monthlyUpdateData;
 
     if (cachedData != null) {
+      // Seed life expenses from live table sum if available
+      final liveLifeTotal = _computeLiveLifeTotal(provider);
+      // Seed portfolio from live portfolio data if available
+      final livePortfolio = provider.portfolioData?.summary.totalBalance;
+
       setState(() {
         _currentPeriod = cachedData['period'] as String? ?? '';
         _currentSavings = cachedData['savings'] as double? ?? 0.0;
         _currentAssets = cachedData['assets'] as double? ?? 0.0;
-        _currentPortfolio = cachedData['portfolio'] as double? ?? 0.0;
-        _currentLifeExpenses = cachedData['life'] as double? ?? 0.0;
+        _currentPortfolio = livePortfolio ?? (cachedData['portfolio'] as double? ?? 0.0);
+        _currentLifeExpenses = liveLifeTotal ?? (cachedData['life'] as double? ?? 0.0);
         _currentFixedExpenses = cachedData['expenses'] as double? ?? 0.0;
 
-        // Set default values in controllers
         _savingsController.text = _currentSavings.toStringAsFixed(2);
         _assetsController.text = _currentAssets.toStringAsFixed(2);
         _portfolioController.text = _currentPortfolio.toStringAsFixed(2);
@@ -78,6 +82,14 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       // If no cached data, load it
       _loadCurrentMonthData();
     }
+  }
+
+  /// Compute the sum of the live life expenses table (in EUR).
+  /// Returns null if the table hasn't been loaded yet.
+  double? _computeLiveLifeTotal(FinanceDataProvider provider) {
+    final table = provider.lifeExpensesTable;
+    if (table == null || table.isEmpty) return null;
+    return table.values.fold<double>(0.0, (sum, v) => sum + v);
   }
 
   Future<void> _loadCurrentMonthData() async {
@@ -101,15 +113,18 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
         return;
       }
 
+      final provider2 = context.read<FinanceDataProvider>();
+      final liveLifeTotal = _computeLiveLifeTotal(provider2);
+      final livePortfolio = provider2.portfolioData?.summary.totalBalance;
+
       setState(() {
         _currentPeriod = networthData['period'] as String? ?? '';
         _currentSavings = networthData['savings'] as double? ?? 0.0;
         _currentAssets = networthData['assets'] as double? ?? 0.0;
-        _currentPortfolio = networthData['portfolio'] as double? ?? 0.0;
-        _currentLifeExpenses = networthData['life'] as double? ?? 0.0;
+        _currentPortfolio = livePortfolio ?? (networthData['portfolio'] as double? ?? 0.0);
+        _currentLifeExpenses = liveLifeTotal ?? (networthData['life'] as double? ?? 0.0);
         _currentFixedExpenses = networthData['expenses'] as double? ?? 0.0;
 
-        // Set default values in controllers
         _savingsController.text = _currentSavings.toStringAsFixed(2);
         _assetsController.text = _currentAssets.toStringAsFixed(2);
         _portfolioController.text = _currentPortfolio.toStringAsFixed(2);

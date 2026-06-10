@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
@@ -319,10 +320,19 @@ class _LoansPageState extends State<LoansPage> {
                   // Use insertDimension to add row properly within the table
                   final success = await _sheetsService.addLoan(newLoan);
 
+                  if (success) {
+                    // Auto-create matching fixed expense for this loan's monthly payment
+                    unawaited(_sheetsService.addOrUpdateLoanFixedExpense(
+                      newLoan.name,
+                      newLoan.monthlyPayment,
+                    ));
+                  }
+
                   if (success && mounted) {
                     // Refresh the loans list
                     final provider = context.read<FinanceDataProvider>();
                     provider.invalidateLoans();
+                    provider.invalidateFixedExpenses();
                     await _loadLoans();
 
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -606,7 +616,83 @@ class _LoansPageState extends State<LoansPage> {
                             ],
                           ),
                         )
-                      : ListView.builder(
+                      : Column(
+                          children: [
+                            // Totals summary card
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                              child: Builder(builder: (context) {
+                                final settings = AppSettingsService();
+                                final totalOutstanding = sortedLoans.fold<double>(
+                                    0.0, (s, l) => s + l.outstandingBalance);
+                                final totalMonthly = sortedLoans.fold<double>(
+                                    0.0, (s, l) => s + l.monthlyPayment);
+                                return Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF1E2432),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFF9B59B6).withOpacity(0.4),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Total Outstanding',
+                                              style: TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              settings.formatCurrency(totalOutstanding),
+                                              style: const TextStyle(
+                                                color: Color(0xFF9B59B6),
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            const Text(
+                                              'Monthly Payments',
+                                              style: TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              settings.formatCurrency(totalMonthly),
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ),
+                            // Loans list
+                            Expanded(
+                              child: ListView.builder(
                           padding: const EdgeInsets.all(16),
                           itemCount: sortedLoans.length,
                           itemBuilder: (context, index) {
@@ -689,6 +775,9 @@ class _LoansPageState extends State<LoansPage> {
                               ),
                             );
                           },
+                        ),
+                            ),
+                          ],
                         ),
           floatingActionButton: FloatingActionButton(
             onPressed: _addLoan,

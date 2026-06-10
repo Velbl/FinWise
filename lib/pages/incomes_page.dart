@@ -139,6 +139,121 @@ class _IncomesPageState extends State<IncomesPage> {
     );
   }
 
+  Future<void> _setIncome(double absoluteAmountInSelectedCurrency) async {
+    final provider = context.read<FinanceDataProvider>();
+
+    setState(() {
+      _isUpdating = true;
+    });
+
+    final settings = AppSettingsService();
+    final newIncomeEur = settings.convertToEur(absoluteAmountInSelectedCurrency);
+
+    try {
+      final success = await _sheetsService.updateLatestIncome(newIncomeEur);
+
+      if (success) {
+        provider.invalidateNetworthData();
+        await provider.loadNetworthData(forceRefresh: true);
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Income updated successfully'),
+              backgroundColor: Color(0xFF4ECDC4),
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to update income'),
+              backgroundColor: Color(0xFFFF6B6B),
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: const Color(0xFFFF6B6B),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isUpdating = false;
+        });
+      }
+    }
+
+    _amountController.clear();
+  }
+
+  void _showEditDialog(double currentIncomeEur) {
+    final settings = AppSettingsService();
+    final currencySymbol = settings.currency.symbol;
+    final currentInCurrency = settings.convertFromEur(currentIncomeEur);
+    _amountController.text = currentInCurrency.toStringAsFixed(2);
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2432),
+        title: const Text(
+          'Edit Total Income',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: TextField(
+          controller: _amountController,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          style: const TextStyle(color: Colors.white),
+          decoration: InputDecoration(
+            hintText: 'Enter total income',
+            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            prefixText: '$currencySymbol ',
+            prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              _amountController.clear();
+              Navigator.pop(context);
+            },
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF9CA3AF)),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final amount = double.tryParse(_amountController.text);
+              if (amount != null && amount >= 0) {
+                Navigator.pop(context);
+                _setIncome(amount);
+              }
+            },
+            child: const Text(
+              'Save',
+              style: TextStyle(color: Color(0xFF4ECDC4)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _showRemoveDialog() {
     final currencySymbol = _getCurrencySymbol();
 
@@ -385,7 +500,7 @@ class _IncomesPageState extends State<IncomesPage> {
                                           ),
                                           icon: const Icon(Icons.add),
                                           label: const Text(
-                                            'Add Income',
+                                            'Add',
                                             style: TextStyle(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
@@ -393,7 +508,31 @@ class _IncomesPageState extends State<IncomesPage> {
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 16),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: ElevatedButton.icon(
+                                          onPressed: () => _showEditDialog(currentIncome),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF2A3050),
+                                            foregroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(vertical: 16),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(12),
+                                              side: const BorderSide(
+                                                  color: Color(0xFF4ECDC4), width: 1),
+                                            ),
+                                          ),
+                                          icon: const Icon(Icons.edit, color: Color(0xFF4ECDC4)),
+                                          label: const Text(
+                                            'Edit',
+                                            style: TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: ElevatedButton.icon(
                                           onPressed: _showRemoveDialog,

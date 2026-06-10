@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/analytics_chart.dart';
@@ -31,6 +30,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
   late TimePeriod _selectedPeriod;
   late String _selectedMetric; // all, incomes, savings, portfolio, assets, expenses, life, networth
   int? _selectedDataIndex; // Track which data point is selected
+  bool _savingsMonthlyView = false;
+  bool _portfolioMonthlyView = false;
+  int? _selectedYear;
   final ScrollController _scrollController = ScrollController();
 
   @override
@@ -109,14 +111,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
   };
 
   final Map<String, Color> _metricColors = {
-    'all': Color(0xFF4ECDC4), // Default color for "all"
-    'incomes': Color(0xFF4ECDC4),
-    'savings': Color(0xFF4A9FFF),
-    'portfolio': Color(0xFFB084CC),
-    'assets': Color(0xFFFF8C42),
-    'expenses': Color(0xFFFF6B6B),
-    'life': Color(0xFFE74C3C),
-    'networth': Color(0xFF2ECC71),
+    'all': const Color(0xFF4ECDC4),
+    'incomes': const Color(0xFF4ECDC4),
+    'savings': const Color(0xFF4A9FFF),
+    'portfolio': const Color(0xFFB084CC),
+    'assets': const Color(0xFFFF8C42),
+    'expenses': const Color(0xFFFF6B6B),
+    'life': const Color(0xFFE74C3C),
+    'networth': const Color(0xFF2ECC71),
   };
 
   List<ChartPoint> _getChartData() {
@@ -130,10 +132,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
           value = data[i].incomes;
           break;
         case 'savings':
-          value = data[i].savings;
+          value = _savingsMonthlyView && i > 0
+              ? data[i].savings - data[i - 1].savings
+              : data[i].savings;
           break;
         case 'portfolio':
-          value = data[i].portfolio;
+          value = _portfolioMonthlyView && i > 0
+              ? data[i].portfolio - data[i - 1].portfolio
+              : data[i].portfolio;
           break;
         case 'assets':
           value = data[i].assets;
@@ -291,10 +297,21 @@ class _StatisticsPageState extends State<StatisticsPage> {
                   _buildPeriodSelector(),
                   const SizedBox(height: 16),
                   _buildMetricSelector(),
+                  if (_selectedMetric == 'savings') ...[
+                    const SizedBox(height: 12),
+                    _buildSavingsToggle(),
+                  ],
+                  if (_selectedMetric == 'portfolio') ...[
+                    const SizedBox(height: 12),
+                    _buildPortfolioToggle(),
+                  ],
                   const SizedBox(height: 24),
                   _buildMainChart(currentValue, currentPeriod, chartData),
-                  const SizedBox(height: 24),
-                  _buildDataTable(),
+                  const SizedBox(height: 16),
+                  if (_selectedMetric == 'all') _buildYearlyAverages(),
+                  if (_selectedMetric == 'all') const SizedBox(height: 16),
+                  if (_selectedMetric == 'all') _buildAnnualSummary(),
+                  if (_selectedMetric != 'all') _buildDataTable(),
                   const SizedBox(height: 24),
                 ],
               ),
@@ -363,6 +380,312 @@ class _StatisticsPageState extends State<StatisticsPage> {
           ),
         );
       }).toList(),
+    );
+  }
+
+  Widget _buildSavingsToggle() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _metricViewButton('Total', !_savingsMonthlyView, const Color(0xFF4A9FFF), () {
+          setState(() { _savingsMonthlyView = false; _selectedDataIndex = null; });
+        }),
+        const SizedBox(width: 8),
+        _metricViewButton('Monthly', _savingsMonthlyView, const Color(0xFF4A9FFF), () {
+          setState(() { _savingsMonthlyView = true; _selectedDataIndex = null; });
+        }),
+      ],
+    );
+  }
+
+  Widget _buildPortfolioToggle() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _metricViewButton('Total', !_portfolioMonthlyView, const Color(0xFFB084CC), () {
+          setState(() { _portfolioMonthlyView = false; _selectedDataIndex = null; });
+        }),
+        const SizedBox(width: 8),
+        _metricViewButton('Monthly', _portfolioMonthlyView, const Color(0xFFB084CC), () {
+          setState(() { _portfolioMonthlyView = true; _selectedDataIndex = null; });
+        }),
+      ],
+    );
+  }
+
+  Widget _metricViewButton(String label, bool isSelected, Color color, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? color : const Color(0xFF1E2432),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: color, width: 1),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: isSelected ? Colors.white : const Color(0xFF9CA3AF),
+            fontSize: 13,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Groups rawData by calendar year. Parses periods like "Jan 2024" → 2024.
+  Map<int, List<int>> _groupDataByYear() {
+    final result = <int, List<int>>{};
+    final data = widget.analyticsData.rawData;
+    for (int i = 0; i < data.length; i++) {
+      final period = data[i].period;
+      // Try to extract 4-digit year from period string
+      final match = RegExp(r'\b(20\d{2})\b').firstMatch(period);
+      if (match != null) {
+        final year = int.parse(match.group(1)!);
+        result.putIfAbsent(year, () => []).add(i);
+      }
+    }
+    return result;
+  }
+
+  Widget _buildYearlyAverages() {
+    final byYear = _groupDataByYear();
+    if (byYear.isEmpty) return const SizedBox.shrink();
+
+    final data = widget.analyticsData.rawData;
+    final settings = AppSettingsService();
+
+    final years = byYear.keys.toList()..sort((a, b) => b.compareTo(a));
+
+    // Default to most recent year on first render
+    final selectedYear = (_selectedYear != null && byYear.containsKey(_selectedYear))
+        ? _selectedYear!
+        : years.first;
+
+    final indices = byYear[selectedYear]!;
+
+    double avg(List<int> idxs, double Function(int i) f) {
+      if (idxs.isEmpty) return 0;
+      return idxs.map(f).fold<double>(0, (a, b) => a + b) / idxs.length;
+    }
+
+    double monthlyAvg(List<int> idxs, double Function(int i) raw) {
+      final deltas = <double>[];
+      for (int k = 1; k < idxs.length; k++) {
+        deltas.add(raw(idxs[k]) - raw(idxs[k - 1]));
+      }
+      if (deltas.isEmpty) return raw(idxs.first);
+      return deltas.fold<double>(0, (a, b) => a + b) / deltas.length;
+    }
+
+    final avgIncomes  = avg(indices, (i) => data[i].incomes);
+    final avgSavings  = monthlyAvg(indices, (i) => data[i].savings);
+    final avgLife     = avg(indices, (i) => data[i].life);
+    final avgExpenses = avg(indices, (i) => data[i].expenses);
+
+    return ListenableBuilder(
+      listenable: AppSettingsService(),
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E2432),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Yearly Averages',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: SizedBox(
+                    height: 32,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      shrinkWrap: true,
+                      reverse: false,
+                      itemCount: years.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, index) {
+                        final year = years[index];
+                        final isSelected = year == selectedYear;
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedYear = year),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF4ECDC4).withValues(alpha: 0.15)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF4ECDC4)
+                                    : const Color(0xFF3A3F50),
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '$year',
+                              style: TextStyle(
+                                color: isSelected
+                                    ? const Color(0xFF4ECDC4)
+                                    : const Color(0xFF9CA3AF),
+                                fontSize: 13,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _avgRow('Incomes',             settings.formatCurrency(avgIncomes),  const Color(0xFF4ECDC4)),
+            _avgRow('Savings (Monthly Δ)', settings.formatCurrency(avgSavings),  const Color(0xFF4A9FFF)),
+            _avgRow('Life Expenses',       settings.formatCurrency(avgLife),     const Color(0xFFE74C3C)),
+            _avgRow('Fixed Expenses',      settings.formatCurrency(avgExpenses), const Color(0xFFFF6B6B)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAnnualSummary() {
+    final byYear = _groupDataByYear();
+    if (byYear.isEmpty) return const SizedBox.shrink();
+
+    final data = widget.analyticsData.rawData;
+    final settings = AppSettingsService();
+
+    final years = byYear.keys.toList()..sort((a, b) => b.compareTo(a));
+
+    final selectedYear = (_selectedYear != null && byYear.containsKey(_selectedYear))
+        ? _selectedYear!
+        : years.first;
+
+    // Use last data point of the year as the year-end balance
+    final indices = byYear[selectedYear]!;
+    final lastIdx = indices.last;
+    final d = data[lastIdx];
+
+    return ListenableBuilder(
+      listenable: AppSettingsService(),
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1E2432),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text(
+                  'Annual Summary',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Flexible(
+                  child: SizedBox(
+                    height: 32,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      shrinkWrap: true,
+                      itemCount: years.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 6),
+                      itemBuilder: (context, index) {
+                        final year = years[index];
+                        final isSelected = year == selectedYear;
+                        return GestureDetector(
+                          onTap: () => setState(() => _selectedYear = year),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? const Color(0xFF4ECDC4).withValues(alpha: 0.15)
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: isSelected
+                                    ? const Color(0xFF4ECDC4)
+                                    : const Color(0xFF3A3F50),
+                              ),
+                            ),
+                            alignment: Alignment.center,
+                            child: Text(
+                              '$year',
+                              style: TextStyle(
+                                color: isSelected
+                                    ? const Color(0xFF4ECDC4)
+                                    : const Color(0xFF9CA3AF),
+                                fontSize: 13,
+                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _avgRow('Savings',   settings.formatCurrency(d.savings),   const Color(0xFF4A9FFF)),
+            _avgRow('Portfolio', settings.formatCurrency(d.portfolio), const Color(0xFFB084CC)),
+            _avgRow('Assets',    settings.formatCurrency(d.assets),    const Color(0xFFFF8C42)),
+            _avgRow('Net Worth', settings.formatCurrency(d.networth),  const Color(0xFF2ECC71)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _avgRow(String label, String value, Color color) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 4,
+                height: 14,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(label, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+            ],
+          ),
+          Text(value, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600)),
+        ],
+      ),
     );
   }
 
@@ -479,58 +802,6 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   Widget _buildDataTable() {
-    // For "All Metrics", show only the selected point (or latest if none selected)
-    if (_selectedMetric == 'all') {
-      final dataIndex = _selectedDataIndex ?? _filteredAnalyticsData.rawData.length - 1;
-      final data = _filteredAnalyticsData.rawData[dataIndex];
-
-      return Container(
-        constraints: const BoxConstraints(
-          minHeight: 320, // Fixed minimum height to prevent resizing
-        ),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1E2432),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Data History',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  data.period,
-                  style: const TextStyle(
-                    color: Color(0xFF4ECDC4),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            _buildMetricRow('Incomes', data.incomes, _metricColors['incomes']!),
-            _buildMetricRow('Savings', data.savings, _metricColors['savings']!),
-            _buildMetricRow('Portfolio', data.portfolio, _metricColors['portfolio']!),
-            _buildMetricRow('Assets', data.assets, _metricColors['assets']!),
-            _buildMetricRow('Expenses', data.expenses, _metricColors['expenses']!),
-            _buildMetricRow('Life', data.life, _metricColors['life']!),
-            _buildMetricRow('Net Worth', data.networth, _metricColors['networth']!),
-          ],
-        ),
-      );
-    }
-
     // For single metrics, show list with highlighting
     return Container(
       constraints: const BoxConstraints(
@@ -567,16 +838,30 @@ class _StatisticsPageState extends State<StatisticsPage> {
             double value = 0;
             switch (_selectedMetric) {
               case 'all':
-                value = data.networth; // Show net worth for "all" view
+                value = data.networth;
                 break;
               case 'incomes':
                 value = data.incomes;
                 break;
               case 'savings':
-                value = data.savings;
+                if (_savingsMonthlyView) {
+                  final allData = _filteredAnalyticsData.rawData;
+                  value = index == 0
+                      ? allData[0].savings
+                      : allData[index].savings - allData[index - 1].savings;
+                } else {
+                  value = data.savings;
+                }
                 break;
               case 'portfolio':
-                value = data.portfolio;
+                if (_portfolioMonthlyView) {
+                  final allData = _filteredAnalyticsData.rawData;
+                  value = index == 0
+                      ? allData[0].portfolio
+                      : allData[index].portfolio - allData[index - 1].portfolio;
+                } else {
+                  value = data.portfolio;
+                }
                 break;
               case 'assets':
                 value = data.assets;
@@ -641,43 +926,4 @@ class _StatisticsPageState extends State<StatisticsPage> {
     );
   }
 
-  Widget _buildMetricRow(String label, double value, Color color) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 16,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Color(0xFF9CA3AF),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ],
-          ),
-          Text(
-            formatNumber(value),
-            style: TextStyle(
-              color: color,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

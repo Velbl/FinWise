@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/settings_button.dart';
 
 class LifeExpensesPage extends StatefulWidget {
   const LifeExpensesPage({super.key});
@@ -16,11 +17,14 @@ enum SortOrder {
   nameDesc,
   valueAsc,
   valueDesc,
+  recentlyUpdated,
+  oldestUpdated,
 }
 
 class _LifeExpensesPageState extends State<LifeExpensesPage> {
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
   final Map<String, double> _expenses = {};
+  final Map<String, DateTime?> _expenseTimestamps = {};
   bool _isLoading = true;
   String? _errorMessage;
   bool _hasChanges = false;
@@ -41,10 +45,14 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
     final cachedExpenses = provider.lifeExpensesTable;
     final cachedTimestamp = provider.lifeExpensesLastModified;
 
+    final cachedTimestamps = provider.lifeExpensesTimestamps;
+
     if (cachedExpenses != null) {
       setState(() {
         _expenses.clear();
         _expenses.addAll(cachedExpenses);
+        _expenseTimestamps.clear();
+        if (cachedTimestamps != null) _expenseTimestamps.addAll(cachedTimestamps);
         _lastModified = cachedTimestamp;
         _isLoading = false;
         _hasChanges = false;
@@ -69,9 +77,12 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
       final timestamp = provider.lifeExpensesLastModified;
 
       if (expenses != null) {
+        final timestamps = provider.lifeExpensesTimestamps;
         setState(() {
           _expenses.clear();
           _expenses.addAll(expenses);
+          _expenseTimestamps.clear();
+          if (timestamps != null) _expenseTimestamps.addAll(timestamps);
           _lastModified = timestamp;
           _isLoading = false;
           _hasChanges = false;
@@ -126,7 +137,10 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
     // Save in background without blocking UI
     try {
       // OPTIMIZED: Use batch update - ONE API call instead of N+1 calls
-      final success = await _sheetsService.updateLifeExpensesTableBatch(_expenses);
+      final success = await _sheetsService.updateLifeExpensesTableBatch(
+        _expenses,
+        timestamps: _expenseTimestamps,
+      );
 
       if (!success) {
         throw Exception('Failed to save expenses');
@@ -258,6 +272,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
 
                 setState(() {
                   _expenses[name] = amountInEur;
+                  _expenseTimestamps[name] = DateTime.now();
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -348,11 +363,12 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                 final amountInEur = settings.convertToEur(newAmount);
 
                 setState(() {
-                  // Remove old entry if name changed
                   if (newName != name) {
                     _expenses.remove(name);
+                    _expenseTimestamps.remove(name);
                   }
                   _expenses[newName] = amountInEur;
+                  _expenseTimestamps[newName] = DateTime.now();
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -395,9 +411,11 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
 
               // Backup and remove locally
               final backupExpenses = Map<String, double>.from(_expenses);
+              final backupTimestamps = Map<String, DateTime?>.from(_expenseTimestamps);
               setState(() {
                 _expenses.remove(name);
-                _hasChanges = false; // Mark as no changes since we're saving immediately
+                _expenseTimestamps.remove(name);
+                _hasChanges = false;
               });
 
               // Show "Deleting..." snackbar
@@ -424,12 +442,16 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                 );
               }
 
-              // Save to Excel immediately
+              // Delete row from sheet directly, then do a batch-sync of remaining rows
               try {
-                final success = await _sheetsService.updateLifeExpensesTableBatch(_expenses);
-
-                if (!success) {
-                  throw Exception('Failed to delete expense');
+                final deleteOk = await _sheetsService.deleteLifeExpenseRow(name);
+                if (!deleteOk) {
+                  // Fallback: batch-rewrite without the deleted entry
+                  final batchOk = await _sheetsService.updateLifeExpensesTableBatch(
+                    _expenses,
+                    timestamps: _expenseTimestamps,
+                  );
+                  if (!batchOk) throw Exception('Failed to delete expense');
                 }
 
                 // Show success message
@@ -452,10 +474,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                   // Invalidate cache and reload data
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateLifeExpenses();
-                  // Reload life expenses and analytics in background to reflect changes
                   await provider.loadLifeExpensesTable(forceRefresh: true);
-                  provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
-                  // Update local state with new timestamp from provider
+                  provider.loadAnalyticsData(forceRefresh: true);
                   if (mounted) {
                     setState(() {
                       _lastModified = provider.lifeExpensesLastModified;
@@ -467,6 +487,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                 setState(() {
                   _expenses.clear();
                   _expenses.addAll(backupExpenses);
+                  _expenseTimestamps.clear();
+                  _expenseTimestamps.addAll(backupTimestamps);
                   _hasChanges = false;
                 });
 
@@ -524,9 +546,39 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
       case SortOrder.valueDesc:
         entries.sort((a, b) => b.value.compareTo(a.value));
         break;
+      case SortOrder.recentlyUpdated:
+        entries.sort((a, b) {
+          final ta = _expenseTimestamps[a.key];
+          final tb = _expenseTimestamps[b.key];
+          if (ta == null && tb == null) return 0;
+          if (ta == null) return 1;
+          if (tb == null) return -1;
+          return tb.compareTo(ta); // newest first
+        });
+        break;
+      case SortOrder.oldestUpdated:
+        entries.sort((a, b) {
+          final ta = _expenseTimestamps[a.key];
+          final tb = _expenseTimestamps[b.key];
+          if (ta == null && tb == null) return 0;
+          if (ta == null) return 1;
+          if (tb == null) return -1;
+          return ta.compareTo(tb); // oldest first
+        });
+        break;
     }
 
     return entries;
+  }
+
+  String _formatRelativeTime(DateTime? dt) {
+    if (dt == null) return '';
+    final diff = DateTime.now().difference(dt);
+    if (diff.inSeconds < 60) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
+    if (diff.inHours < 24) return '${diff.inHours}h ago';
+    if (diff.inDays < 7) return '${diff.inDays}d ago';
+    return '${(diff.inDays / 7).floor()}w ago';
   }
 
   void _showSortMenu() {
@@ -545,6 +597,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
             _buildSortOption('Name (Z-A)', SortOrder.nameDesc),
             _buildSortOption('Value (Low to High)', SortOrder.valueAsc),
             _buildSortOption('Value (High to Low)', SortOrder.valueDesc),
+            _buildSortOption('Recently Updated (Newest)', SortOrder.recentlyUpdated),
+            _buildSortOption('Recently Updated (Oldest)', SortOrder.oldestUpdated),
           ],
         ),
       ),
@@ -697,6 +751,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                 tooltip: 'Sort',
                 onPressed: _showSortMenu,
               ),
+            const SettingsButton(),
             if (_hasChanges)
               TextButton(
                 onPressed: _saveExpenses,
@@ -843,6 +898,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                                       final name = entry.key;
                                       final amount = entry.value;
 
+                                      final relativeTime = _formatRelativeTime(_expenseTimestamps[name]);
                                       return Container(
                                         margin: const EdgeInsets.only(bottom: 12),
                                         decoration: BoxDecoration(
@@ -862,13 +918,26 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                                               fontWeight: FontWeight.w500,
                                             ),
                                           ),
-                                          subtitle: Text(
-                                            _formatNumber(amount),
-                                            style: const TextStyle(
-                                              color: Color(0xFFFF6B6B),
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w600,
-                                            ),
+                                          subtitle: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                _formatNumber(amount),
+                                                style: const TextStyle(
+                                                  color: Color(0xFFFF6B6B),
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              if (relativeTime.isNotEmpty)
+                                                Text(
+                                                  relativeTime,
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF9CA3AF),
+                                                    fontSize: 11,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                           trailing: Row(
                                             mainAxisSize: MainAxisSize.min,

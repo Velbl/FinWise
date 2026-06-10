@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/google_sheets_service.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/settings_button.dart';
 
 class FixedExpensesConfigPage extends StatefulWidget {
   const FixedExpensesConfigPage({super.key});
@@ -433,12 +434,13 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                 );
               }
 
-              // Save to Excel immediately
+              // Delete row from sheet directly, then sync remaining rows
               try {
-                final success = await _sheetsService.updateFixedExpensesInFinances(_expenses);
-
-                if (!success) {
-                  throw Exception('Failed to delete expense');
+                final deleteOk = await _sheetsService.deleteFixedExpenseRow(category);
+                if (!deleteOk) {
+                  // Fallback: full rewrite without the deleted entry
+                  final batchOk = await _sheetsService.updateFixedExpensesInFinances(_expenses);
+                  if (!batchOk) throw Exception('Failed to delete expense');
                 }
 
                 // Show success message
@@ -705,6 +707,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                 tooltip: 'Sort',
                 onPressed: _showSortMenu,
               ),
+            const SettingsButton(),
             if (_hasChanges)
               TextButton(
                 onPressed: _saveExpenses,

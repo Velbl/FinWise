@@ -561,7 +561,103 @@ class _GoalsPageState extends State<GoalsPage> {
                             ],
                           ),
                         )
-                      : ListView.builder(
+                      : Column(
+                          children: [
+                            // Totals summary card
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                              child: Builder(builder: (context) {
+                                final settings = AppSettingsService();
+                                final totalTarget = sortedGoals.fold<double>(
+                                    0.0, (s, g) => s + g.targetAmount);
+                                final totalSaved = sortedGoals.fold<double>(
+                                    0.0, (s, g) => s + g.currentAmount);
+                                final totalRemaining = totalTarget - totalSaved;
+                                return Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF1E2432),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(
+                                      color: const Color(0xFF4ECDC4).withValues(alpha: 0.4),
+                                      width: 1,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            const Text(
+                                              'Total Target',
+                                              style: TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              settings.formatCurrency(totalTarget),
+                                              style: const TextStyle(
+                                                color: Color(0xFF4ECDC4),
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            const Text(
+                                              'Saved So Far',
+                                              style: TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              settings.formatCurrency(totalSaved),
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.end,
+                                          children: [
+                                            const Text(
+                                              'Remaining',
+                                              style: TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 12,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              settings.formatCurrency(totalRemaining),
+                                              style: TextStyle(
+                                                color: totalRemaining > 0
+                                                    ? const Color(0xFFFF6B6B)
+                                                    : const Color(0xFF4ECDC4),
+                                                fontSize: 22,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            ),
+                            // Goals list
+                            Expanded(
+                              child: ListView.builder(
                           padding: const EdgeInsets.all(16),
                           itemCount: sortedGoals.length,
                           itemBuilder: (context, index) {
@@ -646,6 +742,9 @@ class _GoalsPageState extends State<GoalsPage> {
                               ),
                             );
                           },
+                        ),
+                            ),
+                          ],
                         ),
           floatingActionButton: FloatingActionButton(
             onPressed: _showAddGoalDialog,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:googleapis/sheets/v4.dart' as sheets;
 import 'package:googleapis/drive/v3.dart' as drive;
 import 'package:intl/intl.dart';
@@ -556,9 +557,8 @@ class GoogleSheetsService {
 
       final sheetName = financesSheet.properties?.title ?? 'Finances';
 
-      // Fetch Life Expenses table data (columns J=Name, K=Amount, L2=Total)
-      // We'll fetch a reasonable range to get all expenses
-      final range = '$sheetName!J2:K100'; // Exclude Total column, fetch rows 2-100
+      // Fetch Life Expenses table data (J=Name, K=Amount, L2=Total, M2=Global timestamp, N=Per-row timestamp)
+      final range = '$sheetName!J2:N100';
 
       final response = await sheetsApi.spreadsheets.values.get(
         spreadsheet.id!,
@@ -587,9 +587,30 @@ class GoogleSheetsService {
             ? amountValue.toDouble()
             : (double.tryParse(amountValue.toString()) ?? 0.0);
 
+        // Parse per-row timestamp from column N (index 4 in J:N = J,K,L,M,N)
+        String? lastUpdated;
+        if (row.length > 4) {
+          final ts = row[4]?.toString().trim();
+          if (ts != null && ts.isNotEmpty) {
+            if (DateTime.tryParse(ts) != null) {
+              // Already a valid ISO string (written with RAW mode)
+              lastUpdated = ts;
+            } else {
+              // May be a Google Sheets date serial (days since 1899-12-30).
+              // Serial 25569 == Unix epoch (Jan 1 1970).
+              final serial = double.tryParse(ts);
+              if (serial != null && serial > 1000) {
+                final ms = ((serial - 25569) * 86400000).round();
+                lastUpdated = DateTime.fromMillisecondsSinceEpoch(ms).toIso8601String();
+              }
+            }
+          }
+        }
+
         expenses.add({
           'name': name,
           'amount': amount,
+          'lastUpdated': lastUpdated,
         });
       }
 
@@ -660,21 +681,36 @@ class GoogleSheetsService {
 
       // Insert new row at lastRow + 1
       final newRow = lastRow + 1;
-      final range = '$sheetName!J$newRow:K$newRow';
+      final now = DateTime.now().toIso8601String();
 
-      final valueRange = sheets.ValueRange(
-        range: range,
-        values: [[name, amount]],
-      );
-
-      await sheetsApi.spreadsheets.values.update(
-        valueRange,
+      // Write name + amount (J:K) with USER_ENTERED, timestamp (N) with RAW
+      // RAW prevents Google Sheets from converting ISO strings to date serials
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'USER_ENTERED',
+          data: [
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!J$newRow:K$newRow',
+              'values': [[name, amount]],
+            }),
+          ],
+        ),
         spreadsheet.id!,
-        range,
-        valueInputOption: 'USER_ENTERED',
+      );
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'RAW',
+          data: [
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!N$newRow',
+              'values': [[now]],
+            }),
+          ],
+        ),
+        spreadsheet.id!,
       );
 
-      // Update timestamp in M2
+      // Update global timestamp in M2
       await _updateLifeExpensesTimestamp(spreadsheet.id!, sheetName, sheetsApi);
 
       print('Added life expense: $name = $amount at row $newRow');
@@ -686,8 +722,13 @@ class GoogleSheetsService {
   }
 
   /// Update all Life Expenses in a single batch operation (OPTIMIZED)
-  /// Replaces clear + multiple adds with ONE API call
-  Future<bool> updateLifeExpensesTableBatch(Map<String, double> expenses) async {
+  /// Replaces clear + multiple adds with ONE API call.
+  /// [timestamps] maps expense name → per-row ISO-8601 timestamp; preserved entries keep
+  /// their existing timestamp, new/changed entries should have DateTime.now() set by the caller.
+  Future<bool> updateLifeExpensesTableBatch(
+    Map<String, double> expenses, {
+    Map<String, DateTime?>? timestamps,
+  }) async {
     try {
       // Get authenticated client
       final client = await GoogleAuthService().getAuthenticatedClient();
@@ -726,33 +767,51 @@ class GoogleSheetsService {
 
       // Build the data rows (all expenses at once)
       final List<List<Object?>> rows = [];
+      final List<List<Object?>> tsRows = [];
       for (final entry in expenses.entries) {
         rows.add([entry.key, entry.value]);
+        final ts = timestamps?[entry.key];
+        tsRows.add([ts?.toIso8601String() ?? '']);
       }
 
-      // Use batchUpdate for atomic operation: clear + write in one call
-      final batchUpdateRequest = sheets.BatchUpdateValuesRequest(
-        valueInputOption: 'USER_ENTERED',
-        data: [
-          // First clear the existing data
-          sheets.ValueRange.fromJson({
-            'range': '$sheetName!J2:K100',
-            'values': [], // Empty = clear
-          }),
-          // Then write all new data
-          sheets.ValueRange.fromJson({
-            'range': '$sheetName!J2:K${1 + rows.length}',
-            'values': rows,
-          }),
-        ],
-      );
-
+      // Write J:K data with USER_ENTERED (clears old rows first).
+      // Write N timestamps with RAW — prevents Google Sheets from converting
+      // ISO 8601 strings to date serial numbers, which would break sorting.
       await sheetsApi.spreadsheets.values.batchUpdate(
-        batchUpdateRequest,
+        sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'USER_ENTERED',
+          data: [
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!J2:K100',
+              'values': [],
+            }),
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!J2:K${1 + rows.length}',
+              'values': rows,
+            }),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+      await sheetsApi.spreadsheets.values.batchUpdate(
+        sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'RAW',
+          data: [
+            sheets.ValueRange.fromJson({
+              'range': '$sheetName!N2:N100',
+              'values': [],
+            }),
+            if (tsRows.isNotEmpty)
+              sheets.ValueRange.fromJson({
+                'range': '$sheetName!N2:N${1 + tsRows.length}',
+                'values': tsRows,
+              }),
+          ],
+        ),
         spreadsheet.id!,
       );
 
-      // Update timestamp
+      // Update global timestamp in M2
       await _updateLifeExpensesTimestamp(spreadsheet.id!, sheetName, sheetsApi);
 
       print('Batch updated ${expenses.length} life expenses in ONE API call');
@@ -859,6 +918,152 @@ class GoogleSheetsService {
     } catch (error) {
       print('Error fetching Life Expenses timestamp: $error');
       return null;
+    }
+  }
+
+  /// Delete a single life expense row from the Finances sheet by name (column J).
+  Future<bool> deleteLifeExpenseRow(String name) async {
+    try {
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) return false;
+
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) return false;
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null) return false;
+
+      final financesSheet = metadata.sheets!.firstWhere(
+        (s) => s.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+      final sheetId = financesSheet.properties?.sheetId;
+
+      // Fetch J2:J100 to find the row index by name
+      final sheetsApi = sheets.SheetsApi(client);
+      final response = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        '$sheetName!J2:J100',
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      final rows = response.values;
+      if (rows == null) return false;
+
+      int rowIndex = -1; // 0-based sheet row index
+      for (int i = 0; i < rows.length; i++) {
+        if (rows[i].isNotEmpty && rows[i][0].toString().trim() == name) {
+          rowIndex = i + 1; // +1 because we start fetching from row 2 (index 1 in sheet)
+          break;
+        }
+      }
+
+      if (rowIndex == -1) {
+        debugPrint('Life expense "$name" not found in sheet');
+        return false;
+      }
+
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              deleteDimension: sheets.DeleteDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: rowIndex,
+                  endIndex: rowIndex + 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      // Re-stamp global table timestamp
+      await _updateLifeExpensesTimestamp(spreadsheet.id!, sheetName, sheetsApi);
+      debugPrint('Life expense "$name" deleted from sheet');
+      return true;
+    } catch (e) {
+      debugPrint('Error deleting life expense row: $e');
+      return false;
+    }
+  }
+
+  /// Delete a single fixed expense row from the Finances sheet by name (column O).
+  /// Refuses to delete pre-configured rows (rows 2–10 in the sheet = indices 1–9 in O2:O100).
+  Future<bool> deleteFixedExpenseRow(String name) async {
+    try {
+      final client = await GoogleAuthService().getAuthenticatedClient();
+      if (client == null) return false;
+
+      final spreadsheet = await findSpreadsheetByName('FinWise');
+      if (spreadsheet == null) return false;
+
+      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null || metadata.sheets == null) return false;
+
+      final financesSheet = metadata.sheets!.firstWhere(
+        (s) => s.properties?.title?.toLowerCase() == 'finances',
+        orElse: () => metadata.sheets!.first,
+      );
+      final sheetName = financesSheet.properties?.title ?? 'Finances';
+      final sheetId = financesSheet.properties?.sheetId;
+
+      final sheetsApi = sheets.SheetsApi(client);
+      final response = await sheetsApi.spreadsheets.values.get(
+        spreadsheet.id!,
+        '$sheetName!O2:O100',
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+
+      final rows = response.values;
+      if (rows == null) return false;
+
+      int rowIndex = -1;
+      for (int i = 0; i < rows.length; i++) {
+        if (rows[i].isNotEmpty && rows[i][0].toString().trim() == name) {
+          // rows[i] corresponds to sheet row i+2 (0-based index i+1)
+          if (i < 9) {
+            // Pre-configured rows (sheet rows 2–10) cannot be deleted
+            debugPrint('Cannot delete pre-configured fixed expense "$name"');
+            return false;
+          }
+          rowIndex = i + 1; // 0-based sheet row index (row 2 → index 1)
+          break;
+        }
+      }
+
+      if (rowIndex == -1) {
+        debugPrint('Fixed expense "$name" not found in sheet');
+        return false;
+      }
+
+      await sheetsApi.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            sheets.Request(
+              deleteDimension: sheets.DeleteDimensionRequest(
+                range: sheets.DimensionRange(
+                  sheetId: sheetId,
+                  dimension: 'ROWS',
+                  startIndex: rowIndex,
+                  endIndex: rowIndex + 1,
+                ),
+              ),
+            ),
+          ],
+        ),
+        spreadsheet.id!,
+      );
+
+      debugPrint('Fixed expense "$name" deleted from sheet');
+      return true;
+    } catch (e) {
+      debugPrint('Error deleting fixed expense row: $e');
+      return false;
     }
   }
 
@@ -977,6 +1182,39 @@ class GoogleSheetsService {
 
   /// Update Fixed Expenses in the Fixed Expenses table in Finances sheet
   /// Takes a map of expense name to amount
+  /// Ensure a "Loan: {name}" entry exists in Fixed Expenses with the given monthly payment.
+  /// Creates it if absent, updates if the amount changed. Silently skips on failure.
+  Future<void> addOrUpdateLoanFixedExpense(String loanName, double monthlyPaymentEur) async {
+    try {
+      final current = await fetchFixedExpensesFromFinances() ?? {};
+      final key = 'Loan: $loanName';
+      if (current[key] == monthlyPaymentEur) return; // Nothing to do
+      current[key] = monthlyPaymentEur;
+      await updateFixedExpensesInFinances(current);
+    } catch (e) {
+      debugPrint('addOrUpdateLoanFixedExpense failed: $e');
+    }
+  }
+
+  /// Remove the "Loan: {name}" entry from Fixed Expenses if it exists.
+  /// Silently skips if not found or on failure.
+  Future<void> removeLoanFixedExpense(String loanName) async {
+    try {
+      final key = 'Loan: $loanName';
+      final deleteOk = await deleteFixedExpenseRow(key);
+      if (!deleteOk) {
+        // Fallback: full rewrite without the entry
+        final current = await fetchFixedExpensesFromFinances() ?? {};
+        if (current.containsKey(key)) {
+          current.remove(key);
+          await updateFixedExpensesInFinances(current);
+        }
+      }
+    } catch (e) {
+      debugPrint('removeLoanFixedExpense failed: $e');
+    }
+  }
+
   Future<bool> updateFixedExpensesInFinances(Map<String, double> expenses) async {
     try {
       // Get authenticated client
