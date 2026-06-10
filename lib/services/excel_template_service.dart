@@ -38,13 +38,16 @@ class ExcelTemplateService {
 
       final driveApi = drive.DriveApi(client);
       final response = await driveApi.files.list(
-        q: "name = 'FinWise' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false",
-        spaces: 'drive',
-        $fields: 'files(id, name)',
+        q: "name contains 'FinWise' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false",
+        corpora: 'user',
+        includeItemsFromAllDrives: true,
+        supportsAllDrives: true,
+        orderBy: 'createdTime asc',
+        $fields: 'files(id, name, createdTime)',
       );
 
       if (response.files != null && response.files!.isNotEmpty) {
-        print('Found existing FinWise spreadsheet: ${response.files!.first.id}');
+        print('Found existing FinWise spreadsheet: ${response.files!.first.id} (${response.files!.first.name})');
         return response.files!.first.id;
       }
 
@@ -536,14 +539,17 @@ class ExcelTemplateService {
       print('Searching for existing FinWise spreadsheet...');
 
       final response = await driveApi.files.list(
-        q: "name = 'FinWise' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false",
-        spaces: 'drive',
-        $fields: 'files(id, name)',
+        q: "name contains 'FinWise' and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false",
+        corpora: 'user',
+        includeItemsFromAllDrives: true,
+        supportsAllDrives: true,
+        orderBy: 'createdTime asc',
+        $fields: 'files(id, name, createdTime)',
       );
 
       if (response.files != null && response.files!.isNotEmpty) {
         final existingId = response.files!.first.id!;
-        print('Found existing FinWise spreadsheet: $existingId');
+        print('Found existing FinWise spreadsheet: $existingId (${response.files!.first.name})');
         return existingId;
       }
 

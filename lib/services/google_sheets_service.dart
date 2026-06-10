@@ -235,8 +235,9 @@ class GoogleSheetsService {
 
       // Search for spreadsheets with the given name
       final fileList = await driveApi.files.list(
-        q: "name contains '$name' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
+        q: "name = '$name' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false",
         spaces: 'drive',
+        orderBy: 'modifiedTime desc',
         $fields: 'files(id, name, createdTime, modifiedTime)',
       );
 

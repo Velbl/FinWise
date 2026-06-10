@@ -10,8 +10,8 @@ class GoogleAuthService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: [
       'email',
-      'https://www.googleapis.com/auth/spreadsheets', // Changed from readonly to allow write
-      'https://www.googleapis.com/auth/drive.file', // Changed to allow file creation
+      'https://www.googleapis.com/auth/spreadsheets', // read/write + create spreadsheets by id
+      'https://www.googleapis.com/auth/drive.readonly', // search/list to discover an existing FinWise spreadsheet (drive.file only sees app-created files)
     ],
     clientId: '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',
     serverClientId: '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',
