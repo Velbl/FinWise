@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/app_settings_service.dart';
+import '../services/template_service.dart';
 
 /// Settings button widget for top-right corner
 class SettingsButton extends StatelessWidget {
@@ -151,7 +153,73 @@ class SettingsButton extends StatelessWidget {
             ),
           ),
         ),
+        // Dev-only: generate a v2026.3 preview spreadsheet (Phase 1 of the
+        // redesign). Removed from release builds by kDebugMode.
+        if (kDebugMode)
+          PopupMenuItem<String>(
+            enabled: false,
+            child: InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _generatePreviewTemplate(context);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 12,
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.science_outlined,
+                      color: Color(0xFFFFB84D),
+                      size: 20,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Generate v2026.3 template (dev)',
+                      style: TextStyle(
+                        color: Color(0xFFFFB84D),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
     );
+  }
+
+  Future<void> _generatePreviewTemplate(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Generating v2026.3 preview spreadsheet…'),
+        duration: Duration(seconds: 30),
+      ),
+    );
+
+    try {
+      final id = await TemplateService().generateTemplate();
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Created: docs.google.com/spreadsheets/d/$id'),
+          backgroundColor: const Color(0xFF4ECDC4),
+          duration: const Duration(seconds: 10),
+        ),
+      );
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Template generation failed: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    }
   }
 }
