@@ -1,0 +1,458 @@
+/// FinWise spreadsheet schema — the single source of truth for sheet names,
+/// named ranges, and column layouts.
+///
+/// Three consumers (introduced across the v2026.3 phases, see
+/// `docs/v2026.3-redesign-plan.md`):
+///   1. The template generator builds new spreadsheets from these specs.
+///   2. The domain services address data exclusively through the named
+///      ranges defined here — never through literal A1 anchors.
+///   3. The migration service maps [LegacySchema] (v2026.2) onto [SheetSchema].
+///
+/// `docs/v2026.3-sheet-schema.md` is the human-readable rendering of this
+/// file; when one changes, the other must be updated in the same commit.
+library sheet_schema;
+
+/// Who is allowed to write a cell, and what the app may overwrite.
+enum CellRole {
+  /// User-entered value (via sheet or app). Two-way sync.
+  input,
+
+  /// Sheet formula. The app reads computed values and must never overwrite.
+  formula,
+
+  /// Written by the app only (sync metadata, schema version).
+  appManaged,
+}
+
+/// Number-format hint applied by the template generator.
+enum CellFormat { text, currency, percent, date, integer, number }
+
+class ColumnSpec {
+  /// Zero-based column offset within the table (not within the sheet).
+  final int index;
+  final String header;
+  final CellRole role;
+  final CellFormat format;
+
+  /// Formula template for [CellRole.formula] columns. `{row}` is replaced
+  /// with the 1-based sheet row when the generator/app materialises a row.
+  final String? formulaTemplate;
+
+  const ColumnSpec(
+    this.index,
+    this.header,
+    this.role,
+    this.format, {
+    this.formulaTemplate,
+  });
+}
+
+class TableSpec {
+  /// Named range covering the whole table including its header row.
+  final String namedRange;
+
+  /// 1-based sheet row of the header.
+  final int headerRow;
+
+  /// 1-based sheet column where the table starts (A = 1).
+  final int startColumn;
+  final List<ColumnSpec> columns;
+
+  const TableSpec({
+    required this.namedRange,
+    required this.headerRow,
+    required this.startColumn,
+    required this.columns,
+  });
+
+  List<String> get headers => columns.map((c) => c.header).toList();
+
+  /// First 1-based sheet row containing data.
+  int get firstDataRow => headerRow + 1;
+}
+
+class SheetSpec {
+  final String title;
+
+  /// Whether the sheet is hidden from the user (app metadata).
+  final bool hidden;
+  final List<TableSpec> tables;
+
+  const SheetSpec({
+    required this.title,
+    this.hidden = false,
+    this.tables = const [],
+  });
+}
+
+/// v2026.3 schema. One concern per sheet; every app-facing region has a
+/// named range.
+class SheetSchema {
+  SheetSchema._();
+
+  /// Stored in `_App!App_SchemaVersion`; bump on any breaking layout change.
+  static const String version = '2026.3';
+
+  // ---------------------------------------------------------------------
+  // Sheet titles
+  // ---------------------------------------------------------------------
+  static const String dashboard = 'Dashboard';
+  static const String startHere = 'Start Here';
+  static const String settings = 'Settings';
+  static const String netWorth = 'Net Worth';
+  static const String budget = 'Budget';
+  static const String fixedExpenses = 'Fixed Expenses';
+  static const String spendingLog = 'Spending Log';
+  static const String goals = 'Goals';
+  static const String loans = 'Loans';
+  static const String portfolio = 'Portfolio';
+  static const String performance = 'Performance';
+  static const String projection = 'Projection';
+  static const String appMeta = '_App';
+
+  /// Sheet order as shown in the tab bar.
+  static const List<String> sheetOrder = [
+    dashboard,
+    startHere,
+    settings,
+    netWorth,
+    budget,
+    fixedExpenses,
+    spendingLog,
+    goals,
+    loans,
+    portfolio,
+    performance,
+    projection,
+    appMeta,
+  ];
+
+  // ---------------------------------------------------------------------
+  // Named ranges (the only addresses the app may use)
+  // ---------------------------------------------------------------------
+  static const String rangeNetWorthTable = 'NetWorth_Table';
+  static const String rangeBudgetTable = 'Budget_Table';
+  static const String rangeFixedExpensesTable = 'FixedExpenses_Table';
+  static const String rangeFixedExpensesTotal = 'FixedExpenses_Total';
+  static const String rangeSpendingLogTable = 'SpendingLog_Table';
+  static const String rangeSpendingLogMonthTotal = 'SpendingLog_MonthTotal';
+  static const String rangeGoalsTable = 'Goals_Table';
+  static const String rangeLoansTable = 'Loans_Table';
+  static const String rangePortfolioTable = 'Portfolio_Table';
+  static const String rangePortfolioTotals = 'Portfolio_Totals';
+  static const String rangePerformanceTable = 'Performance_Table';
+  static const String rangeProjectionTable = 'Projection_Table';
+  static const String rangeSettingsCurrency = 'Settings_Currency';
+  static const String rangeSettingsFirstMonth = 'Settings_FirstMonth';
+  static const String rangeSettingsExpenseCategories =
+      'Settings_ExpenseCategories';
+  static const String rangeAppSchemaVersion = 'App_SchemaVersion';
+  static const String rangeAppSyncState = 'App_SyncState';
+
+  // ---------------------------------------------------------------------
+  // Tables
+  // ---------------------------------------------------------------------
+
+  /// Net Worth: one row per month. Net worth = savings + portfolio + assets
+  /// (income and expenses are informational, matching v2026.2 semantics).
+  static const TableSpec netWorthTable = TableSpec(
+    namedRange: rangeNetWorthTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Period', CellRole.input, CellFormat.text),
+      ColumnSpec(1, 'Income', CellRole.input, CellFormat.currency),
+      ColumnSpec(2, 'Savings', CellRole.input, CellFormat.currency),
+      ColumnSpec(3, 'Portfolio', CellRole.input, CellFormat.currency),
+      ColumnSpec(4, 'Assets', CellRole.input, CellFormat.currency),
+      ColumnSpec(5, 'Fixed Expenses', CellRole.input, CellFormat.currency),
+      ColumnSpec(6, 'Variable Expenses', CellRole.input, CellFormat.currency),
+      ColumnSpec(7, 'Net Worth', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=C{row}+D{row}+E{row}'),
+    ],
+  );
+
+  /// Budget: one row per month. Percentages allocate the month's income;
+  /// Variable % absorbs whatever the other allocations leave over.
+  static const TableSpec budgetTable = TableSpec(
+    namedRange: rangeBudgetTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Period', CellRole.input, CellFormat.text),
+      ColumnSpec(1, 'Income', CellRole.input, CellFormat.currency),
+      ColumnSpec(2, 'Savings %', CellRole.input, CellFormat.percent),
+      ColumnSpec(3, 'Savings', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=B{row}*C{row}/100'),
+      ColumnSpec(4, 'Investments %', CellRole.input, CellFormat.percent),
+      ColumnSpec(5, 'Investments', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=B{row}*E{row}/100'),
+      ColumnSpec(6, 'Fixed Expenses %', CellRole.input, CellFormat.percent),
+      ColumnSpec(7, 'Fixed Expenses', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=B{row}*G{row}/100'),
+      ColumnSpec(8, 'Variable %', CellRole.formula, CellFormat.percent,
+          formulaTemplate: '=100-C{row}-E{row}-G{row}'),
+      ColumnSpec(9, 'Variable', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=B{row}*I{row}/100'),
+    ],
+  );
+
+  /// Fixed Expenses: recurring monthly costs. Loan payments and goal
+  /// contributions appear as formula rows referencing the Loans/Goals
+  /// sheets (replacing the v2026.2 app-side sync writes).
+  static const TableSpec fixedExpensesTable = TableSpec(
+    namedRange: rangeFixedExpensesTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Category', CellRole.input, CellFormat.text),
+      ColumnSpec(1, 'Monthly Amount', CellRole.input, CellFormat.currency),
+    ],
+  );
+
+  /// Spending Log: variable ("life") expenses as dated entries. Replaces
+  /// the v2026.2 name/amount pairs and their hidden timestamp columns.
+  static const TableSpec spendingLogTable = TableSpec(
+    namedRange: rangeSpendingLogTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Date', CellRole.input, CellFormat.date),
+      ColumnSpec(1, 'Category', CellRole.input, CellFormat.text),
+      ColumnSpec(2, 'Description', CellRole.input, CellFormat.text),
+      ColumnSpec(3, 'Amount', CellRole.input, CellFormat.currency),
+    ],
+  );
+
+  static const TableSpec goalsTable = TableSpec(
+    namedRange: rangeGoalsTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Name', CellRole.input, CellFormat.text),
+      ColumnSpec(1, 'Target Amount', CellRole.input, CellFormat.currency),
+      ColumnSpec(2, 'Target Date', CellRole.input, CellFormat.date),
+      ColumnSpec(3, 'Months Left', CellRole.formula, CellFormat.integer,
+          formulaTemplate: '=IF(C{row}="","",MAX(0,DATEDIF(TODAY(),C{row},"M")))'),
+      ColumnSpec(4, 'Monthly Saving Needed', CellRole.formula,
+          CellFormat.currency,
+          formulaTemplate: '=IF(D{row}>0,(B{row}-F{row})/D{row},0)'),
+      ColumnSpec(5, 'Saved So Far', CellRole.input, CellFormat.currency),
+      ColumnSpec(6, 'Remaining', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=B{row}-F{row}'),
+      ColumnSpec(7, 'Progress %', CellRole.formula, CellFormat.percent,
+          formulaTemplate: '=IF(B{row}>0,F{row}/B{row}*100,0)'),
+    ],
+  );
+
+  static const TableSpec loansTable = TableSpec(
+    namedRange: rangeLoansTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Name', CellRole.input, CellFormat.text),
+      ColumnSpec(1, 'Principal', CellRole.input, CellFormat.currency),
+      ColumnSpec(2, 'Interest Rate %', CellRole.input, CellFormat.percent),
+      ColumnSpec(3, 'Target Payoff Date', CellRole.input, CellFormat.date),
+      ColumnSpec(4, 'Months Left', CellRole.formula, CellFormat.integer,
+          formulaTemplate: '=IF(D{row}="","",MAX(0,DATEDIF(TODAY(),D{row},"M")))'),
+      ColumnSpec(5, 'Total Paid', CellRole.input, CellFormat.currency),
+      ColumnSpec(6, 'Outstanding', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=B{row}-F{row}'),
+      ColumnSpec(7, 'Monthly Payment', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=IF(E{row}>0,G{row}/E{row},0)'),
+      ColumnSpec(8, 'Progress %', CellRole.formula, CellFormat.percent,
+          formulaTemplate: '=IF(B{row}>0,F{row}/B{row}*100,0)'),
+    ],
+  );
+
+  /// Portfolio: investments with optional live pricing. When Ticker is set,
+  /// Live Price and Balance are formulas (GOOGLEFINANCE); without a ticker
+  /// the user types Balance directly — so Balance is declared [CellRole.input]
+  /// and the generator only installs the formula variant for ticker rows.
+  static const TableSpec portfolioTable = TableSpec(
+    namedRange: rangePortfolioTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Name', CellRole.input, CellFormat.text),
+      ColumnSpec(1, 'Ticker', CellRole.input, CellFormat.text),
+      ColumnSpec(2, 'Units', CellRole.input, CellFormat.number),
+      ColumnSpec(3, 'Live Price', CellRole.formula, CellFormat.currency,
+          formulaTemplate:
+              '=IF(B{row}="","",GOOGLEFINANCE(B{row},"price"))'),
+      ColumnSpec(4, 'Balance', CellRole.input, CellFormat.currency),
+      ColumnSpec(5, 'Invested', CellRole.input, CellFormat.currency),
+      ColumnSpec(6, 'Profit', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=E{row}-F{row}'),
+      ColumnSpec(7, 'Profit %', CellRole.formula, CellFormat.percent,
+          formulaTemplate: '=IF(F{row}>0,(E{row}-F{row})/F{row}*100,0)'),
+    ],
+  );
+
+  /// Performance: months as rows (consistent with every other time series;
+  /// v2026.2 had months as columns). Plan values come from Budget, actuals
+  /// from Net Worth / Spending Log via cross-sheet formulas.
+  static const List<String> performanceCategories = [
+    'Income',
+    'Savings',
+    'Investments',
+    'Fixed Expenses',
+    'Variable',
+  ];
+
+  static const TableSpec performanceTable = TableSpec(
+    namedRange: rangePerformanceTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Period', CellRole.input, CellFormat.text),
+      // Per category: Plan, Actual, Δ. Headers generated as
+      // '<Category> Plan' / '<Category> Actual' / '<Category> Δ'.
+      ColumnSpec(1, 'Income Plan', CellRole.formula, CellFormat.currency),
+      ColumnSpec(2, 'Income Actual', CellRole.formula, CellFormat.currency),
+      ColumnSpec(3, 'Income Δ', CellRole.formula, CellFormat.currency),
+      ColumnSpec(4, 'Savings Plan', CellRole.formula, CellFormat.currency),
+      ColumnSpec(5, 'Savings Actual', CellRole.formula, CellFormat.currency),
+      ColumnSpec(6, 'Savings Δ', CellRole.formula, CellFormat.currency),
+      ColumnSpec(7, 'Investments Plan', CellRole.formula, CellFormat.currency),
+      ColumnSpec(
+          8, 'Investments Actual', CellRole.formula, CellFormat.currency),
+      ColumnSpec(9, 'Investments Δ', CellRole.formula, CellFormat.currency),
+      ColumnSpec(
+          10, 'Fixed Expenses Plan', CellRole.formula, CellFormat.currency),
+      ColumnSpec(
+          11, 'Fixed Expenses Actual', CellRole.formula, CellFormat.currency),
+      ColumnSpec(
+          12, 'Fixed Expenses Δ', CellRole.formula, CellFormat.currency),
+      ColumnSpec(13, 'Variable Plan', CellRole.formula, CellFormat.currency),
+      ColumnSpec(14, 'Variable Actual', CellRole.formula, CellFormat.currency),
+      ColumnSpec(15, 'Variable Δ', CellRole.formula, CellFormat.currency),
+    ],
+  );
+
+  /// Projection: merges the v2026.2 'Compounding Plan' and 'Compounding
+  /// Performance' sheets — one row per year, Plan and Actual side by side.
+  static const TableSpec projectionTable = TableSpec(
+    namedRange: rangeProjectionTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Year', CellRole.input, CellFormat.integer),
+      ColumnSpec(1, 'Age', CellRole.input, CellFormat.integer),
+      ColumnSpec(2, 'Note', CellRole.input, CellFormat.text),
+      // --- Plan group ---
+      ColumnSpec(3, 'Plan: Monthly Contribution', CellRole.input,
+          CellFormat.currency),
+      ColumnSpec(4, 'Plan: Annual Contribution', CellRole.formula,
+          CellFormat.currency,
+          formulaTemplate: '=D{row}*12'),
+      ColumnSpec(
+          5, 'Plan: Expected Return %', CellRole.input, CellFormat.percent),
+      ColumnSpec(6, 'Plan: Inflation %', CellRole.input, CellFormat.percent),
+      ColumnSpec(7, 'Plan: Total Invested', CellRole.formula,
+          CellFormat.currency,
+          formulaTemplate: '=IF(ROW()={firstDataRow},E{row},H{prevRow}+E{row})'),
+      ColumnSpec(8, 'Plan: Projected Value', CellRole.formula,
+          CellFormat.currency,
+          formulaTemplate:
+              '=IF(ROW()={firstDataRow},E{row}*(1+F{row}/100),(I{prevRow}+E{row})*(1+F{row}/100))'),
+      ColumnSpec(9, 'Plan: Projected Interest', CellRole.formula,
+          CellFormat.currency,
+          formulaTemplate: '=I{row}-H{row}'),
+      // --- Actual group ---
+      ColumnSpec(10, 'Actual: Annual Contribution', CellRole.input,
+          CellFormat.currency),
+      ColumnSpec(
+          11, 'Actual: Return %', CellRole.input, CellFormat.percent),
+      ColumnSpec(12, 'Actual: Total Invested', CellRole.input,
+          CellFormat.currency),
+      ColumnSpec(13, 'Actual: Portfolio Value', CellRole.input,
+          CellFormat.currency),
+      ColumnSpec(14, 'Actual: Interest', CellRole.formula,
+          CellFormat.currency,
+          formulaTemplate: '=N{row}-M{row}'),
+      ColumnSpec(15, 'Actual: ROI %', CellRole.formula, CellFormat.percent,
+          formulaTemplate: '=IF(M{row}>0,O{row}/M{row}*100,0)'),
+    ],
+  );
+
+  /// _App (hidden): key/value pairs, one named range per key.
+  static const TableSpec appMetaTable = TableSpec(
+    namedRange: rangeAppSyncState,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Key', CellRole.appManaged, CellFormat.text),
+      ColumnSpec(1, 'Value', CellRole.appManaged, CellFormat.text),
+    ],
+  );
+
+  // ---------------------------------------------------------------------
+  // Sheets
+  // ---------------------------------------------------------------------
+  static const Map<String, SheetSpec> sheets = {
+    dashboard: SheetSpec(title: dashboard),
+    startHere: SheetSpec(title: startHere),
+    settings: SheetSpec(title: settings),
+    netWorth: SheetSpec(title: netWorth, tables: [netWorthTable]),
+    budget: SheetSpec(title: budget, tables: [budgetTable]),
+    fixedExpenses:
+        SheetSpec(title: fixedExpenses, tables: [fixedExpensesTable]),
+    spendingLog: SheetSpec(title: spendingLog, tables: [spendingLogTable]),
+    goals: SheetSpec(title: goals, tables: [goalsTable]),
+    loans: SheetSpec(title: loans, tables: [loansTable]),
+    portfolio: SheetSpec(title: portfolio, tables: [portfolioTable]),
+    performance: SheetSpec(title: performance, tables: [performanceTable]),
+    projection: SheetSpec(title: projection, tables: [projectionTable]),
+    appMeta: SheetSpec(title: appMeta, hidden: true, tables: [appMetaTable]),
+  };
+}
+
+/// v2026.2 layout, kept only so the migration service (Phase 3) and the
+/// dual-schema transition (Phase 2) have a documented map of the old
+/// spreadsheet. Mirrors `excel_template_service.dart` and the anchors
+/// scattered through `google_sheets_service.dart`.
+class LegacySchema {
+  LegacySchema._();
+
+  static const String sheetFinances = 'Finances';
+  static const String sheetPlan = 'Plan';
+  static const String sheetPerformance = 'Performance';
+  static const String sheetCompoundingPlan = 'Compounding Plan';
+  static const String sheetCompoundingPerformance = 'Compounding Performance';
+
+  // Finances sheet: three tables side by side.
+  /// Networth table at A1:H — Period, Incomes, Savings, Portfolio, Assets,
+  /// Expenses, Life, Networth(=C+D+E).
+  static const String financesNetworthRange = 'Finances!A:H';
+
+  /// Life Expenses at J:L — J names, K amounts, L2 app-written total,
+  /// M2 app-written global timestamp, N per-row app-written timestamps.
+  static const String financesLifeExpensesRange = 'Finances!J:N';
+  static const String financesLifeExpensesTotalCell = 'Finances!L2';
+
+  /// Portfolio at T1:X — Name, Balance, Total Invested, Total Balance, Profit.
+  static const String financesPortfolioAnchor = 'Finances!T1';
+
+  // Plan sheet: four stacked tables at fixed row anchors.
+  static const int planBudgetHeaderRow = 1;
+  static const int planFixedExpensesHeaderRow = 55;
+  static const int planGoalsHeaderRow = 85;
+  static const int planLoansHeaderRow = 125;
+
+  /// Performance sheet is transposed: categories in rows 2-11, months as
+  /// columns from B onward.
+  static const List<String> performanceRowLabels = [
+    'Incomes Plan',
+    'Incomes Actual',
+    'Savings Plan',
+    'Savings Actual',
+    'Investments Plan',
+    'Investments Actual',
+    'Expenses Plan',
+    'Expenses Actual',
+    'Life Plan',
+    'Life Actual',
+  ];
+}

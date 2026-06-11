@@ -4,216 +4,80 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-FinWise is a comprehensive personal finance management mobile application built with Flutter. The app empowers users to manage expenses, income, budgets, investments, and track net worth with detailed analytics and reporting.
+FinWise is a personal finance app built with Flutter that uses a **Google Sheets spreadsheet as its database**. The user signs in with Google; the app finds (or generates) a spreadsheet named "FinWise" in their Drive and reads/writes all financial data there. There is no local persistence.
 
-**Key Features:**
-- Expense tracking and budgeting with categorization
-- Income management with automation support
-- Financial goal setting and planning
-- Investment portfolio tracking (stocks, mutual funds, real estate)
-- Net worth calculation and visualization
-- Reports and analytics with spending patterns and savings growth
-- Security-focused with encryption and authentication
+**Strategic direction (v2026.3, in progress):** the spreadsheet becomes a polished standalone product (free template, paid app) and the app becomes a thin UI layer over it. See:
+
+- `docs/v2026.3-redesign-plan.md` — full audit, architecture, and phased plan
+- `docs/v2026.3-sheet-schema.md` — target sheet schema (human-readable)
+- `lib/services/sheet_schema.dart` — **single source of truth** for the target schema; never introduce literal A1 anchors elsewhere
+- `docs/v2026.2-excel-template-spec.md` — legacy (current production) sheet layout, kept for migration reference
 
 ## Development Commands
 
-### Running the Application
 ```bash
-# Run on default device
-flutter run
-
-# Run on specific device
-flutter run -d <device_id>
-
-# List available devices
-flutter devices
+flutter run                  # run on default device
+flutter test                 # run all tests
+flutter analyze              # static analysis (must stay clean)
+dart format lib/ test/       # format code
+flutter pub get              # dependencies
+flutter build apk            # Android build (also: appbundle, ios, web, linux, macos, windows)
 ```
 
-### Testing
-```bash
-# Run all tests
-flutter test
+## Current Spreadsheet Layout (v2026.2 — being replaced)
 
-# Run a specific test file
-flutter test test/widget_test.dart
+Five sheets, generated for new users by `excel_template_service.dart`:
 
-# Run tests with coverage
-flutter test --coverage
-```
+| Sheet | Contents |
+|---|---|
+| `Finances` | THREE side-by-side tables: Networth (A:H, monthly rows, `H=C+D+E`), Life Expenses (J:L + app-managed total in L2 and timestamps in M/N), Portfolio (T:X) |
+| `Plan` | FOUR stacked tables at fixed rows: Budget (row 1), Fixed Expenses (row 55), Goals (row 85), Loans (row 125) |
+| `Performance` | Plan-vs-actual matrix, **transposed** (categories in rows, months in columns) |
+| `Compounding Plan` / `Compounding Performance` | Long-term projection planning / actuals |
 
-### Code Quality
-```bash
-# Analyze code for issues
-flutter analyze
-
-# Format code
-flutter format lib/ test/
-
-# Check formatting without applying
-flutter format --set-exit-if-changed lib/ test/
-```
-
-### Build Commands
-```bash
-# Build for Android
-flutter build apk
-flutter build appbundle  # For Play Store
-
-# Build for iOS
-flutter build ios
-
-# Build for web
-flutter build web
-
-# Build for desktop
-flutter build linux
-flutter build macos
-flutter build windows
-```
-
-### Dependencies
-```bash
-# Get dependencies
-flutter pub get
-
-# Upgrade dependencies
-flutter pub upgrade
-
-# Check for outdated packages
-flutter pub outdated
-```
-
-## Current Dependencies
-
-**Production Dependencies:**
-- `provider: ^6.0.0` - State management (declared, not yet fully utilized)
-- `google_sign_in: ^6.1.5` - Google OAuth authentication
-- `googleapis: ^11.4.0` - Google APIs (Sheets v4, Drive v3)
-- `googleapis_auth: ^1.4.1` - Google API authentication
-- `extension_google_sign_in_as_googleapis_auth: ^2.0.12` - Auth bridge for Google APIs
-- `fl_chart: ^0.66.0` - Interactive charts and data visualization
-- `intl: ^0.18.1` - Internationalization and number formatting
-- `http: ^1.1.0` - HTTP client for network requests
-- `english_words: ^4.0.0` - Word generation utilities
-
-**Dev Dependencies:**
-- `flutter_lints: ^2.0.0` - Comprehensive linting rules
+The app locates sections by scanning for header text (e.g. the literal "Goals"). These anchors are documented in `LegacySchema` (in `sheet_schema.dart`). Be careful: row/column positions are load-bearing.
 
 ## Project Structure
 
-The project follows a feature-based architecture with clear separation of concerns:
-
 ```
 lib/
-├── config/
-│   └── app_config.dart          # Application configuration and constants
-├── models/
-│   └── networth_data.dart       # Data models for business logic
+├── main.dart                     # entry point (Google sign-in → MainNavigation)
+├── models/                       # data classes; row parsers (fromRow) for sheet data
+│   ├── networth_data.dart, portfolio_data.dart, compounding_data.dart
+│   ├── goal.dart, loan.dart, fixed_expense.dart, analytics_data.dart
+│   └── loan_data.dart            # LoanCalculator amortization engine (app-side)
+├── pages/                        # ~18 screens; MainNavigation hosts 5 bottom tabs
+│   │                             #   (Incomes, Expenses, Analytics, Goals, Portfolio)
+│   └── ...                       # sub-pages: budget/fixed-expenses config, life expenses,
+│                                 #   loans (+detail, +calculator), goal detail, statistics,
+│                                 #   monthly update, compounding, net worth breakdown
+├── providers/
+│   └── finance_data_provider.dart  # Provider-based cache/state for all domains
 ├── services/
-│   ├── google_auth_service.dart # Google OAuth authentication (singleton)
-│   └── google_sheets_service.dart # Google Sheets API integration (singleton)
-├── widgets/
-│   └── networth_chart.dart      # Reusable interactive chart widget (fl_chart)
-└── main.dart                    # App entry point with MyHomePage and NetworthChartPage
+│   ├── google_auth_service.dart    # OAuth singleton (email, spreadsheets, drive.readonly scopes)
+│   ├── google_sheets_service.dart  # ~5.9k-line legacy service: ALL sheet I/O (to be split in Phase 2)
+│   ├── excel_template_service.dart # v2026.2 template generator for new users
+│   ├── sheet_schema.dart           # v2026.3 schema contract + LegacySchema constants
+│   ├── google_drive_service.dart, yahoo_finance_service.dart,
+│   └── app_settings_service.dart, loan_export_service.dart
+└── widgets/                      # charts (fl_chart), info cards, nav bar, settings button
+test/
+├── models/                       # fixture-based parser tests (fromRow, calculators)
+└── services/sheet_schema_test.dart  # schema integrity checks
 ```
 
-**Additional Project Files:**
-- `test/widget_test.dart` - Widget tests (template, needs expansion for current features)
-- `pubspec.yaml` - Project dependencies and configuration
-- `analysis_options.yaml` - Strict linting rules configuration
-- Platform-specific folders: `android/`, `ios/`, `linux/`, `macos/`, `windows/`, `web/`
+## Conventions & Constraints
 
-### Implemented Features
+- **Schema changes:** update `lib/services/sheet_schema.dart` and `docs/v2026.3-sheet-schema.md` in the same commit; `sheet_schema_test.dart` guards integrity.
+- **Formulas vs values:** columns marked FORMULA in the schema are computed by the sheet — the app must read them and never overwrite.
+- Singleton pattern for services; Provider (`FinanceDataProvider`) caches domain data with `forceRefresh` flags.
+- Strict lints (`analysis_options.yaml`): const constructors, final fields, `avoid_print` (legacy services still violate this — don't add new `print` calls).
+- Material Design 3, dark theme; colors/typography in `DESIGN_SYSTEM.md` (mint accent `#4ECDC4`, background `#14161F`, cards `#1E2432`).
+- Currency display is Euro (€) throughout (configurable currency arrives with v2026.3).
+- SDK `>=2.19.4 <4.0.0`; package name `fin_wise`; multi-platform enabled.
 
-**Currently Functional:**
-- Google Sign-In authentication with OAuth 2.0 (scopes: email, spreadsheets.readonly, drive.readonly)
-- Google Sheets integration for fetching financial data
-- Net worth visualization with interactive multi-series line chart
-- Data display across 7 metrics: incomes, savings, portfolio, assets, expenses, life expenses, and net worth
-- Spreadsheet data preview on home screen (first 10 rows)
-- Silent authentication on app startup
-- Responsive UI with Material Design 3
+## Known Limitations
 
-**Planned Features (from README):**
-- Expense tracking and categorization
-- Budgeting with category limits and alerts
-- Income management with automation support
-- Financial goal setting and planning tools
-- Investment portfolio tracking (stocks, mutual funds, real estate)
-- Comprehensive reports and analytics dashboard
-- Local data persistence layer (database)
-- Advanced security features (encryption, biometric authentication)
-- Direct bank account integration
-
-## Linting Rules
-
-The project uses strict Flutter linting (analysis_options.yaml):
-- `prefer_const_constructors`: Use const constructors where possible
-- `prefer_final_fields`: Make fields final when they won't change
-- `use_key_in_widget_constructors`: Always use keys in widgets
-- `prefer_const_literals_to_create_immutables`: Use const for immutable collections
-- `prefer_const_constructors_in_immutables`: Const constructors in immutable widgets
-- `avoid_print`: Don't use print() for logging in production code
-
-## Development Notes
-
-- SDK Version: `>=2.19.4 <4.0.0`
-- Uses Material Design 3 (`useMaterial3: true`)
-- Package name: `fin_wise`
-- The project is multi-platform enabled (Android, iOS, Linux, macOS, Windows, Web)
-- Provider is configured but not yet fully utilized in current implementation
-- Security and data privacy are critical considerations for financial data handling
-
-### Architecture Patterns
-
-**Current Implementation:**
-- **Singleton Services**: `GoogleAuthService` and `GoogleSheetsService` use singleton pattern for consistent global state
-- **Service Layer**: Clean separation between authentication (`google_auth_service.dart`), data fetching (`google_sheets_service.dart`), and UI
-- **Model Layer**: Data classes with factory methods for parsing spreadsheet data (e.g., `NetworthData.fromRow()`)
-- **Widget Composition**: Reusable, self-contained widgets (`NetworthChart`) for complex UI components
-
-**Authentication Architecture:**
-- Google OAuth 2.0 with scopes: `email`, `spreadsheets.readonly`, `drive.readonly`
-- OAuth Client ID: `24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com`
-- Silent sign-in on app startup for seamless user experience
-- Read-only access to Google Sheets and Drive (security best practice)
-
-**Data Flow:**
-1. User authenticates via `GoogleAuthService.signIn()`
-2. `GoogleSheetsService` fetches data from configured spreadsheet (ID: `YOUR_SPREADSHEET_ID`)
-3. Raw spreadsheet data parsed into strongly-typed model objects (`NetworthData`)
-4. UI widgets consume model data and render with charts and formatted currency values (€)
-
-### Key Services
-
-**GoogleAuthService** (`lib/services/google_auth_service.dart`):
-- Singleton pattern for global auth state
-- Methods: `signIn()`, `signOut()`, `signInSilently()`, `currentUser`, `authClient`
-- Manages OAuth flow and provides authenticated HTTP client for API calls
-
-**GoogleSheetsService** (`lib/services/google_sheets_service.dart`):
-- Singleton pattern for API access
-- Methods: `findSpreadsheetByName()`, `listSpreadsheets()`, `fetchSheetData()`, `fetchMultipleRanges()`, `getSpreadsheetMetadata()`, `fetchNetworthData()`
-- Integrates with Google Sheets API v4 and Drive API v3
-
-### Testing Considerations
-
-- Widget tests template exists but needs expansion for implemented features
-- **Recommended test coverage:**
-  - Authentication flow tests (sign in, sign out, silent sign in)
-  - Google Sheets API integration tests (mock API responses)
-  - Data model parsing tests (`NetworthData.fromRow()` with various inputs)
-  - Chart widget tests (data rendering, touch interactions)
-  - UI navigation tests (home to chart navigation)
-  - Error handling tests (network failures, auth failures)
-
-### Known Limitations
-
-- **No local data persistence**: All data fetched from Google Sheets on demand, no offline mode
-- **No data caching**: Repeated fetches for same data
-- **No encryption**: Local data not encrypted (currently no local storage)
-- **Provider not utilized**: State management dependency added but not yet integrated
-- **Limited error handling**: Basic error handling, needs improvement for production
-- **No comprehensive tests**: Only template widget test exists
-- **Hardcoded spreadsheet ID**: Configured in `app_config.dart`, not user-configurable
-- **Single spreadsheet support**: No multi-spreadsheet or multi-user support yet
+- No offline mode or local cache beyond the in-memory provider.
+- The legacy sheets service re-discovers the spreadsheet by Drive name search on most calls (slow); fixed in Phase 2 of the redesign.
+- Error handling is basic; raw error strings can surface in snackbars.

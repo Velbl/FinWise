@@ -4,7 +4,6 @@ import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
 import 'fixed_expenses_config_page.dart';
-import 'loan_calculator_page.dart';
 import 'life_expenses_page.dart';
 import 'loans_page.dart';
 
