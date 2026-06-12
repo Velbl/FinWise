@@ -80,10 +80,13 @@ class SheetsClient {
     return client == null ? null : sheets.SheetsApi(client);
   }
 
-  /// The active spreadsheet: the OLDEST Drive file whose name contains
-  /// "FinWise" — deliberately identical to the legacy discovery rule so
-  /// both code paths always agree on which file is live. (Migration in
-  /// Phase 3 will retire this rule in favor of the schema marker.)
+  /// The active spreadsheet, discovered among Drive files whose name
+  /// contains "FinWise":
+  ///  - migration artifacts are excluded by name (archive / preview /
+  ///    in-flight migration copies);
+  ///  - a file named exactly "FinWise" wins (that's what both the legacy
+  ///    template and the migration produce);
+  ///  - otherwise the oldest remaining match (pre-Phase-3 rule).
   Future<String?> activeSpreadsheetId() async {
     if (_spreadsheetId != null) return _spreadsheetId;
 
@@ -101,9 +104,18 @@ class SheetsClient {
             orderBy: 'createdTime asc',
             $fields: 'files(id, name, createdTime)',
           );
-      final files = response.files;
-      if (files == null || files.isEmpty) return null;
-      _spreadsheetId = files.first.id;
+      final files = (response.files ?? []).where((file) {
+        final name = (file.name ?? '').toLowerCase();
+        return !name.contains('archive') &&
+            !name.contains('preview') &&
+            !name.contains('migrat'); // migrating / migration abandoned
+      }).toList();
+      if (files.isEmpty) return null;
+
+      _spreadsheetId = files
+          .firstWhere((file) => file.name == 'FinWise',
+              orElse: () => files.first)
+          .id;
       return _spreadsheetId;
     } catch (e) {
       debugPrint('SheetsClient: spreadsheet discovery failed: $e');

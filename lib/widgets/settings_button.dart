@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/app_settings_service.dart';
+import '../services/migration_service.dart';
 import '../services/template_service.dart';
 
 /// Settings button widget for top-right corner
@@ -188,7 +189,112 @@ class SettingsButton extends StatelessWidget {
               ),
             ),
           ),
+        // Dev-only: migrate the live v2026.2 sheet to v2026.3 (Phase 3).
+        if (kDebugMode)
+          PopupMenuItem<String>(
+            enabled: false,
+            child: InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _runMigration(context);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 12,
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.drive_file_move_outline,
+                      color: Color(0xFFFFB84D),
+                      size: 20,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Migrate sheet to v2026.3 (dev)',
+                      style: TextStyle(
+                        color: Color(0xFFFFB84D),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
       ],
+    );
+  }
+
+  Future<void> _runMigration(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2432),
+        title: const Text('Migrate to v2026.3?',
+            style: TextStyle(color: Colors.white)),
+        content: const Text(
+          'Your data is copied into a new v2026.3 spreadsheet. The current '
+          'sheet is never modified — after a fully verified copy it is only '
+          'renamed to "FinWise (archive v2026.2)". If any check fails, '
+          'nothing changes.',
+          style: TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Migrate',
+                style: TextStyle(color: Color(0xFF4ECDC4))),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Migrating to v2026.3 — reading, copying, verifying…'),
+        duration: Duration(minutes: 2),
+      ),
+    );
+
+    final report = await MigrationService().migrate();
+    messenger.hideCurrentSnackBar();
+    if (!context.mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2432),
+        title: Text(
+          report.success ? 'Migration complete' : 'Migration not applied',
+          style: TextStyle(
+            color: report.success ? const Color(0xFF4ECDC4) : Colors.red,
+          ),
+        ),
+        content: SingleChildScrollView(
+          child: SelectableText(
+            report.render(),
+            style: const TextStyle(
+              color: Colors.white70,
+              fontSize: 12,
+              fontFamily: 'monospace',
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 

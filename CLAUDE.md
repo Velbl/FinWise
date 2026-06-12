@@ -60,6 +60,9 @@ lib/
 │   │                               #   named-range resolution + generic read/write/batch
 │   ├── sheet_schema.dart           # v2026.3 schema contract + LegacySchema constants
 │   ├── template_service.dart       # v2026.3 template generator (13 sheets, named ranges)
+│   ├── migration_service.dart      # one-off v2026.2→v2026.3 migrator: copy into fresh
+│   │                               #   template, verify (counts+totals), then rename only
+│   │                               #   (old file is never modified; rollback = delete new)
 │   ├── domain/                     # v2026.3 implementations, one service per sheet domain
 │   │   ├── sheet_values.dart       #   shared parsing (date serials, currency strings, A1)
 │   │   ├── net_worth_service.dart, budget_service.dart, spending_service.dart,
