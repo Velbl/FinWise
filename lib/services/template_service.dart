@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import 'google_auth_service.dart';
 import 'sheet_schema.dart';
+import 'sheets_client.dart';
 
 /// Generates a complete v2026.3 FinWise spreadsheet from [SheetSchema]:
 /// 13 sheets, named ranges, seeded formulas, data validation, conditional
@@ -37,14 +38,32 @@ class TemplateService {
   static const List<String> currencyCodes = ['EUR', 'USD', 'RSD'];
 
   static const List<String> defaultSpendingCategories = [
-    'Groceries', 'Dining out', 'Transport', 'Entertainment', 'Shopping',
-    'Health', 'Travel', 'Subscriptions', 'Education', 'Gifts',
-    'Family', 'Pets', 'Hobbies', 'Personal care', 'Fees', 'Other',
+    'Groceries',
+    'Dining out',
+    'Transport',
+    'Entertainment',
+    'Shopping',
+    'Health',
+    'Travel',
+    'Subscriptions',
+    'Education',
+    'Gifts',
+    'Family',
+    'Pets',
+    'Hobbies',
+    'Personal care',
+    'Fees',
+    'Other',
   ];
 
   static const List<String> defaultFixedCategories = [
-    'Rent / Mortgage', 'Utilities', 'Insurance', 'Phone', 'Internet',
-    'Transport pass', 'Subscriptions',
+    'Rent / Mortgage',
+    'Utilities',
+    'Insurance',
+    'Phone',
+    'Internet',
+    'Transport pass',
+    'Subscriptions',
   ];
 
   // --- Palette (light theme, mint accents per DESIGN_SYSTEM.md) ---
@@ -76,8 +95,7 @@ class TemplateService {
 
   /// Wrap a body in the standard empty-row guard on column A so seeded
   /// formula rows render blank until the row is used.
-  static String _guarded(int row, String body) =>
-      '=IF(\$A$row="","",$body)';
+  static String _guarded(int row, String body) => '=IF(\$A$row="","",$body)';
 
   static String? _pattern(CellFormat f) {
     switch (f) {
@@ -189,7 +207,7 @@ class TemplateService {
         sheet(SheetSchema.fixedExpenses, 5,
             tab: orange, rows: fixedExpenseRows + 12, cols: 6),
         sheet(SheetSchema.spendingLog, 6,
-            tab: orange, rows: spendingLogRows + 10, cols: 8),
+            tab: orange, rows: spendingLogRows + 10, cols: 10),
         sheet(SheetSchema.goals, 7, tab: purple, rows: goalRows + 10, cols: 10),
         sheet(SheetSchema.loans, 8, tab: purple, rows: loanRows + 10, cols: 11),
         sheet(SheetSchema.portfolio, 9,
@@ -214,6 +232,7 @@ class TemplateService {
       ..._budgetValues(),
       ..._fixedExpensesValues(),
       ..._spendingLogValues(),
+      ..._spendingBreakdownValues(),
       ..._goalsValues(),
       ..._loansValues(),
       ..._portfolioValues(),
@@ -265,16 +284,16 @@ class TemplateService {
 
   List<sheets.ValueRange> _budgetValues() {
     return [
-      _formulaColumn(SheetSchema.budget, 3, budgetRows,
-          (r) => _guarded(r, 'B$r*C$r/100')),
-      _formulaColumn(SheetSchema.budget, 5, budgetRows,
-          (r) => _guarded(r, 'B$r*E$r/100')),
-      _formulaColumn(SheetSchema.budget, 7, budgetRows,
-          (r) => _guarded(r, 'B$r*G$r/100')),
+      _formulaColumn(
+          SheetSchema.budget, 3, budgetRows, (r) => _guarded(r, 'B$r*C$r/100')),
+      _formulaColumn(
+          SheetSchema.budget, 5, budgetRows, (r) => _guarded(r, 'B$r*E$r/100')),
+      _formulaColumn(
+          SheetSchema.budget, 7, budgetRows, (r) => _guarded(r, 'B$r*G$r/100')),
       _formulaColumn(SheetSchema.budget, 8, budgetRows,
           (r) => _guarded(r, '100-C$r-E$r-G$r')),
-      _formulaColumn(SheetSchema.budget, 9, budgetRows,
-          (r) => _guarded(r, 'B$r*I$r/100')),
+      _formulaColumn(
+          SheetSchema.budget, 9, budgetRows, (r) => _guarded(r, 'B$r*I$r/100')),
     ];
   }
 
@@ -324,26 +343,26 @@ class TemplateService {
   }
 
   List<sheets.ValueRange> _goalsValues() {
-    String monthsLeft(int r) => _guarded(
-        r, 'IF(C$r="","",MAX(0,DATEDIF(TODAY(),C$r,"M")))');
+    String monthsLeft(int r) =>
+        _guarded(r, 'IF(C$r="","",MAX(0,DATEDIF(TODAY(),C$r,"M")))');
     return [
       _formulaColumn(SheetSchema.goals, 3, goalRows, monthsLeft),
       _formulaColumn(SheetSchema.goals, 4, goalRows,
           (r) => _guarded(r, 'IF(D$r>0,(B$r-F$r)/D$r,0)')),
-      _formulaColumn(SheetSchema.goals, 6, goalRows,
-          (r) => _guarded(r, 'B$r-F$r')),
+      _formulaColumn(
+          SheetSchema.goals, 6, goalRows, (r) => _guarded(r, 'B$r-F$r')),
       _formulaColumn(SheetSchema.goals, 7, goalRows,
           (r) => _guarded(r, 'IF(B$r>0,F$r/B$r*100,0)')),
     ];
   }
 
   List<sheets.ValueRange> _loansValues() {
-    String monthsLeft(int r) => _guarded(
-        r, 'IF(D$r="","",MAX(0,DATEDIF(TODAY(),D$r,"M")))');
+    String monthsLeft(int r) =>
+        _guarded(r, 'IF(D$r="","",MAX(0,DATEDIF(TODAY(),D$r,"M")))');
     return [
       _formulaColumn(SheetSchema.loans, 4, loanRows, monthsLeft),
-      _formulaColumn(SheetSchema.loans, 6, loanRows,
-          (r) => _guarded(r, 'B$r-F$r')),
+      _formulaColumn(
+          SheetSchema.loans, 6, loanRows, (r) => _guarded(r, 'B$r-F$r')),
       _formulaColumn(SheetSchema.loans, 7, loanRows,
           (r) => _guarded(r, 'IF(E$r>0,G$r/E$r,0)')),
       _formulaColumn(SheetSchema.loans, 8, loanRows,
@@ -361,8 +380,8 @@ class TemplateService {
       // it with a manual value for assets without a ticker (input role).
       _formulaColumn(sheet, 4, portfolioRows,
           (r) => _guarded(r, 'IF(OR(B$r="",C$r=""),"",C$r*D$r)')),
-      _formulaColumn(sheet, 6, portfolioRows,
-          (r) => _guarded(r, 'IF(E$r="","",E$r-F$r)')),
+      _formulaColumn(
+          sheet, 6, portfolioRows, (r) => _guarded(r, 'IF(E$r="","",E$r-F$r)')),
       _formulaColumn(sheet, 7, portfolioRows,
           (r) => _guarded(r, 'IF(F$r>0,(E$r-F$r)/F$r*100,0)')),
       sheets.ValueRange(
@@ -380,10 +399,10 @@ class TemplateService {
     const budget = SheetSchema.budget;
     const budgetLast = budgetRows + 1;
 
-    String plan(int r, String col) =>
-        _guarded(r,
-            "IFERROR(INDEX('$budget'!\$$col\$2:\$$col\$$budgetLast,"
-            "MATCH(\$A$r,'$budget'!\$A\$2:\$A\$$budgetLast,0)),\"\")");
+    String plan(int r, String col) => _guarded(
+        r,
+        "IFERROR(INDEX('$budget'!\$$col\$2:\$$col\$$budgetLast,"
+        "MATCH(\$A$r,'$budget'!\$A\$2:\$A\$$budgetLast,0)),\"\")");
     // Savings/portfolio are balances in Net Worth, so the monthly actual
     // is the month-over-month delta (first data row: the balance itself).
     String delta(int r, String col) => r == 2
@@ -437,20 +456,17 @@ class TemplateService {
     return [
       _formulaColumn(SheetSchema.projection, 4, projectionRows,
           (r) => _guarded(r, 'D$r*12')),
-      _formulaColumn(
-          SheetSchema.projection,
-          7,
-          projectionRows,
-          (r) => r == 2
-              ? _guarded(r, 'E$r')
-              : _guarded(r, 'H${r - 1}+E$r')),
+      _formulaColumn(SheetSchema.projection, 7, projectionRows,
+          (r) => r == 2 ? _guarded(r, 'E$r') : _guarded(r, 'H${r - 1}+E$r')),
+      // Monthly-contribution FV (see the schema comment on this column).
       _formulaColumn(
           SheetSchema.projection,
           8,
           projectionRows,
           (r) => r == 2
-              ? _guarded(r, 'E$r*(1+F$r/100)')
-              : _guarded(r, '(I${r - 1}+E$r)*(1+F$r/100)')),
+              ? _guarded(r, 'FV(POWER(1+F$r/100,1/12)-1,12,-D$r,0,0)')
+              : _guarded(
+                  r, 'FV(POWER(1+F$r/100,1/12)-1,12,-D$r,-I${r - 1},0)')),
       _formulaColumn(SheetSchema.projection, 9, projectionRows,
           (r) => _guarded(r, 'I$r-H$r')),
       _formulaColumn(SheetSchema.projection, 14, projectionRows,
@@ -527,7 +543,12 @@ class TemplateService {
           ['Assets', latest('E'), '', ''],
           ['', '', '', ''],
           ['THIS MONTH', '', '', ''],
-          ['Variable spending so far', "='${SheetSchema.spendingLog}'!F2", '', ''],
+          [
+            'Variable spending so far',
+            "='${SheetSchema.spendingLog}'!F2",
+            '',
+            ''
+          ],
           [
             'Variable budget',
             "=IFERROR(LOOKUP(2,1/('$budget'!\$J\$2:\$J\$$budgetLast<>\"\"),"
@@ -570,57 +591,87 @@ class TemplateService {
     final rows = <List<Object>>[
       ['Welcome to FinWise 👋'],
       [''],
-      ['FinWise is a complete personal finance tracker: budget, spending, '
-          'goals, loans, investments and net worth — all in this one '
-          'spreadsheet. No add-ons, no scripts.'],
+      [
+        'FinWise is a complete personal finance tracker: budget, spending, '
+            'goals, loans, investments and net worth — all in this one '
+            'spreadsheet. No add-ons, no scripts.'
+      ],
       [''],
       ['QUICK START'],
       ['1. Open Settings and pick your currency and starting month.'],
-      ['2. In Budget, enter this month\'s income and how you want to split '
-          'it (savings / investments / fixed expenses %).'],
-      ['3. Log day-to-day spending in Spending Log — pick a category from '
-          'the dropdown.'],
-      ['4. Once a month, add a row in Net Worth with your account balances. '
-          'The Dashboard updates by itself.'],
+      [
+        '2. In Budget, enter this month\'s income and how you want to split '
+            'it (savings / investments / fixed expenses %).'
+      ],
+      [
+        '3. Log day-to-day spending in Spending Log — pick a category from '
+            'the dropdown.'
+      ],
+      [
+        '4. Once a month, add a row in Net Worth with your account balances. '
+            'The Dashboard updates by itself.'
+      ],
       [''],
       ['HOW TO READ THE CELLS'],
       ['White cells — yours to edit.'],
-      ['Mint cells — calculated automatically. You\'ll get a warning if you '
-          'try to edit one (you can always undo).'],
-      ['Grey cells / the hidden _App tab — used by the FinWise mobile app. '
-          'Leave them be.'],
+      [
+        'Mint cells — calculated automatically. You\'ll get a warning if you '
+            'try to edit one (you can always undo).'
+      ],
+      [
+        'Grey cells / the hidden _App tab — used by the FinWise mobile app. '
+            'Leave them be.'
+      ],
       [''],
       ['THE TABS'],
       ['Dashboard — your numbers at a glance. Nothing to fill in here.'],
       ['Settings — currency, starting month, spending categories.'],
       ['Net Worth — monthly snapshot of balances; net worth is computed.'],
       ['Budget — plan each month\'s income split.'],
-      ['Fixed Expenses — recurring monthly costs (rent, phone…). Loan '
-          'payments and goal savings are pulled in automatically.'],
+      [
+        'Fixed Expenses — recurring monthly costs (rent, phone…). Loan '
+            'payments and goal savings are pulled in automatically.'
+      ],
       ['Spending Log — every variable expense, one row each.'],
-      ['Goals — what you\'re saving for; required monthly saving is '
-          'computed.'],
+      [
+        'Goals — what you\'re saving for; required monthly saving is '
+            'computed.'
+      ],
       ['Loans — what you\'re paying off; outstanding amount is computed.'],
-      ['Portfolio — investments. Add a ticker (e.g. NASDAQ:VOO) and the '
-          'price updates live via GOOGLEFINANCE.'],
-      ['Performance — your plan vs. what actually happened, per month. '
-          'Fully automatic.'],
-      ['Projection — long-term wealth projection, plan vs. actual per '
-          'year.'],
+      [
+        'Portfolio — investments. Add a ticker (e.g. NASDAQ:VOO) and the '
+            'price updates live via GOOGLEFINANCE.'
+      ],
+      [
+        'Performance — your plan vs. what actually happened, per month. '
+            'Fully automatic.'
+      ],
+      [
+        'Projection — long-term wealth projection, plan vs. actual per '
+            'year.'
+      ],
       [''],
       ['FAQ'],
-      ['Can I add rows? Yes — tables have room pre-formatted. If you ever '
-          'run out, copy the last empty row down so formulas come along.'],
-      ['Can I rename tabs or headers? Better not — the FinWise app finds '
-          'your data by these names.'],
-      ['Does this work in Excel? Mostly. Live stock prices '
-          '(GOOGLEFINANCE) freeze to their last value when downloaded as '
-          '.xlsx.'],
+      [
+        'Can I add rows? Yes — tables have room pre-formatted. If you ever '
+            'run out, copy the last empty row down so formulas come along.'
+      ],
+      [
+        'Can I rename tabs or headers? Better not — the FinWise app finds '
+            'your data by these names.'
+      ],
+      [
+        'Does this work in Excel? Mostly. Live stock prices '
+            '(GOOGLEFINANCE) freeze to their last value when downloaded as '
+            '.xlsx.'
+      ],
       [''],
       ['GET THE APP 📱'],
-      ['This sheet pairs with the FinWise mobile app: log spending in two '
-          'taps, monthly update wizard, charts and insights — synced with '
-          'this spreadsheet.'],
+      [
+        'This sheet pairs with the FinWise mobile app: log spending in two '
+            'taps, monthly update wizard, charts and insights — synced with '
+            'this spreadsheet.'
+      ],
       [''],
       ['Template version 2026.3'],
     ];
@@ -659,6 +710,217 @@ class TemplateService {
       ..._conditionalFormatRequests(ids),
       ..._protectionRequests(ids),
       ..._layoutRequests(ids),
+      ..._chartRequests(ids),
+    ];
+  }
+
+  // =====================================================================
+  // Dashboard charts
+  // =====================================================================
+
+  /// One-off: add the dashboard charts (and the spending-breakdown helper
+  /// block that feeds the pie) to the ACTIVE spreadsheet — for sheets
+  /// generated or migrated before charts existed. Running it twice
+  /// duplicates the charts.
+  Future<bool> addDashboardChartsToActiveSheet() async {
+    final client = await _authService.getAuthenticatedClient();
+    if (client == null) return false;
+    final spreadsheetId = await SheetsClient().activeSpreadsheetId();
+    if (spreadsheetId == null) return false;
+    final api = sheets.SheetsApi(client);
+
+    final meta = await api.spreadsheets.get(
+      spreadsheetId,
+      $fields: 'sheets.properties(sheetId,title,gridProperties.columnCount)',
+    );
+    final ids = <String, int>{
+      for (final s in meta.sheets ?? <sheets.Sheet>[])
+        if (s.properties?.title != null && s.properties?.sheetId != null)
+          s.properties!.title!: s.properties!.sheetId!,
+    };
+    const needed = [
+      SheetSchema.dashboard,
+      SheetSchema.netWorth,
+      SheetSchema.spendingLog,
+      SheetSchema.projection,
+    ];
+    if (needed.any((title) => !ids.containsKey(title))) return false;
+
+    // Sheets created before the charts existed have an 8-column Spending
+    // Log grid; the helper block needs columns H and I.
+    final logSheet = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.spendingLog);
+    final logCols = logSheet.properties?.gridProperties?.columnCount ?? 0;
+    if (logCols < 9) {
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(requests: [
+          sheets.Request(
+            appendDimension: sheets.AppendDimensionRequest(
+              sheetId: ids[SheetSchema.spendingLog],
+              dimension: 'COLUMNS',
+              length: 9 - logCols,
+            ),
+          ),
+        ]),
+        spreadsheetId,
+      );
+    }
+
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: _spendingBreakdownValues(),
+      ),
+      spreadsheetId,
+    );
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(requests: _chartRequests(ids)),
+      spreadsheetId,
+    );
+    return true;
+  }
+
+  /// Spending-by-category helper block (Spending Log H:I) feeding the
+  /// dashboard pie chart. Categories mirror the Settings list, so user
+  /// edits there flow through automatically.
+  List<sheets.ValueRange> _spendingBreakdownValues() {
+    const sheet = SheetSchema.spendingLog;
+    const last = spendingLogRows + 1;
+    final rows = <List<Object?>>[
+      ['Category', 'This Month'],
+      for (var i = 0; i < defaultSpendingCategories.length; i++)
+        [
+          '=IFERROR(INDEX('
+              '${SheetSchema.rangeSettingsExpenseCategories},${i + 1}),"")',
+          '=IF(H${i + 2}="","",'
+              'SUMIFS(\$D\$2:\$D\$$last,\$B\$2:\$B\$$last,H${i + 2},'
+              '\$A\$2:\$A\$$last,">="&EOMONTH(TODAY(),-1)+1,'
+              '\$A\$2:\$A\$$last,"<="&EOMONTH(TODAY(),0)))',
+        ],
+    ];
+    return [
+      sheets.ValueRange(range: "'$sheet'!H1:I${rows.length}", values: rows),
+    ];
+  }
+
+  /// Four embedded charts on the Dashboard (2x2 grid below the number
+  /// blocks): net worth trend, composition, this month's spending pie, and
+  /// projection plan-vs-actual.
+  List<sheets.Request> _chartRequests(Map<String, int> ids) {
+    final dashboardId = ids[SheetSchema.dashboard]!;
+    final nwId = ids[SheetSchema.netWorth]!;
+    final logId = ids[SheetSchema.spendingLog]!;
+    final projectionId = ids[SheetSchema.projection]!;
+
+    sheets.GridRange column(int sheetId, int col, int lastRow1,
+            {int firstRow1 = 1}) =>
+        sheets.GridRange(
+          sheetId: sheetId,
+          startRowIndex: firstRow1 - 1,
+          endRowIndex: lastRow1,
+          startColumnIndex: col,
+          endColumnIndex: col + 1,
+        );
+
+    sheets.ChartData data(sheets.GridRange range) => sheets.ChartData(
+        sourceRange: sheets.ChartSourceRange(sources: [range]));
+
+    sheets.Request chart(sheets.ChartSpec spec, {required int slot}) =>
+        sheets.Request(
+          addChart: sheets.AddChartRequest(
+            chart: sheets.EmbeddedChart(
+              spec: spec,
+              position: sheets.EmbeddedObjectPosition(
+                overlayPosition: sheets.OverlayPosition(
+                  anchorCell: sheets.GridCoordinate(
+                    sheetId: dashboardId,
+                    rowIndex: 33,
+                    columnIndex: 0,
+                  ),
+                  offsetXPixels: (slot % 2) * 480,
+                  offsetYPixels: (slot ~/ 2) * 310,
+                  widthPixels: 460,
+                  heightPixels: 290,
+                ),
+              ),
+            ),
+          ),
+        );
+
+    sheets.BasicChartSeries series(sheets.GridRange range,
+            {sheets.Color? color}) =>
+        sheets.BasicChartSeries(
+          series: data(range),
+          targetAxis: 'LEFT_AXIS',
+          colorStyle: color == null ? null : sheets.ColorStyle(rgbColor: color),
+        );
+
+    sheets.ChartSpec basic(
+      String title,
+      sheets.GridRange domain,
+      List<sheets.BasicChartSeries> seriesList, {
+      String type = 'LINE',
+      String? stacked,
+    }) =>
+        sheets.ChartSpec(
+          title: title,
+          basicChart: sheets.BasicChartSpec(
+            chartType: type,
+            stackedType: stacked,
+            headerCount: 1,
+            legendPosition: 'BOTTOM_LEGEND',
+            domains: [sheets.BasicChartDomain(domain: data(domain))],
+            series: seriesList,
+          ),
+        );
+
+    const nwLast = netWorthRows + 1;
+    const projLast = projectionRows + 1;
+    const categoriesLast = 17; // defaultSpendingCategories.length + 1
+
+    return [
+      chart(
+        basic('Net worth over time', column(nwId, 0, nwLast),
+            [series(column(nwId, 7, nwLast), color: _mintDark)]),
+        slot: 0,
+      ),
+      chart(
+        basic(
+          'Savings · Portfolio · Assets',
+          column(nwId, 0, nwLast),
+          [
+            series(column(nwId, 2, nwLast)),
+            series(column(nwId, 3, nwLast)),
+            series(column(nwId, 4, nwLast)),
+          ],
+          type: 'AREA',
+          stacked: 'STACKED',
+        ),
+        slot: 1,
+      ),
+      chart(
+        sheets.ChartSpec(
+          title: "This month's spending",
+          pieChart: sheets.PieChartSpec(
+            legendPosition: 'RIGHT_LEGEND',
+            domain: data(column(logId, 7, categoriesLast, firstRow1: 2)),
+            series: data(column(logId, 8, categoriesLast, firstRow1: 2)),
+          ),
+        ),
+        slot: 2,
+      ),
+      chart(
+        basic('Projection: plan vs actual', column(projectionId, 0, projLast), [
+          series(column(projectionId, 8, projLast), color: _mintDark),
+          series(column(projectionId, 13, projLast)),
+        ]),
+        slot: 3,
+      ),
+      // Helper-block formatting.
+      _cellFormat(_range(logId, r1: 1, r2: 1, c1: 7, c2: 8),
+          bold: true, fg: _ink),
+      _cellFormat(_range(logId, r1: 2, r2: categoriesLast, c1: 8, c2: 8),
+          numberPattern: _pattern(CellFormat.currency)),
     ];
   }
 
@@ -781,8 +1043,7 @@ class TemplateService {
                     foregroundColor: fg, bold: bold, fontSize: fontSize)
                 : null,
             numberFormat: numberPattern != null
-                ? sheets.NumberFormat(
-                    type: numberType, pattern: numberPattern)
+                ? sheets.NumberFormat(type: numberType, pattern: numberPattern)
                 : null,
             wrapStrategy: wrap,
           ),
@@ -840,8 +1101,10 @@ class TemplateService {
       _cellFormat(_range(dashboardId, r1: 2, r2: 2, c1: 0, c2: 0),
           fg: _ink, fontSize: 11),
       for (final headerRow in [4, 10, 15, 22, 27])
-        _cellFormat(_range(dashboardId, r1: headerRow, r2: headerRow, c1: 0, c2: 3),
-            fg: _mintDark, bold: true),
+        _cellFormat(
+            _range(dashboardId, r1: headerRow, r2: headerRow, c1: 0, c2: 3),
+            fg: _mintDark,
+            bold: true),
       _cellFormat(_range(dashboardId, r1: 5, r2: 5, c1: 1, c2: 1),
           bold: true, fontSize: 16, numberPattern: currency),
       _cellFormat(_range(dashboardId, r1: 6, r2: 8, c1: 1, c2: 1),
@@ -1076,10 +1339,10 @@ class TemplateService {
         fg: _red,
       ),
       // Goal / loan progress gradients.
-      progressGradient(
-          _range(ids[SheetSchema.goals]!, r1: 2, r2: goalRows + 1, c1: 7, c2: 7)),
-      progressGradient(
-          _range(ids[SheetSchema.loans]!, r1: 2, r2: loanRows + 1, c1: 8, c2: 8)),
+      progressGradient(_range(ids[SheetSchema.goals]!,
+          r1: 2, r2: goalRows + 1, c1: 7, c2: 7)),
+      progressGradient(_range(ids[SheetSchema.loans]!,
+          r1: 2, r2: loanRows + 1, c1: 8, c2: 8)),
       // Portfolio profit red/green.
       boolRule(
         [

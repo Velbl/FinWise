@@ -233,9 +233,10 @@ class SheetSchema {
       ColumnSpec(1, 'Target Amount', CellRole.input, CellFormat.currency),
       ColumnSpec(2, 'Target Date', CellRole.input, CellFormat.date),
       ColumnSpec(3, 'Months Left', CellRole.formula, CellFormat.integer,
-          formulaTemplate: '=IF(C{row}="","",MAX(0,DATEDIF(TODAY(),C{row},"M")))'),
-      ColumnSpec(4, 'Monthly Saving Needed', CellRole.formula,
-          CellFormat.currency,
+          formulaTemplate:
+              '=IF(C{row}="","",MAX(0,DATEDIF(TODAY(),C{row},"M")))'),
+      ColumnSpec(
+          4, 'Monthly Saving Needed', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=IF(D{row}>0,(B{row}-F{row})/D{row},0)'),
       ColumnSpec(5, 'Saved So Far', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Remaining', CellRole.formula, CellFormat.currency,
@@ -255,7 +256,8 @@ class SheetSchema {
       ColumnSpec(2, 'Interest Rate %', CellRole.input, CellFormat.percent),
       ColumnSpec(3, 'Target Payoff Date', CellRole.input, CellFormat.date),
       ColumnSpec(4, 'Months Left', CellRole.formula, CellFormat.integer,
-          formulaTemplate: '=IF(D{row}="","",MAX(0,DATEDIF(TODAY(),D{row},"M")))'),
+          formulaTemplate:
+              '=IF(D{row}="","",MAX(0,DATEDIF(TODAY(),D{row},"M")))'),
       ColumnSpec(5, 'Total Paid', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Outstanding', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=B{row}-F{row}'),
@@ -279,8 +281,7 @@ class SheetSchema {
       ColumnSpec(1, 'Ticker', CellRole.input, CellFormat.text),
       ColumnSpec(2, 'Units', CellRole.input, CellFormat.number),
       ColumnSpec(3, 'Live Price', CellRole.formula, CellFormat.currency,
-          formulaTemplate:
-              '=IF(B{row}="","",GOOGLEFINANCE(B{row},"price"))'),
+          formulaTemplate: '=IF(B{row}="","",GOOGLEFINANCE(B{row},"price"))'),
       ColumnSpec(4, 'Balance', CellRole.input, CellFormat.currency),
       ColumnSpec(5, 'Invested', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Profit', CellRole.formula, CellFormat.currency,
@@ -323,8 +324,7 @@ class SheetSchema {
           10, 'Fixed Expenses Plan', CellRole.formula, CellFormat.currency),
       ColumnSpec(
           11, 'Fixed Expenses Actual', CellRole.formula, CellFormat.currency),
-      ColumnSpec(
-          12, 'Fixed Expenses Δ', CellRole.formula, CellFormat.currency),
+      ColumnSpec(12, 'Fixed Expenses Δ', CellRole.formula, CellFormat.currency),
       ColumnSpec(13, 'Variable Plan', CellRole.formula, CellFormat.currency),
       ColumnSpec(14, 'Variable Actual', CellRole.formula, CellFormat.currency),
       ColumnSpec(15, 'Variable Δ', CellRole.formula, CellFormat.currency),
@@ -342,35 +342,38 @@ class SheetSchema {
       ColumnSpec(1, 'Age', CellRole.input, CellFormat.integer),
       ColumnSpec(2, 'Note', CellRole.input, CellFormat.text),
       // --- Plan group ---
-      ColumnSpec(3, 'Plan: Monthly Contribution', CellRole.input,
-          CellFormat.currency),
-      ColumnSpec(4, 'Plan: Annual Contribution', CellRole.formula,
-          CellFormat.currency,
+      ColumnSpec(
+          3, 'Plan: Monthly Contribution', CellRole.input, CellFormat.currency),
+      ColumnSpec(
+          4, 'Plan: Annual Contribution', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=D{row}*12'),
       ColumnSpec(
           5, 'Plan: Expected Return %', CellRole.input, CellFormat.percent),
       ColumnSpec(6, 'Plan: Inflation %', CellRole.input, CellFormat.percent),
-      ColumnSpec(7, 'Plan: Total Invested', CellRole.formula,
-          CellFormat.currency,
-          formulaTemplate: '=IF(ROW()={firstDataRow},E{row},H{prevRow}+E{row})'),
-      ColumnSpec(8, 'Plan: Projected Value', CellRole.formula,
-          CellFormat.currency,
+      ColumnSpec(
+          7, 'Plan: Total Invested', CellRole.formula, CellFormat.currency,
           formulaTemplate:
-              '=IF(ROW()={firstDataRow},E{row}*(1+F{row}/100),(I{prevRow}+E{row})*(1+F{row}/100))'),
-      ColumnSpec(9, 'Plan: Projected Interest', CellRole.formula,
-          CellFormat.currency,
+              '=IF(ROW()={firstDataRow},E{row},H{prevRow}+E{row})'),
+      // Monthly-contribution compounding: each deposit grows from the month
+      // it lands, at the monthly rate equivalent to the annual return
+      // (POWER(1+F,1/12)-1). An annual-lump formula (E*(1+F)) overstates
+      // by giving every deposit a full year of growth.
+      ColumnSpec(
+          8, 'Plan: Projected Value', CellRole.formula, CellFormat.currency,
+          formulaTemplate:
+              '=IF(ROW()={firstDataRow},FV(POWER(1+F{row}/100,1/12)-1,12,-D{row},0,0),FV(POWER(1+F{row}/100,1/12)-1,12,-D{row},-I{prevRow},0))'),
+      ColumnSpec(
+          9, 'Plan: Projected Interest', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=I{row}-H{row}'),
       // --- Actual group ---
       ColumnSpec(10, 'Actual: Annual Contribution', CellRole.input,
           CellFormat.currency),
+      ColumnSpec(11, 'Actual: Return %', CellRole.input, CellFormat.percent),
       ColumnSpec(
-          11, 'Actual: Return %', CellRole.input, CellFormat.percent),
-      ColumnSpec(12, 'Actual: Total Invested', CellRole.input,
-          CellFormat.currency),
-      ColumnSpec(13, 'Actual: Portfolio Value', CellRole.input,
-          CellFormat.currency),
-      ColumnSpec(14, 'Actual: Interest', CellRole.formula,
-          CellFormat.currency,
+          12, 'Actual: Total Invested', CellRole.input, CellFormat.currency),
+      ColumnSpec(
+          13, 'Actual: Portfolio Value', CellRole.input, CellFormat.currency),
+      ColumnSpec(14, 'Actual: Interest', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=N{row}-M{row}'),
       ColumnSpec(15, 'Actual: ROI %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=IF(M{row}>0,O{row}/M{row}*100,0)'),

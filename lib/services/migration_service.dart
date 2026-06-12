@@ -114,6 +114,17 @@ class MigrationService {
     return 0;
   }
 
+  /// Normalise a return/inflation rate to the v3 whole-percent convention
+  /// (7 == 7%). The legacy compounding sheet was user-maintained, so rates
+  /// appear in three styles: fraction (0.07), growth multiplier (1.07), or
+  /// already whole percent (7).
+  static double normalizePercent(double value) {
+    if (value <= 0) return value;
+    if (value <= 0.2) return value * 100; // 0.07 -> 7
+    if (value > 1.0 && value <= 1.2) return (value - 1) * 100; // 1.07 -> 7
+    return value; // 7, 2, 0.5 -> as typed
+  }
+
   /// Fix the legacy year-parser quirk: "23'-24'" means the season ENDING in
   /// 2024, but `CompoundingPerformanceYear.fromRow` returns 2023 (its regex
   /// never matches the `'-` separator). Migration normalises to the end
@@ -645,13 +656,16 @@ class MigrationService {
     for (final p in plan) {
       shared
           .add([p.calendarYear, p.age, p.jobDescription, p.monthlyInvestment]);
-      planPct.add([p.annualInterestRate, p.inflationRate]);
+      planPct.add([
+        normalizePercent(p.annualInterestRate),
+        normalizePercent(p.inflationRate),
+      ]);
       final actual = actualsByYear[p.calendarYear];
       actuals.add(actual == null
           ? ['', '', '', '']
           : [
               actual.annualInvestment,
-              actual.annualInterestRate,
+              normalizePercent(actual.annualInterestRate),
               actual.totalInvested,
               actual.totalPrincipalAmount,
             ]);
@@ -662,7 +676,7 @@ class MigrationService {
       planPct.add(['', '']);
       actuals.add([
         actual.annualInvestment,
-        actual.annualInterestRate,
+        normalizePercent(actual.annualInterestRate),
         actual.totalInvested,
         actual.totalPrincipalAmount,
       ]);

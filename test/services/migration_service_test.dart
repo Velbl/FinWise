@@ -32,6 +32,24 @@ void main() {
     });
   });
 
+  group('MigrationService.normalizePercent', () {
+    test('converts fraction-style rates (0.07 -> 7)', () {
+      expect(MigrationService.normalizePercent(0.07), closeTo(7, 1e-9));
+      expect(MigrationService.normalizePercent(0.02), closeTo(2, 1e-9));
+    });
+
+    test('converts multiplier-style rates (1.07 -> 7)', () {
+      expect(MigrationService.normalizePercent(1.07), closeTo(7, 1e-9));
+    });
+
+    test('keeps whole-percent values and zero as typed', () {
+      expect(MigrationService.normalizePercent(7), 7);
+      expect(MigrationService.normalizePercent(2.5), 2.5);
+      expect(MigrationService.normalizePercent(0.5), 0.5);
+      expect(MigrationService.normalizePercent(0), 0);
+    });
+  });
+
   group('MigrationService.normalizeYear', () {
     test("fixes the legacy quirk: split labels mean the END year", () {
       // The legacy parser returns 2023 for "23'-24'" (pinned by the

@@ -189,6 +189,40 @@ class SettingsButton extends StatelessWidget {
               ),
             ),
           ),
+        // Dev-only: inject the dashboard charts into the live v3 sheet.
+        if (kDebugMode)
+          PopupMenuItem<String>(
+            enabled: false,
+            child: InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _addDashboardCharts(context);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 12,
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.insert_chart_outlined,
+                      color: Color(0xFFFFB84D),
+                      size: 20,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Add dashboard charts (dev)',
+                      style: TextStyle(
+                        color: Color(0xFFFFB84D),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         // Dev-only: migrate the live v2026.2 sheet to v2026.3 (Phase 3).
         if (kDebugMode)
           PopupMenuItem<String>(
@@ -225,6 +259,40 @@ class SettingsButton extends StatelessWidget {
           ),
       ],
     );
+  }
+
+  Future<void> _addDashboardCharts(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Adding dashboard charts… (run this only once — '
+            'repeating it duplicates the charts)'),
+        duration: Duration(seconds: 30),
+      ),
+    );
+
+    try {
+      final ok = await TemplateService().addDashboardChartsToActiveSheet();
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(ok
+              ? 'Dashboard charts added — check the Dashboard sheet.'
+              : 'Could not add charts (is the active sheet v2026.3?).'),
+          backgroundColor: ok ? const Color(0xFF4ECDC4) : Colors.red,
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Adding charts failed: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    }
   }
 
   Future<void> _runMigration(BuildContext context) async {
