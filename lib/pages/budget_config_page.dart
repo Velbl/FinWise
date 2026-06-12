@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import 'monthly_update_page.dart';
 
@@ -21,7 +21,7 @@ class BudgetConfigPage extends StatefulWidget {
 }
 
 class _BudgetConfigPageState extends State<BudgetConfigPage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   final AppSettingsService _settings = AppSettingsService();
 
   bool _isLoading = true;

@@ -1,0 +1,91 @@
+import '../../models/loan.dart';
+import '../sheet_schema.dart';
+import '../sheets_client.dart';
+import 'sheet_values.dart';
+
+/// v2026.3 Loans sheet access (named range `Loans_Table`).
+///
+/// Input columns: A Name, B Principal, C Interest Rate %, D Target Payoff
+/// Date, F Total Paid. E/G/H/I are seeded formulas (months left,
+/// outstanding, monthly payment, progress %). All inputs live on the [Loan]
+/// model, so updates rewrite the whole input surface with blank padding.
+class LoansService {
+  static final LoansService _instance = LoansService._internal();
+  factory LoansService() => _instance;
+  LoansService._internal();
+
+  final SheetsClient _client = SheetsClient();
+
+  Future<List<Loan>?> fetchLoans() async {
+    final rows = await _client.read(
+      SheetSchema.rangeLoansTable,
+      unformatted: true,
+    );
+    if (rows == null || rows.isEmpty) return null;
+
+    final loans = <Loan>[];
+    var index = 0;
+    for (final row in rows.skip(1)) {
+      if (rowIsEmpty(row)) break;
+      index++;
+      final name = asText(row[0]);
+      loans.add(Loan(
+        id: '${name}_$index',
+        name: name,
+        principalAmount: asDouble(cellAt(row, 1)) ?? 0.0,
+        interestRate: asDouble(cellAt(row, 2)) ?? 0.0,
+        targetDate: asDate(cellAt(row, 3)),
+        monthsLeft: asInt(cellAt(row, 4)),
+        totalPaymentsMade: asDouble(cellAt(row, 5)) ?? 0.0,
+        outstandingBalance: asDouble(cellAt(row, 6)) ?? 0.0,
+        monthlyPayment: asDouble(cellAt(row, 7)) ?? 0.0,
+        completedFromExcel: asDouble(cellAt(row, 8)),
+      ));
+    }
+    return loans;
+  }
+
+  Future<bool> updateLoans(List<Loan> loans) async {
+    final loc = await _client.namedRange(SheetSchema.rangeLoansTable);
+    if (loc == null) return false;
+
+    final inputBlock = <List<Object?>>[
+      for (final loan in loans)
+        [
+          loan.name,
+          loan.principalAmount,
+          loan.interestRate,
+          loan.targetDate != null ? dateOut(loan.targetDate!) : '',
+        ],
+    ];
+    final paidBlock = <List<Object?>>[
+      for (final loan in loans) [loan.totalPaymentsMade],
+    ];
+    while (inputBlock.length < loc.dataRowCount) {
+      inputBlock.add(['', '', '', '']);
+      paidBlock.add(['']);
+    }
+
+    final lastRow = loc.firstDataRow1 + inputBlock.length - 1;
+    return _client.writeBatch({
+      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 0, col2: 3):
+          inputBlock,
+      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 5, col2: 5):
+          paidBlock,
+    });
+  }
+
+  Future<bool> addLoan(Loan loan) async {
+    final loans = await fetchLoans();
+    if (loans == null) return false;
+    return updateLoans([...loans, loan]);
+  }
+
+  Future<bool> deleteLoan(Loan loan) async {
+    final loans = await fetchLoans();
+    if (loans == null) return false;
+    loans.removeWhere(
+        (existing) => existing.id == loan.id || existing.name == loan.name);
+    return updateLoans(loans);
+  }
+}

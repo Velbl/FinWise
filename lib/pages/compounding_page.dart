@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../models/compounding_data.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 
 class CompoundingPage extends StatefulWidget {
@@ -709,7 +709,7 @@ class _PlanTab extends StatefulWidget {
 }
 
 class _PlanTabState extends State<_PlanTab> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   List<CompoundingPlanYear>? _planYears;
   bool _isLoading = true;
   bool _isSaving = false;
@@ -1324,7 +1324,7 @@ class _PerformanceTab extends StatefulWidget {
 }
 
 class _PerformanceTabState extends State<_PerformanceTab> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   List<CompoundingPerformanceYear>? _performanceYears;
   List<CompoundingPlanYear>? _planYears;
   bool _isLoading = true;

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
 
@@ -20,7 +20,7 @@ enum SortOrder {
 }
 
 class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   final Map<String, double> _expenses = {};
   bool _isLoading = true;
   String? _errorMessage;

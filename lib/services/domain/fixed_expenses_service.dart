@@ -1,0 +1,91 @@
+import '../sheet_schema.dart';
+import '../sheets_client.dart';
+import 'sheet_values.dart';
+
+/// v2026.3 Fixed Expenses sheet access (named range `FixedExpenses_Table`,
+/// columns: Category | Monthly Amount).
+///
+/// Two rows are cross-sheet formulas seeded by the template ("Loan payments
+/// (auto)", "Goal contributions (auto)"); they replace the legacy app-side
+/// loan/goal sync writes. Updates rewrite the user rows around them and
+/// re-emit their formula text untouched.
+class FixedExpensesService {
+  static final FixedExpensesService _instance =
+      FixedExpensesService._internal();
+  factory FixedExpensesService() => _instance;
+  FixedExpensesService._internal();
+
+  final SheetsClient _client = SheetsClient();
+
+  Future<Map<String, double>?> fetchFixedExpensesFromFinances() async {
+    final rows = await _client.read(
+      SheetSchema.rangeFixedExpensesTable,
+      unformatted: true,
+    );
+    if (rows == null || rows.isEmpty) return null;
+
+    final expenses = <String, double>{};
+    for (final row in rows.skip(1)) {
+      if (rowIsEmpty(row)) continue;
+      expenses[asText(row[0])] = asDouble(cellAt(row, 1)) ?? 0.0;
+    }
+    return expenses;
+  }
+
+  Future<bool> updateFixedExpensesInFinances(
+      Map<String, double> expenses) async {
+    final loc = await _client.namedRange(SheetSchema.rangeFixedExpensesTable);
+    if (loc == null) return false;
+
+    // Formula render: auto rows are the ones whose amount starts with '='.
+    final rows = await _client.read(
+      SheetSchema.rangeFixedExpensesTable,
+      formulas: true,
+    );
+    if (rows == null || rows.isEmpty) return false;
+
+    final autoRows = <List<Object?>>[];
+    for (final row in rows.skip(1)) {
+      if (rowIsEmpty(row)) continue;
+      final amount = asText(cellAt(row, 1));
+      if (amount.startsWith('=')) {
+        autoRows.add([asText(row[0]), amount]);
+      }
+    }
+    final autoNames = autoRows.map((row) => row[0]).toSet();
+
+    final data = <List<Object?>>[
+      for (final entry in expenses.entries)
+        if (!autoNames.contains(entry.key)) [entry.key, entry.value],
+      ...autoRows,
+    ];
+    while (data.length < loc.dataRowCount) {
+      data.add(['', '']);
+    }
+
+    return _client.write(
+      loc.a1(
+        row1: loc.firstDataRow1,
+        row2: loc.firstDataRow1 + data.length - 1,
+        col1: 0,
+        col2: 1,
+      ),
+      data,
+    );
+  }
+
+  Future<bool> deleteFixedExpenseRow(String name) async {
+    final expenses = await fetchFixedExpensesFromFinances();
+    if (expenses == null) return false;
+    expenses.remove(name);
+    // Auto rows are preserved by updateFixedExpensesInFinances regardless.
+    return updateFixedExpensesInFinances(expenses);
+  }
+
+  /// Loan payments flow into Fixed Expenses via the seeded cross-sheet
+  /// formula — the legacy sync write is obsolete.
+  Future<void> addOrUpdateLoanFixedExpense(
+      String loanName, double monthlyPaymentEur) async {}
+
+  Future<void> removeLoanFixedExpense(String loanName) async {}
+}

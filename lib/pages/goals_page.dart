@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/goal.dart';
 import '../widgets/settings_button.dart';
@@ -22,7 +22,7 @@ class GoalsPage extends StatefulWidget {
 }
 
 class _GoalsPageState extends State<GoalsPage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   List<Goal> _goals = [];
   bool _isLoading = true;
   bool _hasChanges = false;

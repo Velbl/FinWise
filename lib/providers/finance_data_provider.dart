@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../models/networth_data.dart';
 import '../models/goal.dart';
 import '../models/loan.dart';
@@ -8,7 +8,7 @@ import '../models/portfolio_data.dart';
 /// Centralized state management for all financial data
 /// Implements caching with smart invalidation to minimize API calls
 class FinanceDataProvider with ChangeNotifier {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
 
   // Cache duration (5 minutes)
   static const Duration _cacheDuration = Duration(minutes: 5);

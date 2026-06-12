@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'services/google_auth_service.dart';
-import 'services/google_sheets_service.dart';
+import 'services/finance_repository.dart';
 import 'services/app_settings_service.dart';
 import 'models/networth_data.dart';
 import 'widgets/networth_chart.dart';
@@ -73,7 +73,7 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final GoogleAuthService _authService = GoogleAuthService();
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
 
   bool _isSignedIn = false;
   bool _isLoading = false;

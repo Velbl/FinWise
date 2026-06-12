@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import '../providers/finance_data_provider.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
 import '../widgets/settings_button.dart';
@@ -23,7 +23,7 @@ class LoanDetailPage extends StatefulWidget {
 }
 
 class _LoanDetailPageState extends State<LoanDetailPage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   late Loan _loan;
   bool _isSaving = false;
 

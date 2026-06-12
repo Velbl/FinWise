@@ -4,7 +4,7 @@ import 'package:fl_chart/fl_chart.dart';
 import '../providers/finance_data_provider.dart';
 import '../models/portfolio_data.dart';
 import '../models/analytics_data.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
 import 'compounding_page.dart';
@@ -17,7 +17,7 @@ class PortfolioPage extends StatefulWidget {
 }
 
 class _PortfolioPageState extends State<PortfolioPage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
   PortfolioData? _portfolioData;
   bool _isLoading = true;
   String? _errorMessage;

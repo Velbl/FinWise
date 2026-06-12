@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
-import '../services/google_sheets_service.dart';
+import '../services/finance_repository.dart';
 
 class MonthlyUpdatePage extends StatefulWidget {
   const MonthlyUpdatePage({super.key});
@@ -12,7 +12,7 @@ class MonthlyUpdatePage extends StatefulWidget {
 }
 
 class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
-  final GoogleSheetsService _sheetsService = GoogleSheetsService();
+  final FinanceRepository _sheetsService = FinanceRepository();
 
   bool _isLoading = true;
   bool _isProcessing = false;

@@ -54,17 +54,29 @@ lib/
 ├── providers/
 │   └── finance_data_provider.dart  # Provider-based cache/state for all domains
 ├── services/
-│   ├── google_auth_service.dart    # OAuth singleton (email, spreadsheets, drive.readonly scopes)
-│   ├── google_sheets_service.dart  # ~5.9k-line legacy service: ALL sheet I/O (to be split in Phase 2)
-│   ├── excel_template_service.dart # v2026.2 template generator for new users
+│   ├── finance_repository.dart     # THE data seam: 44 UI-facing methods, each branching
+│   │                               #   per schema version (v3 domain service vs legacy)
+│   ├── sheets_client.dart          # cached spreadsheet discovery, schema detection,
+│   │                               #   named-range resolution + generic read/write/batch
 │   ├── sheet_schema.dart           # v2026.3 schema contract + LegacySchema constants
+│   ├── template_service.dart       # v2026.3 template generator (13 sheets, named ranges)
+│   ├── domain/                     # v2026.3 implementations, one service per sheet domain
+│   │   ├── sheet_values.dart       #   shared parsing (date serials, currency strings, A1)
+│   │   ├── net_worth_service.dart, budget_service.dart, spending_service.dart,
+│   │   ├── fixed_expenses_service.dart, goals_service.dart, loans_service.dart,
+│   │   └── portfolio_service.dart, projection_service.dart
+│   ├── google_auth_service.dart    # OAuth singleton (email, spreadsheets, drive.readonly scopes)
+│   ├── google_sheets_service.dart  # ~5.9k-line legacy v2026.2 service (deleted in Phase 4)
+│   ├── excel_template_service.dart # v2026.2 template generator for new users
 │   ├── google_drive_service.dart, yahoo_finance_service.dart,
 │   └── app_settings_service.dart, loan_export_service.dart
 └── widgets/                      # charts (fl_chart), info cards, nav bar, settings button
 test/
 ├── models/                       # fixture-based parser tests (fromRow, calculators)
-└── services/sheet_schema_test.dart  # schema integrity checks
+└── services/                     # sheet_schema_test (schema integrity), sheet_values_test
 ```
+
+**Data-access rule:** UI code (pages, provider) talks only to `FinanceRepository`. v2026.3 domain services address the sheet exclusively through named ranges (resolved via `SheetsClient.namedRange`) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns.
 
 ## Conventions & Constraints
 
