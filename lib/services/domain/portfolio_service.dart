@@ -83,7 +83,8 @@ class PortfolioService {
     final history = <String, double>{};
     for (final row in rows.skip(1)) {
       if (rowIsEmpty(row)) break;
-      history[asText(row[0])] = asDouble(cellAt(row, investmentsActual)) ?? 0.0;
+      history[periodLabel(row[0])] =
+          asDouble(cellAt(row, investmentsActual)) ?? 0.0;
     }
     return history;
   }

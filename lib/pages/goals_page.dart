@@ -15,7 +15,13 @@ enum GoalSortOrder {
 }
 
 class GoalsPage extends StatefulWidget {
-  const GoalsPage({super.key});
+  /// When true the page renders without its own AppBar (no back button, no
+  /// title) so it can sit inside a [SegmentedDomainPage] tab. Its Scaffold
+  /// and FAB are kept; the lost AppBar actions (sort, conditional save) are
+  /// relocated to a slim in-body toolbar.
+  final bool embedded;
+
+  const GoalsPage({super.key, this.embedded = false});
 
   @override
   State<GoalsPage> createState() => _GoalsPageState();
@@ -186,25 +192,29 @@ class _GoalsPageState extends State<GoalsPage> {
                   decoration: const InputDecoration(
                     labelText: 'Goal Name',
                     hintText: 'e.g., New Car, Vacation',
-                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: targetController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Target Price',
                     hintText: 'Total amount needed',
-                    hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -212,7 +222,8 @@ class _GoalsPageState extends State<GoalsPage> {
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                 ),
@@ -224,20 +235,24 @@ class _GoalsPageState extends State<GoalsPage> {
                   decoration: const InputDecoration(
                     labelText: 'Target Date',
                     hintText: 'When do you want to achieve this?',
-                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon: Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
+                    suffixIcon:
+                        Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                   onTap: () async {
                     final date = await showDatePicker(
                       context: context,
-                      initialDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate:
+                          DateTime.now().add(const Duration(days: 365)),
                       firstDate: DateTime.now(),
                       lastDate: DateTime.now().add(const Duration(days: 3650)),
                       builder: (context, child) {
@@ -255,7 +270,8 @@ class _GoalsPageState extends State<GoalsPage> {
                     if (date != null) {
                       setDialogState(() {
                         selectedDate = date;
-                        dateController.text = '${date.month}/${date.day}/${date.year}';
+                        dateController.text =
+                            '${date.month}/${date.day}/${date.year}';
                       });
                     }
                   },
@@ -341,8 +357,10 @@ class _GoalsPageState extends State<GoalsPage> {
           children: [
             _buildSortOption('Name (A-Z)', GoalSortOrder.nameAsc),
             _buildSortOption('Name (Z-A)', GoalSortOrder.nameDesc),
-            _buildSortOption('Progress (Low to High)', GoalSortOrder.progressAsc),
-            _buildSortOption('Progress (High to Low)', GoalSortOrder.progressDesc),
+            _buildSortOption(
+                'Progress (Low to High)', GoalSortOrder.progressAsc),
+            _buildSortOption(
+                'Progress (High to Low)', GoalSortOrder.progressDesc),
           ],
         ),
       ),
@@ -415,6 +433,30 @@ class _GoalsPageState extends State<GoalsPage> {
     }
   }
 
+  /// Slim action row shown in embedded mode, replacing the AppBar actions
+  /// (sort, and the conditional save) that the container header doesn't host.
+  Widget _buildEmbeddedToolbar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.sort, color: Colors.white),
+            tooltip: 'Sort',
+            onPressed: _showSortDialog,
+          ),
+          if (_hasChanges)
+            IconButton(
+              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
+              tooltip: 'Save changes',
+              onPressed: _saveGoals,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -424,334 +466,372 @@ class _GoalsPageState extends State<GoalsPage> {
 
         return Scaffold(
           backgroundColor: const Color(0xFF14161F),
-          appBar: AppBar(
-            backgroundColor: const Color(0xFF1E2432),
-            elevation: 0,
-            title: const Text(
-              'Goals',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white),
-                onPressed: () async {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Row(
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                            ),
-                          ),
-                          SizedBox(width: 12),
-                          Text('Refreshing from Excel...'),
-                        ],
-                      ),
-                      backgroundColor: Color(0xFF4ECDC4),
-                      duration: Duration(seconds: 30),
+          appBar: widget.embedded
+              ? null
+              : AppBar(
+                  backgroundColor: const Color(0xFF1E2432),
+                  elevation: 0,
+                  title: const Text(
+                    'Goals',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
-                  );
-
-                  final provider = context.read<FinanceDataProvider>();
-                  provider.invalidateGoals();
-                  await _loadGoals();
-
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Row(
-                          children: [
-                            Icon(Icons.check_circle, color: Colors.white, size: 20),
-                            SizedBox(width: 12),
-                            Text('Data refreshed from Excel'),
-                          ],
-                        ),
-                        backgroundColor: Color(0xFF4ECDC4),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.sort, color: Colors.white),
-                onPressed: _showSortDialog,
-              ),
-              if (_hasChanges)
-                IconButton(
-                  icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
-                  onPressed: _saveGoals,
-                ),
-              const SettingsButton(),
-            ],
-          ),
-          body: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF4ECDC4)),
-                )
-              : _errorMessage != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              color: Color(0xFFFF6B6B),
-                              size: 64,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _errorMessage!,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 24),
-                            ElevatedButton(
-                              onPressed: _loadGoals,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF4ECDC4),
-                                foregroundColor: Colors.white,
-                              ),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : sortedGoals.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.flag,
-                                size: 64,
-                                color: Color(0xFF9CA3AF),
-                              ),
-                              const SizedBox(height: 16),
-                              const Text(
-                                'No goals yet',
-                                style: TextStyle(
-                                  color: Color(0xFF9CA3AF),
-                                  fontSize: 18,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Tap + to add a goal',
-                                style: TextStyle(
-                                  color: Color(0xFF6B7280),
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            // Totals summary card
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                              child: Builder(builder: (context) {
-                                final settings = AppSettingsService();
-                                final totalTarget = sortedGoals.fold<double>(
-                                    0.0, (s, g) => s + g.targetAmount);
-                                final totalSaved = sortedGoals.fold<double>(
-                                    0.0, (s, g) => s + g.currentAmount);
-                                final totalRemaining = totalTarget - totalSaved;
-                                return Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1E2432),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: const Color(0xFF4ECDC4).withValues(alpha: 0.4),
-                                      width: 1,
-                                    ),
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.refresh, color: Colors.white),
+                      onPressed: () async {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                ),
+                                SizedBox(width: 12),
+                                Text('Refreshing from Excel...'),
+                              ],
+                            ),
+                            backgroundColor: Color(0xFF4ECDC4),
+                            duration: Duration(seconds: 30),
+                          ),
+                        );
+
+                        final provider = context.read<FinanceDataProvider>();
+                        provider.invalidateGoals();
+                        await _loadGoals();
+
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.check_circle,
+                                      color: Colors.white, size: 20),
+                                  SizedBox(width: 12),
+                                  Text('Data refreshed from Excel'),
+                                ],
+                              ),
+                              backgroundColor: Color(0xFF4ECDC4),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.sort, color: Colors.white),
+                      onPressed: _showSortDialog,
+                    ),
+                    if (_hasChanges)
+                      IconButton(
+                        icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
+                        onPressed: _saveGoals,
+                      ),
+                    const SettingsButton(),
+                  ],
+                ),
+          body: Column(
+            children: [
+              if (widget.embedded) _buildEmbeddedToolbar(),
+              Expanded(
+                child: _isLoading
+                    ? const Center(
+                        child:
+                            CircularProgressIndicator(color: Color(0xFF4ECDC4)),
+                      )
+                    : _errorMessage != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: Color(0xFFFF6B6B),
+                                    size: 64,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _errorMessage!,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                  const SizedBox(height: 24),
+                                  ElevatedButton(
+                                    onPressed: _loadGoals,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF4ECDC4),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : sortedGoals.isEmpty
+                            ? Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.flag,
+                                      size: 64,
+                                      color: Color(0xFF9CA3AF),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    const Text(
+                                      'No goals yet',
+                                      style: TextStyle(
+                                        color: Color(0xFF9CA3AF),
+                                        fontSize: 18,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Text(
+                                      'Tap + to add a goal',
+                                      style: TextStyle(
+                                        color: Color(0xFF6B7280),
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : Column(
+                                children: [
+                                  // Totals summary card
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 16, 16, 0),
+                                    child: Builder(builder: (context) {
+                                      final settings = AppSettingsService();
+                                      final totalTarget =
+                                          sortedGoals.fold<double>(0.0,
+                                              (s, g) => s + g.targetAmount);
+                                      final totalSaved =
+                                          sortedGoals.fold<double>(0.0,
+                                              (s, g) => s + g.currentAmount);
+                                      final totalRemaining =
+                                          totalTarget - totalSaved;
+                                      return Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF1E2432),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: const Color(0xFF4ECDC4)
+                                                .withValues(alpha: 0.4),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Row(
                                           children: [
-                                            const Text(
-                                              'Total Target',
-                                              style: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 12,
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'Total Target',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF9CA3AF),
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    settings.formatCurrency(
+                                                        totalTarget),
+                                                    style: const TextStyle(
+                                                      color: Color(0xFF4ECDC4),
+                                                      fontSize: 16,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  const Text(
+                                                    'Saved So Far',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF9CA3AF),
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    settings.formatCurrency(
+                                                        totalSaved),
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 16,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              settings.formatCurrency(totalTarget),
-                                              style: const TextStyle(
-                                                color: Color(0xFF4ECDC4),
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.bold,
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.end,
+                                                children: [
+                                                  const Text(
+                                                    'Remaining',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF9CA3AF),
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    settings.formatCurrency(
+                                                        totalRemaining),
+                                                    style: TextStyle(
+                                                      color: totalRemaining > 0
+                                                          ? const Color(
+                                                              0xFFFF6B6B)
+                                                          : const Color(
+                                                              0xFF4ECDC4),
+                                                      fontSize: 22,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(height: 8),
-                                            const Text(
-                                              'Saved So Far',
-                                              style: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 12,
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                  // Goals list
+                                  Expanded(
+                                    child: ListView.builder(
+                                      padding: const EdgeInsets.all(16),
+                                      itemCount: sortedGoals.length,
+                                      itemBuilder: (context, index) {
+                                        final goal = sortedGoals[index];
+                                        final settings = AppSettingsService();
+
+                                        return Container(
+                                          margin:
+                                              const EdgeInsets.only(bottom: 12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF1E2432),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: const Color(0xFF4ECDC4)
+                                                  .withOpacity(0.3),
+                                              width: 1,
+                                            ),
+                                          ),
+                                          child: ListTile(
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                            onTap: () =>
+                                                _navigateToDetail(goal),
+                                            leading: SizedBox(
+                                              width: 50,
+                                              height: 50,
+                                              child: Stack(
+                                                alignment: Alignment.center,
+                                                children: [
+                                                  CircularProgressIndicator(
+                                                    value: goal.progress,
+                                                    backgroundColor:
+                                                        const Color(0xFF2A2F3D),
+                                                    color:
+                                                        const Color(0xFF4ECDC4),
+                                                    strokeWidth: 4,
+                                                  ),
+                                                  Text(
+                                                    '${goal.progressPercentage}%',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              settings.formatCurrency(totalSaved),
+                                            title: Text(
+                                              goal.name,
                                               style: const TextStyle(
                                                 color: Colors.white,
                                                 fontSize: 16,
-                                                fontWeight: FontWeight.bold,
+                                                fontWeight: FontWeight.w500,
                                               ),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.end,
-                                          children: [
-                                            const Text(
-                                              'Remaining',
-                                              style: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 12,
-                                              ),
+                                            subtitle: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  '${_formatNumber(settings.convertFromEur(goal.currentAmount))} of ${_formatNumber(settings.convertFromEur(goal.targetAmount))}',
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF4ECDC4),
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                if (goal.deadline != null) ...[
+                                                  const SizedBox(height: 2),
+                                                  Text(
+                                                    'Target: ${goal.deadline!.month}/${goal.deadline!.year}',
+                                                    style: const TextStyle(
+                                                      color: Color(0xFF9CA3AF),
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
                                             ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              settings.formatCurrency(totalRemaining),
-                                              style: TextStyle(
-                                                color: totalRemaining > 0
-                                                    ? const Color(0xFFFF6B6B)
-                                                    : const Color(0xFF4ECDC4),
-                                                fontSize: 22,
-                                                fontWeight: FontWeight.bold,
-                                              ),
+                                            trailing: const Icon(
+                                              Icons.chevron_right,
+                                              color: Color(0xFF4ECDC4),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }),
-                            ),
-                            // Goals list
-                            Expanded(
-                              child: ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: sortedGoals.length,
-                          itemBuilder: (context, index) {
-                            final goal = sortedGoals[index];
-                            final settings = AppSettingsService();
-
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E2432),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFF4ECDC4).withOpacity(0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                onTap: () => _navigateToDetail(goal),
-                                leading: SizedBox(
-                                  width: 50,
-                                  height: 50,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      CircularProgressIndicator(
-                                        value: goal.progress,
-                                        backgroundColor: const Color(0xFF2A2F3D),
-                                        color: const Color(0xFF4ECDC4),
-                                        strokeWidth: 4,
-                                      ),
-                                      Text(
-                                        '${goal.progressPercentage}%',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                title: Text(
-                                  goal.name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      '${_formatNumber(settings.convertFromEur(goal.currentAmount))} of ${_formatNumber(settings.convertFromEur(goal.targetAmount))}',
-                                      style: const TextStyle(
-                                        color: Color(0xFF4ECDC4),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                          ),
+                                        );
+                                      },
                                     ),
-                                    if (goal.deadline != null) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Target: ${goal.deadline!.month}/${goal.deadline!.year}',
-                                        style: const TextStyle(
-                                          color: Color(0xFF9CA3AF),
-                                          fontSize: 12,
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                                trailing: const Icon(
-                                  Icons.chevron_right,
-                                  color: Color(0xFF4ECDC4),
-                                ),
+                                  ),
+                                ],
                               ),
-                            );
-                          },
-                        ),
-                            ),
-                          ],
-                        ),
+              ),
+            ],
+          ),
           floatingActionButton: FloatingActionButton(
             onPressed: _showAddGoalDialog,
             backgroundColor: const Color(0xFF4ECDC4),
             child: const Icon(Icons.add, color: Colors.white),
           ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
         );
       },
     );

@@ -6,7 +6,12 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 
 class CompoundingPage extends StatefulWidget {
-  const CompoundingPage({super.key});
+  /// When true, renders inside a [SegmentedDomainPage] tab: the AppBar
+  /// collapses to just its TabBar (Calculator/Plan/Performance) — no back
+  /// button or title — sitting under the container's segmented header.
+  final bool embedded;
+
+  const CompoundingPage({super.key, this.embedded = false});
 
   @override
   State<CompoundingPage> createState() => _CompoundingPageState();
@@ -35,18 +40,24 @@ class _CompoundingPageState extends State<CompoundingPage>
       appBar: AppBar(
         backgroundColor: const Color(0xFF14161F),
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Compounding',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        toolbarHeight: widget.embedded ? 0 : kToolbarHeight,
+        automaticallyImplyLeading: false,
+        leading: widget.embedded
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+        title: widget.embedded
+            ? null
+            : const Text(
+                'Compounding',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: const Color(0xFFB084CC),
@@ -107,12 +118,15 @@ class _CalculatorTabState extends State<_CalculatorTab> {
   }
 
   void _calculate() {
-    final initialInvestment =
-        double.tryParse(_initialInvestmentController.text.replaceAll(',', '')) ?? 0;
-    final monthlyContribution =
-        double.tryParse(_monthlyContributionController.text.replaceAll(',', '')) ?? 0;
+    final initialInvestment = double.tryParse(
+            _initialInvestmentController.text.replaceAll(',', '')) ??
+        0;
+    final monthlyContribution = double.tryParse(
+            _monthlyContributionController.text.replaceAll(',', '')) ??
+        0;
     final expectedReturn =
-        double.tryParse(_expectedReturnController.text.replaceAll(',', '.')) ?? 0;
+        double.tryParse(_expectedReturnController.text.replaceAll(',', '.')) ??
+            0;
     final years = int.tryParse(_yearsController.text) ?? 0;
 
     if (years > 0) {
@@ -256,7 +270,8 @@ class _CalculatorTabState extends State<_CalculatorTab> {
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide.none,
             ),
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           ),
           onChanged: (_) => _calculate(),
         ),
@@ -292,7 +307,8 @@ class _CalculatorTabState extends State<_CalculatorTab> {
               ),
               if (_selectedYearIndex != null)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: const Color(0xFFB084CC).withValues(alpha: 0.2),
                     borderRadius: BorderRadius.circular(8),
@@ -436,7 +452,8 @@ class _CalculatorTabState extends State<_CalculatorTab> {
                         response.spot != null &&
                         event is FlTapUpEvent) {
                       setState(() {
-                        _selectedYearIndex = response.spot!.touchedBarGroupIndex;
+                        _selectedYearIndex =
+                            response.spot!.touchedBarGroupIndex;
                       });
                     }
                   },
@@ -466,8 +483,10 @@ class _CalculatorTabState extends State<_CalculatorTab> {
                 ),
                 titlesData: FlTitlesData(
                   show: true,
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -528,7 +547,8 @@ class _CalculatorTabState extends State<_CalculatorTab> {
                       BarChartRodData(
                         toY: year.totalValue,
                         width: breakdown.length > 20 ? 8 : 16,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4)),
                         rodStackItems: [
                           BarChartRodStackItem(
                             0,
@@ -617,10 +637,34 @@ class _CalculatorTabState extends State<_CalculatorTab> {
             ),
             child: const Row(
               children: [
-                SizedBox(width: 40, child: Text('Year', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600))),
-                Expanded(child: Text('Principal', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600), textAlign: TextAlign.right)),
-                Expanded(child: Text('Interest', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600), textAlign: TextAlign.right)),
-                Expanded(child: Text('Total', style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600), textAlign: TextAlign.right)),
+                SizedBox(
+                    width: 40,
+                    child: Text('Year',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600))),
+                Expanded(
+                    child: Text('Principal',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
+                        textAlign: TextAlign.right)),
+                Expanded(
+                    child: Text('Interest',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
+                        textAlign: TextAlign.right)),
+                Expanded(
+                    child: Text('Total',
+                        style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600),
+                        textAlign: TextAlign.right)),
               ],
             ),
           ),
@@ -639,13 +683,16 @@ class _CalculatorTabState extends State<_CalculatorTab> {
     return GestureDetector(
       onTap: () {
         setState(() {
-          _selectedYearIndex = _result!.yearlyBreakdown.indexWhere((y) => y.year == year.year);
+          _selectedYearIndex =
+              _result!.yearlyBreakdown.indexWhere((y) => y.year == year.year);
         });
       },
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFB084CC).withValues(alpha: 0.15) : Colors.transparent,
+          color: isSelected
+              ? const Color(0xFFB084CC).withValues(alpha: 0.15)
+              : Colors.transparent,
           border: Border(
             bottom: BorderSide(
               color: Colors.white.withValues(alpha: 0.05),
@@ -741,7 +788,8 @@ class _PlanTabState extends State<_PlanTab> {
     if (_planYears == null) return;
 
     final lastYear = _planYears!.isNotEmpty ? _planYears!.last : null;
-    final newCalendarYear = lastYear != null ? lastYear.calendarYear + 1 : DateTime.now().year;
+    final newCalendarYear =
+        lastYear != null ? lastYear.calendarYear + 1 : DateTime.now().year;
     final newAge = lastYear != null ? lastYear.age + 1 : 30;
 
     // Calculate new values based on previous year
@@ -756,7 +804,8 @@ class _PlanTabState extends State<_PlanTab> {
     final prevInvested = lastYear?.invested ?? 0.0;
     final prevPrincipal = lastYear?.principalAmount ?? 0.0;
     final invested = prevInvested + annualInvestment;
-    final interestEarned = (prevPrincipal + annualInvestment) * (annualInterestRate / 100);
+    final interestEarned =
+        (prevPrincipal + annualInvestment) * (annualInterestRate / 100);
     final principalAmount = prevPrincipal + annualInvestment + interestEarned;
     final forecastedInterest = principalAmount - invested;
 
@@ -797,7 +846,8 @@ class _PlanTabState extends State<_PlanTab> {
       final annualInvestment = year.monthlyInvestment * 12;
 
       invested += annualInvestment;
-      final interestEarned = (principalAmount + annualInvestment) * (year.annualInterestRate / 100);
+      final interestEarned = (principalAmount + annualInvestment) *
+          (year.annualInterestRate / 100);
       principalAmount = principalAmount + annualInvestment + interestEarned;
       final forecastedInterest = principalAmount - invested;
 
@@ -824,7 +874,8 @@ class _PlanTabState extends State<_PlanTab> {
 
     return Column(
       children: [
-        if (_planYears != null && _planYears!.isNotEmpty) _buildPlanSummaryChart(),
+        if (_planYears != null && _planYears!.isNotEmpty)
+          _buildPlanSummaryChart(),
         Expanded(
           child: _planYears == null || _planYears!.isEmpty
               ? _buildEmptyState()
@@ -836,11 +887,14 @@ class _PlanTabState extends State<_PlanTab> {
   }
 
   Widget _buildPlanSummaryChart() {
-    if (_planYears == null || _planYears!.isEmpty) return const SizedBox.shrink();
+    if (_planYears == null || _planYears!.isEmpty)
+      return const SizedBox.shrink();
 
     final selectedIndex = _selectedYearIndex ?? _planYears!.length - 1;
     final selectedYear = _planYears![selectedIndex];
-    final maxValue = _planYears!.map((y) => y.principalAmount).reduce((a, b) => a > b ? a : b);
+    final maxValue = _planYears!
+        .map((y) => y.principalAmount)
+        .reduce((a, b) => a > b ? a : b);
 
     return Container(
       margin: const EdgeInsets.all(16),
@@ -902,7 +956,8 @@ class _PlanTabState extends State<_PlanTab> {
                         response.spot != null &&
                         event is FlTapUpEvent) {
                       setState(() {
-                        _selectedYearIndex = response.spot!.touchedBarGroupIndex;
+                        _selectedYearIndex =
+                            response.spot!.touchedBarGroupIndex;
                       });
                     }
                   },
@@ -932,8 +987,10 @@ class _PlanTabState extends State<_PlanTab> {
                 ),
                 titlesData: FlTitlesData(
                   show: true,
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -1001,21 +1058,24 @@ class _PlanTabState extends State<_PlanTab> {
                       BarChartRodData(
                         toY: year.principalAmount,
                         width: _planYears!.length > 15 ? 8 : 16,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4)),
                         rodStackItems: [
                           BarChartRodStackItem(
                             0,
                             year.invested,
                             isSelected
                                 ? const Color(0xFF4A9FFF)
-                                : const Color(0xFF4A9FFF).withValues(alpha: 0.6),
+                                : const Color(0xFF4A9FFF)
+                                    .withValues(alpha: 0.6),
                           ),
                           BarChartRodStackItem(
                             year.invested,
                             year.principalAmount,
                             isSelected
                                 ? const Color(0xFF4ECDC4)
-                                : const Color(0xFF4ECDC4).withValues(alpha: 0.6),
+                                : const Color(0xFF4ECDC4)
+                                    .withValues(alpha: 0.6),
                           ),
                         ],
                       ),
@@ -1030,9 +1090,18 @@ class _PlanTabState extends State<_PlanTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildSummaryValue('Invested', _formatCurrency(selectedYear.invested), const Color(0xFF4A9FFF)),
-              _buildSummaryValue('Total Interest', _formatCurrency(selectedYear.forecastedInterest), const Color(0xFF4ECDC4)),
-              _buildSummaryValue('Total Value', _formatCurrency(selectedYear.principalAmount), const Color(0xFFB084CC)),
+              _buildSummaryValue(
+                  'Invested',
+                  _formatCurrency(selectedYear.invested),
+                  const Color(0xFF4A9FFF)),
+              _buildSummaryValue(
+                  'Total Interest',
+                  _formatCurrency(selectedYear.forecastedInterest),
+                  const Color(0xFF4ECDC4)),
+              _buildSummaryValue(
+                  'Total Value',
+                  _formatCurrency(selectedYear.principalAmount),
+                  const Color(0xFFB084CC)),
             ],
           ),
         ],
@@ -1134,7 +1203,8 @@ class _PlanTabState extends State<_PlanTab> {
 
   Widget _buildYearCard(CompoundingPlanYear year, int index) {
     // Calculate annual interest for this year
-    final prevForecastedInterest = index > 0 ? _planYears![index - 1].forecastedInterest : 0.0;
+    final prevForecastedInterest =
+        index > 0 ? _planYears![index - 1].forecastedInterest : 0.0;
     final annualInterest = year.forecastedInterest - prevForecastedInterest;
 
     return Container(
@@ -1161,7 +1231,8 @@ class _PlanTabState extends State<_PlanTab> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: const Color(0xFF4ECDC4).withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(6),
@@ -1177,7 +1248,8 @@ class _PlanTabState extends State<_PlanTab> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    icon: const Icon(Icons.delete, color: Color(0xFFFF6B6B), size: 20),
+                    icon: const Icon(Icons.delete,
+                        color: Color(0xFFFF6B6B), size: 20),
                     onPressed: () => _removeYear(index),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -1349,7 +1421,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
   }
 
   void _showAddPerformanceDialog() {
-    final yearController = TextEditingController(text: DateTime.now().year.toString());
+    final yearController =
+        TextEditingController(text: DateTime.now().year.toString());
     final investedController = TextEditingController();
     final valueController = TextEditingController();
 
@@ -1381,7 +1454,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                 labelText: 'Total Invested',
                 labelStyle: TextStyle(color: Colors.white70),
               ),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -1391,22 +1465,30 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                 labelText: 'Total Value',
                 labelStyle: TextStyle(color: Colors.white70),
               ),
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            child:
+                const Text('Cancel', style: TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
             onPressed: () async {
-              final year = int.tryParse(yearController.text) ?? DateTime.now().year;
-              final invested = double.tryParse(investedController.text.replaceAll(',', '')) ?? 0;
-              final value = double.tryParse(valueController.text.replaceAll(',', '')) ?? 0;
+              final year =
+                  int.tryParse(yearController.text) ?? DateTime.now().year;
+              final invested = double.tryParse(
+                      investedController.text.replaceAll(',', '')) ??
+                  0;
+              final value =
+                  double.tryParse(valueController.text.replaceAll(',', '')) ??
+                      0;
               final interestEarned = value - invested;
-              final actualReturn = invested > 0 ? (interestEarned / invested) * 100 : 0.0;
+              final actualReturn =
+                  invested > 0 ? (interestEarned / invested) * 100 : 0.0;
 
               final perfYear = CompoundingPerformanceYear(
                 calendarYear: year,
@@ -1445,7 +1527,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text('Delete Year?', style: TextStyle(color: Colors.white)),
+        title:
+            const Text('Delete Year?', style: TextStyle(color: Colors.white)),
         content: Text(
           'Are you sure you want to delete year $year?',
           style: const TextStyle(color: Colors.white70),
@@ -1453,7 +1536,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            child:
+                const Text('Cancel', style: TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
@@ -1496,7 +1580,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                       if (_planYears != null && _planYears!.isNotEmpty)
                         _buildComparisonChart(),
                       ..._performanceYears!.map((year) => Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 6),
                             child: _buildPerformanceCard(year),
                           )),
                       const SizedBox(height: 16),
@@ -1510,17 +1595,23 @@ class _PerformanceTabState extends State<_PerformanceTab> {
   }
 
   Widget _buildPerformanceSummaryChart() {
-    if (_performanceYears == null || _performanceYears!.isEmpty) return const SizedBox.shrink();
+    if (_performanceYears == null || _performanceYears!.isEmpty)
+      return const SizedBox.shrink();
 
     final selectedIndex = _selectedYearIndex ?? _performanceYears!.length - 1;
     final selectedYear = _performanceYears![selectedIndex];
-    final maxValue = _performanceYears!.map((y) => y.totalPrincipalAmount).reduce((a, b) => a > b ? a : b);
+    final maxValue = _performanceYears!
+        .map((y) => y.totalPrincipalAmount)
+        .reduce((a, b) => a > b ? a : b);
 
     final isPositiveReturn = selectedYear.totalInterestNominal >= 0;
-    final interestColor = isPositiveReturn ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final interestColor =
+        isPositiveReturn ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
     // Display the yearLabel if available
-    final yearDisplay = selectedYear.yearLabel.isNotEmpty ? selectedYear.yearLabel : '${selectedYear.calendarYear}';
+    final yearDisplay = selectedYear.yearLabel.isNotEmpty
+        ? selectedYear.yearLabel
+        : '${selectedYear.calendarYear}';
 
     return Container(
       margin: const EdgeInsets.all(16),
@@ -1582,7 +1673,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                         response.spot != null &&
                         event is FlTapUpEvent) {
                       setState(() {
-                        _selectedYearIndex = response.spot!.touchedBarGroupIndex;
+                        _selectedYearIndex =
+                            response.spot!.touchedBarGroupIndex;
                       });
                     }
                   },
@@ -1591,7 +1683,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                     tooltipRoundedRadius: 8,
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       final year = _performanceYears![groupIndex];
-                      final yearLabel = year.yearLabel.isNotEmpty ? year.yearLabel : '${year.calendarYear}';
+                      final yearLabel = year.yearLabel.isNotEmpty
+                          ? year.yearLabel
+                          : '${year.calendarYear}';
                       return BarTooltipItem(
                         '$yearLabel\n',
                         const TextStyle(
@@ -1613,8 +1707,10 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                 ),
                 titlesData: FlTitlesData(
                   show: true,
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
@@ -1631,7 +1727,11 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                               padding: const EdgeInsets.only(top: 8),
                               child: Text(
                                 year.yearLabel.isNotEmpty
-                                    ? year.yearLabel.substring(0, year.yearLabel.length > 5 ? 5 : year.yearLabel.length)
+                                    ? year.yearLabel.substring(
+                                        0,
+                                        year.yearLabel.length > 5
+                                            ? 5
+                                            : year.yearLabel.length)
                                     : '${year.calendarYear}',
                                 style: TextStyle(
                                   color: index == selectedIndex
@@ -1689,14 +1789,16 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                       BarChartRodData(
                         toY: year.totalPrincipalAmount,
                         width: _performanceYears!.length > 15 ? 8 : 16,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4)),
                         rodStackItems: [
                           BarChartRodStackItem(
                             0,
                             year.totalInvested,
                             isSelected
                                 ? const Color(0xFF4A9FFF)
-                                : const Color(0xFF4A9FFF).withValues(alpha: 0.6),
+                                : const Color(0xFF4A9FFF)
+                                    .withValues(alpha: 0.6),
                           ),
                           if (interestIsPositive)
                             BarChartRodStackItem(
@@ -1704,7 +1806,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                               year.totalPrincipalAmount,
                               isSelected
                                   ? const Color(0xFF4ECDC4)
-                                  : const Color(0xFF4ECDC4).withValues(alpha: 0.6),
+                                  : const Color(0xFF4ECDC4)
+                                      .withValues(alpha: 0.6),
                             ),
                         ],
                         // If interest is negative, show a red indicator
@@ -1712,7 +1815,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                             ? Colors.transparent
                             : (isSelected
                                 ? const Color(0xFFFF6B6B)
-                                : const Color(0xFFFF6B6B).withValues(alpha: 0.6)),
+                                : const Color(0xFFFF6B6B)
+                                    .withValues(alpha: 0.6)),
                       ),
                     ],
                   );
@@ -1725,9 +1829,18 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildPerfSummaryValue('Invested', _formatCurrency(selectedYear.totalInvested), const Color(0xFF4A9FFF)),
-              _buildPerfSummaryValue('Total Interest', _formatSignedCurrency(selectedYear.totalInterestNominal), interestColor),
-              _buildPerfSummaryValue('Total Value', _formatCurrency(selectedYear.totalPrincipalAmount), const Color(0xFFB084CC)),
+              _buildPerfSummaryValue(
+                  'Invested',
+                  _formatCurrency(selectedYear.totalInvested),
+                  const Color(0xFF4A9FFF)),
+              _buildPerfSummaryValue(
+                  'Total Interest',
+                  _formatSignedCurrency(selectedYear.totalInterestNominal),
+                  interestColor),
+              _buildPerfSummaryValue(
+                  'Total Value',
+                  _formatCurrency(selectedYear.totalPrincipalAmount),
+                  const Color(0xFFB084CC)),
             ],
           ),
         ],
@@ -1820,13 +1933,16 @@ class _PerformanceTabState extends State<_PerformanceTab> {
     // Find overlapping years between plan and performance
     final planYearSet = _planYears!.map((e) => e.calendarYear).toSet();
     final perfYearSet = _performanceYears!.map((e) => e.calendarYear).toSet();
-    final overlappingYears = planYearSet.intersection(perfYearSet).toList()..sort();
+    final overlappingYears = planYearSet.intersection(perfYearSet).toList()
+      ..sort();
 
     if (overlappingYears.isEmpty) return const SizedBox.shrink();
 
     final selectedYear = _selectedComparisonYear ?? overlappingYears.last;
-    final planYear = _planYears!.firstWhere((y) => y.calendarYear == selectedYear);
-    final perfYear = _performanceYears!.firstWhere((y) => y.calendarYear == selectedYear);
+    final planYear =
+        _planYears!.firstWhere((y) => y.calendarYear == selectedYear);
+    final perfYear =
+        _performanceYears!.firstWhere((y) => y.calendarYear == selectedYear);
 
     return Container(
       margin: const EdgeInsets.all(16),
@@ -1880,24 +1996,31 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY: [planYear.principalAmount, perfYear.totalPrincipalAmount].reduce((a, b) => a > b ? a : b) * 1.2,
+                maxY: [planYear.principalAmount, perfYear.totalPrincipalAmount]
+                        .reduce((a, b) => a > b ? a : b) *
+                    1.2,
                 barTouchData: BarTouchData(enabled: false),
                 titlesData: FlTitlesData(
                   show: true,
-                  topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
+                  leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false)),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
                         final labels = ['Invested', 'Interest', 'Total'];
-                        if (value.toInt() >= 0 && value.toInt() < labels.length) {
+                        if (value.toInt() >= 0 &&
+                            value.toInt() < labels.length) {
                           return Padding(
                             padding: const EdgeInsets.only(top: 8),
                             child: Text(
                               labels[value.toInt()],
-                              style: const TextStyle(color: Colors.white54, fontSize: 10),
+                              style: const TextStyle(
+                                  color: Colors.white54, fontSize: 10),
                             ),
                           );
                         }
@@ -1909,9 +2032,12 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                 gridData: const FlGridData(show: false),
                 borderData: FlBorderData(show: false),
                 barGroups: [
-                  _buildComparisonBarGroup(0, planYear.invested, perfYear.totalInvested),
-                  _buildComparisonBarGroup(1, planYear.forecastedInterest, perfYear.totalInterestNominal),
-                  _buildComparisonBarGroup(2, planYear.principalAmount, perfYear.totalPrincipalAmount),
+                  _buildComparisonBarGroup(
+                      0, planYear.invested, perfYear.totalInvested),
+                  _buildComparisonBarGroup(1, planYear.forecastedInterest,
+                      perfYear.totalInterestNominal),
+                  _buildComparisonBarGroup(2, planYear.principalAmount,
+                      perfYear.totalPrincipalAmount),
                 ],
               ),
             ),
@@ -1927,7 +2053,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                   onTap: () => setState(() => _selectedComparisonYear = year),
                   child: Container(
                     margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
                       color: isSelected
                           ? const Color(0xFFB084CC)
@@ -1939,7 +2066,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                       style: TextStyle(
                         color: isSelected ? Colors.white : Colors.white70,
                         fontSize: 12,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight:
+                            isSelected ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                   ),
@@ -1971,10 +2099,12 @@ class _PerformanceTabState extends State<_PerformanceTab> {
     );
   }
 
-  Widget _buildComparisonValuesRow(String label, double planValue, double actualValue) {
+  Widget _buildComparisonValuesRow(
+      String label, double planValue, double actualValue) {
     final diff = actualValue - planValue;
     final isPositive = diff >= 0;
-    final diffColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final diffColor =
+        isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
     return Row(
       children: [
@@ -1992,30 +2122,42 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               // Plan value
               Column(
                 children: [
-                  const Text('Plan', style: TextStyle(color: Color(0xFF4A9FFF), fontSize: 9)),
+                  const Text('Plan',
+                      style: TextStyle(color: Color(0xFF4A9FFF), fontSize: 9)),
                   Text(
                     _formatCurrency(planValue),
-                    style: const TextStyle(color: Color(0xFF4A9FFF), fontSize: 11, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        color: Color(0xFF4A9FFF),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
               // Actual value
               Column(
                 children: [
-                  const Text('Actual', style: TextStyle(color: Color(0xFF4ECDC4), fontSize: 9)),
+                  const Text('Actual',
+                      style: TextStyle(color: Color(0xFF4ECDC4), fontSize: 9)),
                   Text(
                     _formatCurrency(actualValue),
-                    style: const TextStyle(color: Color(0xFF4ECDC4), fontSize: 11, fontWeight: FontWeight.w600),
+                    style: const TextStyle(
+                        color: Color(0xFF4ECDC4),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
               // Difference
               Column(
                 children: [
-                  const Text('Diff', style: TextStyle(color: Colors.white54, fontSize: 9)),
+                  const Text('Diff',
+                      style: TextStyle(color: Colors.white54, fontSize: 9)),
                   Text(
                     '${isPositive ? '+' : ''}${_formatCurrency(diff)}',
-                    style: TextStyle(color: diffColor, fontSize: 11, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                        color: diffColor,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -2026,7 +2168,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
     );
   }
 
-  BarChartGroupData _buildComparisonBarGroup(int x, double planValue, double actualValue) {
+  BarChartGroupData _buildComparisonBarGroup(
+      int x, double planValue, double actualValue) {
     return BarChartGroupData(
       x: x,
       barRods: [
@@ -2069,10 +2212,12 @@ class _PerformanceTabState extends State<_PerformanceTab> {
 
   Widget _buildPerformanceCard(CompoundingPerformanceYear year) {
     final isPositive = year.annualROI >= 0;
-    final returnColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final returnColor =
+        isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
     // Display the yearLabel if available, otherwise the calendarYear
-    final yearDisplay = year.yearLabel.isNotEmpty ? year.yearLabel : '${year.calendarYear}';
+    final yearDisplay =
+        year.yearLabel.isNotEmpty ? year.yearLabel : '${year.calendarYear}';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -2098,7 +2243,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: returnColor.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(6),
@@ -2125,7 +2271,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                   ),
                   const SizedBox(width: 8),
                   IconButton(
-                    icon: const Icon(Icons.delete, color: Color(0xFFFF6B6B), size: 20),
+                    icon: const Icon(Icons.delete,
+                        color: Color(0xFFFF6B6B), size: 20),
                     onPressed: () => _deletePerformanceYear(year.calendarYear),
                     padding: EdgeInsets.zero,
                     constraints: const BoxConstraints(),
@@ -2158,7 +2305,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           _buildPerfField(
             'Total Interest',
             _formatSignedCurrency(year.totalInterestNominal),
-            year.totalInterestNominal >= 0 ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B),
+            year.totalInterestNominal >= 0
+                ? const Color(0xFF4ECDC4)
+                : const Color(0xFFFF6B6B),
           ),
         ],
       ),

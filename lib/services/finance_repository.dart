@@ -196,6 +196,33 @@ class FinanceRepository {
       ? _spending.deleteLifeExpenseRow(name)
       : _legacy.deleteLifeExpenseRow(name);
 
+  /// Spending categories for the add-entry dropdown. Empty on the legacy
+  /// schema — the UI falls back to the free-text flow there.
+  Future<List<String>> fetchSpendingCategories() async {
+    if (await _isV3) return _spending.fetchCategories();
+    return const [];
+  }
+
+  /// Append a dated entry to the v3 Spending Log. On the legacy schema the
+  /// description doubles as the row name (no category/date columns exist).
+  Future<bool> addSpendingEntry({
+    required String category,
+    required double amount,
+    String description = '',
+    DateTime? date,
+  }) async {
+    if (await _isV3) {
+      return _spending.addEntry(
+        category: category,
+        amount: amount,
+        description: description,
+        date: date,
+      );
+    }
+    final name = description.isNotEmpty ? description : category;
+    return _legacy.updateLifeExpensesTableBatch({name: amount});
+  }
+
   // -------------------------------------------------------------------
   // Fixed expenses
   // -------------------------------------------------------------------

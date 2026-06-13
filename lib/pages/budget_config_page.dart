@@ -4,16 +4,23 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import 'incomes_page.dart';
 import 'monthly_update_page.dart';
 
 class BudgetConfigPage extends StatefulWidget {
   final double? plannedLife;
   final double actualLife;
 
+  /// When true, renders without its own AppBar so it can sit inside a
+  /// [SegmentedDomainPage] tab; the Monthly Update action moves to a slim
+  /// in-body toolbar (Save already lives in the body).
+  final bool embedded;
+
   const BudgetConfigPage({
     super.key,
     this.plannedLife,
     required this.actualLife,
+    this.embedded = false,
   });
 
   @override
@@ -44,10 +51,14 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
   double _lifePercent = 0.0;
 
   // Text controllers
-  final TextEditingController _savingsPercentController = TextEditingController();
-  final TextEditingController _savingsAmountController = TextEditingController();
-  final TextEditingController _investmentsPercentController = TextEditingController();
-  final TextEditingController _investmentsAmountController = TextEditingController();
+  final TextEditingController _savingsPercentController =
+      TextEditingController();
+  final TextEditingController _savingsAmountController =
+      TextEditingController();
+  final TextEditingController _investmentsPercentController =
+      TextEditingController();
+  final TextEditingController _investmentsAmountController =
+      TextEditingController();
 
   @override
   void initState() {
@@ -85,7 +96,8 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
 
         _savingsPercentController.text = _savingsPercent.toStringAsFixed(1);
         _savingsAmountController.text = _savings.toStringAsFixed(2);
-        _investmentsPercentController.text = _investmentsPercent.toStringAsFixed(1);
+        _investmentsPercentController.text =
+            _investmentsPercent.toStringAsFixed(1);
         _investmentsAmountController.text = _investments.toStringAsFixed(2);
 
         _isLoading = false;
@@ -131,7 +143,8 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
 
         _savingsPercentController.text = _savingsPercent.toStringAsFixed(1);
         _savingsAmountController.text = _savings.toStringAsFixed(2);
-        _investmentsPercentController.text = _investmentsPercent.toStringAsFixed(1);
+        _investmentsPercentController.text =
+            _investmentsPercent.toStringAsFixed(1);
         _investmentsAmountController.text = _investments.toStringAsFixed(2);
 
         _isLoading = false;
@@ -194,7 +207,8 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
       setState(() {
         _investments = amount;
         _investmentsPercent = (amount / _incomes) * 100;
-        _investmentsPercentController.text = _investmentsPercent.toStringAsFixed(1);
+        _investmentsPercentController.text =
+            _investmentsPercent.toStringAsFixed(1);
       });
       _recalculate();
     }
@@ -274,7 +288,8 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
           provider.invalidateBudgetPlan();
           // Reload budget and analytics data in background to reflect changes
           provider.loadBudgetPlan(forceRefresh: true);
-          provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
+          provider.loadAnalyticsData(
+              forceRefresh: true); // Reload analytics for immediate reflection
         }
       } else {
         // Rollback on failure
@@ -316,102 +331,152 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF14161F),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14161F),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Budget Configuration',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        actions: [
-          if (!_isLoading && !_isSaving)
-            IconButton(
-              icon: const Icon(Icons.calendar_month, color: Color(0xFFFFB84D)),
-              tooltip: 'Monthly Update',
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => const MonthlyUpdatePage(),
-                  ),
-                );
-              },
-            ),
-          if (!_isLoading && !_isSaving)
-            IconButton(
-              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
-              onPressed: _savePlan,
-            ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(
-                color: Color(0xFF4ECDC4),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: const Color(0xFF14161F),
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
               ),
-            )
-          : _errorMessage != null
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          color: Color(0xFFFF6B6B),
-                          size: 64,
+              title: const Text(
+                'Budget Configuration',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              actions: [
+                if (!_isLoading && !_isSaving)
+                  IconButton(
+                    icon: const Icon(Icons.calendar_month,
+                        color: Color(0xFFFFB84D)),
+                    tooltip: 'Monthly Update',
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const MonthlyUpdatePage(),
                         ),
-                        const SizedBox(height: 16),
-                        Text(
-                          _errorMessage!,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 24),
-                        ElevatedButton(
-                          onPressed: _loadPlanData,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF4ECDC4),
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Text('Retry'),
-                        ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                )
-              : SingleChildScrollView(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (!_isLoading && !_isSaving)
+                  IconButton(
+                    icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
+                    onPressed: _savePlan,
+                  ),
+              ],
+            ),
+      body: widget.embedded && !_isLoading && !_isSaving
+          ? Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      _buildPieChart(),
-                      const SizedBox(height: 24),
-                      _buildIncomesInfo(),
-                      const SizedBox(height: 24),
-                      _buildSavingsConfig(),
-                      const SizedBox(height: 20),
-                      _buildInvestmentsConfig(),
-                      const SizedBox(height: 24),
-                      _buildReadOnlyInfo(),
-                      const SizedBox(height: 24),
-                      _buildSaveButton(),
+                      TextButton.icon(
+                        icon: const Icon(Icons.edit,
+                            color: Color(0xFF4ECDC4), size: 18),
+                        label: const Text('Income',
+                            style: TextStyle(color: Color(0xFF4ECDC4))),
+                        onPressed: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const IncomesPage(),
+                            ),
+                          );
+                          if (mounted) _loadPlanData();
+                        },
+                      ),
+                      TextButton.icon(
+                        icon: const Icon(Icons.calendar_month,
+                            color: Color(0xFFFFB84D), size: 20),
+                        label: const Text('Monthly Update',
+                            style: TextStyle(color: Color(0xFFFFB84D))),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const MonthlyUpdatePage(),
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
+                Expanded(child: _buildBudgetBody()),
+              ],
+            )
+          : _buildBudgetBody(),
     );
+  }
+
+  Widget _buildBudgetBody() {
+    return _isLoading
+        ? const Center(
+            child: CircularProgressIndicator(
+              color: Color(0xFF4ECDC4),
+            ),
+          )
+        : _errorMessage != null
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24.0),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.error_outline,
+                        color: Color(0xFFFF6B6B),
+                        size: 64,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        _errorMessage!,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton(
+                        onPressed: _loadPlanData,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF4ECDC4),
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : SingleChildScrollView(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildPieChart(),
+                    const SizedBox(height: 24),
+                    _buildIncomesInfo(),
+                    const SizedBox(height: 24),
+                    _buildSavingsConfig(),
+                    const SizedBox(height: 20),
+                    _buildInvestmentsConfig(),
+                    const SizedBox(height: 24),
+                    _buildReadOnlyInfo(),
+                    const SizedBox(height: 24),
+                    _buildSaveButton(),
+                  ],
+                ),
+              );
   }
 
   Widget _buildPieChart() {
@@ -595,7 +660,9 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: isPercent ? color : Colors.white.withValues(alpha: 0.2),
+                        color: isPercent
+                            ? color
+                            : Colors.white.withValues(alpha: 0.2),
                         width: 1,
                       ),
                     ),
@@ -603,9 +670,12 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
                       'Percentage',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: isPercent ? color : Colors.white.withValues(alpha: 0.5),
+                        color: isPercent
+                            ? color
+                            : Colors.white.withValues(alpha: 0.5),
                         fontSize: 14,
-                        fontWeight: isPercent ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight:
+                            isPercent ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                   ),
@@ -624,7 +694,9 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: !isPercent ? color : Colors.white.withValues(alpha: 0.2),
+                        color: !isPercent
+                            ? color
+                            : Colors.white.withValues(alpha: 0.2),
                         width: 1,
                       ),
                     ),
@@ -632,9 +704,12 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
                       'Amount',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: !isPercent ? color : Colors.white.withValues(alpha: 0.5),
+                        color: !isPercent
+                            ? color
+                            : Colors.white.withValues(alpha: 0.5),
                         fontSize: 14,
-                        fontWeight: !isPercent ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight:
+                            !isPercent ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                   ),
@@ -646,20 +721,24 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
           if (isPercent)
             TextField(
               controller: percentController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
                 labelText: 'Percentage',
-                labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+                labelStyle:
+                    TextStyle(color: Colors.white.withValues(alpha: 0.6)),
                 suffixText: '%',
                 suffixStyle: TextStyle(color: color),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                  borderSide:
+                      BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                  borderSide:
+                      BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -671,20 +750,24 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
           else
             TextField(
               controller: amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
                 labelText: 'Amount',
-                labelStyle: TextStyle(color: Colors.white.withValues(alpha: 0.6)),
+                labelStyle:
+                    TextStyle(color: Colors.white.withValues(alpha: 0.6)),
                 prefixText: '€ ',
                 prefixStyle: TextStyle(color: color),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                  borderSide:
+                      BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                  borderSide:
+                      BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -718,7 +801,8 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
     );
   }
 
-  Widget _buildReadOnlyRow(String label, double amount, double percent, Color color) {
+  Widget _buildReadOnlyRow(
+      String label, double amount, double percent, Color color) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(

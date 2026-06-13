@@ -17,7 +17,12 @@ enum SortOrder {
 }
 
 class LoansPage extends StatefulWidget {
-  const LoansPage({super.key});
+  /// When true, renders without its own AppBar so it can sit inside a
+  /// [SegmentedDomainPage]; the AppBar actions (calculator, sort, save) move
+  /// to a slim in-body toolbar.
+  final bool embedded;
+
+  const LoansPage({super.key, this.embedded = false});
 
   @override
   State<LoansPage> createState() => _LoansPageState();
@@ -189,25 +194,29 @@ class _LoansPageState extends State<LoansPage> {
                   decoration: const InputDecoration(
                     labelText: 'Loan Name',
                     hintText: 'e.g., Home Loan, Car Loan',
-                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: principalController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Principal Amount (Total Loan)',
                     hintText: 'Original loan amount',
-                    hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFF9B59B6)),
@@ -215,7 +224,8 @@ class _LoansPageState extends State<LoansPage> {
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
@@ -227,22 +237,27 @@ class _LoansPageState extends State<LoansPage> {
                   decoration: const InputDecoration(
                     labelText: 'Target Date',
                     hintText: 'When do you plan to pay off the loan?',
-                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon: Icon(Icons.calendar_today, color: Color(0xFF9B59B6)),
+                    suffixIcon:
+                        Icon(Icons.calendar_today, color: Color(0xFF9B59B6)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                   onTap: () async {
                     final date = await showDatePicker(
                       context: context,
-                      initialDate: DateTime.now().add(const Duration(days: 365)),
+                      initialDate:
+                          DateTime.now().add(const Duration(days: 365)),
                       firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(const Duration(days: 3650 * 3)), // 30 years
+                      lastDate: DateTime.now()
+                          .add(const Duration(days: 3650 * 3)), // 30 years
                       builder: (context, child) {
                         return Theme(
                           data: Theme.of(context).copyWith(
@@ -258,7 +273,8 @@ class _LoansPageState extends State<LoansPage> {
                     if (date != null) {
                       setDialogState(() {
                         selectedDate = date;
-                        dateController.text = '${date.month}/${date.day}/${date.year}';
+                        dateController.text =
+                            '${date.month}/${date.day}/${date.year}';
                       });
                     }
                   },
@@ -266,12 +282,14 @@ class _LoansPageState extends State<LoansPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: rateController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
                     labelText: 'Interest Rate (% per year)',
                     hintText: 'Annual interest rate (enter 0 if none)',
-                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     suffixText: '%',
                     suffixStyle: TextStyle(color: Color(0xFF9B59B6)),
@@ -279,7 +297,8 @@ class _LoansPageState extends State<LoansPage> {
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
@@ -297,7 +316,8 @@ class _LoansPageState extends State<LoansPage> {
             TextButton(
               onPressed: () async {
                 final name = nameController.text.trim();
-                final principal = double.tryParse(principalController.text.trim());
+                final principal =
+                    double.tryParse(principalController.text.trim());
                 final rate = double.tryParse(rateController.text.trim());
 
                 if (name.isNotEmpty && principal != null && principal > 0) {
@@ -376,8 +396,10 @@ class _LoansPageState extends State<LoansPage> {
           children: [
             _buildSortOption('Name (A-Z)', SortOrder.nameAsc),
             _buildSortOption('Name (Z-A)', SortOrder.nameDesc),
-            _buildSortOption('Outstanding (Low to High)', SortOrder.outstandingAsc),
-            _buildSortOption('Outstanding (High to Low)', SortOrder.outstandingDesc),
+            _buildSortOption(
+                'Outstanding (Low to High)', SortOrder.outstandingAsc),
+            _buildSortOption(
+                'Outstanding (High to Low)', SortOrder.outstandingDesc),
           ],
         ),
       ),
@@ -454,6 +476,42 @@ class _LoansPageState extends State<LoansPage> {
     }
   }
 
+  /// Slim action row shown in embedded mode (calculator, sort, conditional
+  /// save) replacing the AppBar actions the container header doesn't host.
+  Widget _buildEmbeddedToolbar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.calculate_outlined, color: Colors.white),
+            tooltip: 'Loan Calculator',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const LoanCalculatorPage(),
+                ),
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.sort, color: Colors.white),
+            tooltip: 'Sort',
+            onPressed: _showSortDialog,
+          ),
+          if (_hasChanges)
+            IconButton(
+              icon: const Icon(Icons.save, color: Color(0xFF9B59B6)),
+              tooltip: 'Save changes',
+              onPressed: _saveLoans,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -463,328 +521,366 @@ class _LoansPageState extends State<LoansPage> {
 
         return Scaffold(
           backgroundColor: const Color(0xFF14161F),
-          appBar: AppBar(
-            backgroundColor: const Color(0xFF1E2432),
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
-              onPressed: () => Navigator.pop(context),
-            ),
-            title: const Text(
-              'Loans',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white),
-                onPressed: () async {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Row(
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+          appBar: widget.embedded
+              ? null
+              : AppBar(
+                  backgroundColor: const Color(0xFF1E2432),
+                  elevation: 0,
+                  leading: IconButton(
+                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                  title: const Text(
+                    'Loans',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  actions: [
+                    IconButton(
+                      icon: const Icon(Icons.refresh, color: Colors.white),
+                      onPressed: () async {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text('Refreshing from Excel...'),
+                              ],
                             ),
+                            backgroundColor: Color(0xFF9B59B6),
+                            duration: Duration(seconds: 30),
                           ),
-                          SizedBox(width: 12),
-                          Text('Refreshing from Excel...'),
-                        ],
-                      ),
-                      backgroundColor: Color(0xFF9B59B6),
-                      duration: Duration(seconds: 30),
-                    ),
-                  );
+                        );
 
-                  final provider = context.read<FinanceDataProvider>();
-                  provider.invalidateLoans();
-                  await _loadLoans();
+                        final provider = context.read<FinanceDataProvider>();
+                        provider.invalidateLoans();
+                        await _loadLoans();
 
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Row(
-                          children: [
-                            Icon(Icons.check_circle, color: Colors.white, size: 20),
-                            SizedBox(width: 12),
-                            Text('Data refreshed from Excel'),
-                          ],
-                        ),
-                        backgroundColor: Color(0xFF4ECDC4),
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.calculate_outlined, color: Colors.white),
-                tooltip: 'Loan Calculator',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LoanCalculatorPage(),
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.check_circle,
+                                      color: Colors.white, size: 20),
+                                  SizedBox(width: 12),
+                                  Text('Data refreshed from Excel'),
+                                ],
+                              ),
+                              backgroundColor: Color(0xFF4ECDC4),
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
                     ),
-                  );
-                },
-              ),
-              IconButton(
-                icon: const Icon(Icons.sort, color: Colors.white),
-                onPressed: _showSortDialog,
-              ),
-              if (_hasChanges)
-                IconButton(
-                  icon: const Icon(Icons.save, color: Color(0xFF9B59B6)),
-                  onPressed: _saveLoans,
+                    IconButton(
+                      icon: const Icon(Icons.calculate_outlined,
+                          color: Colors.white),
+                      tooltip: 'Loan Calculator',
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const LoanCalculatorPage(),
+                          ),
+                        );
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.sort, color: Colors.white),
+                      onPressed: _showSortDialog,
+                    ),
+                    if (_hasChanges)
+                      IconButton(
+                        icon: const Icon(Icons.save, color: Color(0xFF9B59B6)),
+                        onPressed: _saveLoans,
+                      ),
+                    const SettingsButton(),
+                  ],
                 ),
-              const SettingsButton(),
-            ],
-          ),
-          body: _isLoading
-              ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF9B59B6)),
-                )
-              : _errorMessage != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.error_outline,
-                              color: Color(0xFFFF6B6B),
-                              size: 64,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _errorMessage!,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 24),
-                            ElevatedButton(
-                              onPressed: _loadLoans,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF9B59B6),
-                                foregroundColor: Colors.white,
-                              ),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                  : sortedLoans.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: const [
-                              Icon(
-                                Icons.account_balance,
-                                size: 64,
-                                color: Color(0xFF9CA3AF),
-                              ),
-                              SizedBox(height: 16),
-                              Text(
-                                'No loans yet',
-                                style: TextStyle(
-                                  color: Color(0xFF9CA3AF),
-                                  fontSize: 18,
-                                ),
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Tap + to add a loan',
-                                style: TextStyle(
-                                  color: Color(0xFF6B7280),
-                                  fontSize: 14,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : Column(
-                          children: [
-                            // Totals summary card
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                              child: Builder(builder: (context) {
-                                final settings = AppSettingsService();
-                                final totalOutstanding = sortedLoans.fold<double>(
-                                    0.0, (s, l) => s + l.outstandingBalance);
-                                final totalMonthly = sortedLoans.fold<double>(
-                                    0.0, (s, l) => s + l.monthlyPayment);
-                                return Container(
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF1E2432),
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: const Color(0xFF9B59B6).withOpacity(0.4),
-                                      width: 1,
+          body: Column(
+            children: [
+              if (widget.embedded) _buildEmbeddedToolbar(),
+              Expanded(
+                child: _isLoading
+                    ? const Center(
+                        child:
+                            CircularProgressIndicator(color: Color(0xFF9B59B6)),
+                      )
+                    : _errorMessage != null
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24.0),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline,
+                                    color: Color(0xFFFF6B6B),
+                                    size: 64,
+                                  ),
+                                  const SizedBox(height: 16),
+                                  Text(
+                                    _errorMessage!,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 16,
                                     ),
+                                    textAlign: TextAlign.center,
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            const Text(
-                                              'Total Outstanding',
-                                              style: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              settings.formatCurrency(totalOutstanding),
-                                              style: const TextStyle(
-                                                color: Color(0xFF9B59B6),
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.end,
-                                          children: [
-                                            const Text(
-                                              'Monthly Payments',
-                                              style: TextStyle(
-                                                color: Color(0xFF9CA3AF),
-                                                fontSize: 12,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 4),
-                                            Text(
-                                              settings.formatCurrency(totalMonthly),
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                );
-                              }),
-                            ),
-                            // Loans list
-                            Expanded(
-                              child: ListView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: sortedLoans.length,
-                          itemBuilder: (context, index) {
-                            final loan = sortedLoans[index];
-                            final settings = AppSettingsService();
-
-                            return Container(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E2432),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFF9B59B6).withOpacity(0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 8,
-                                ),
-                                onTap: () => _navigateToDetail(loan),
-                                leading: SizedBox(
-                                  width: 50,
-                                  height: 50,
-                                  child: Stack(
-                                    alignment: Alignment.center,
-                                    children: [
-                                      CircularProgressIndicator(
-                                        value: loan.completionPercentage / 100.0,
-                                        backgroundColor: const Color(0xFF2A2F3D),
-                                        color: const Color(0xFF9B59B6),
-                                        strokeWidth: 4,
-                                      ),
-                                      Text(
-                                        '${loan.completionPercentage}%',
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                title: Text(
-                                  loan.name,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Outstanding: ${_formatNumber(settings.convertFromEur(loan.outstandingBalance))}',
-                                      style: const TextStyle(
-                                        color: Color(0xFF9B59B6),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                  const SizedBox(height: 24),
+                                  ElevatedButton(
+                                    onPressed: _loadLoans,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF9B59B6),
+                                      foregroundColor: Colors.white,
                                     ),
-                                    const SizedBox(height: 2),
+                                    child: const Text('Retry'),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          )
+                        : sortedLoans.isEmpty
+                            ? Center(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: const [
+                                    Icon(
+                                      Icons.account_balance,
+                                      size: 64,
+                                      color: Color(0xFF9CA3AF),
+                                    ),
+                                    SizedBox(height: 16),
                                     Text(
-                                      'Principal: ${_formatNumber(settings.convertFromEur(loan.principalAmount))}',
-                                      style: const TextStyle(
+                                      'No loans yet',
+                                      style: TextStyle(
                                         color: Color(0xFF9CA3AF),
-                                        fontSize: 12,
+                                        fontSize: 18,
+                                      ),
+                                    ),
+                                    SizedBox(height: 8),
+                                    Text(
+                                      'Tap + to add a loan',
+                                      style: TextStyle(
+                                        color: Color(0xFF6B7280),
+                                        fontSize: 14,
                                       ),
                                     ),
                                   ],
                                 ),
-                                trailing: const Icon(
-                                  Icons.chevron_right,
-                                  color: Color(0xFF9B59B6),
-                                ),
+                              )
+                            : Column(
+                                children: [
+                                  // Totals summary card
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 16, 16, 0),
+                                    child: Builder(builder: (context) {
+                                      final settings = AppSettingsService();
+                                      final totalOutstanding =
+                                          sortedLoans.fold<double>(
+                                              0.0,
+                                              (s, l) =>
+                                                  s + l.outstandingBalance);
+                                      final totalMonthly =
+                                          sortedLoans.fold<double>(0.0,
+                                              (s, l) => s + l.monthlyPayment);
+                                      return Container(
+                                        padding: const EdgeInsets.all(16),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF1E2432),
+                                          borderRadius:
+                                              BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: const Color(0xFF9B59B6)
+                                                .withOpacity(0.4),
+                                            width: 1,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  const Text(
+                                                    'Total Outstanding',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF9CA3AF),
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    settings.formatCurrency(
+                                                        totalOutstanding),
+                                                    style: const TextStyle(
+                                                      color: Color(0xFF9B59B6),
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.end,
+                                                children: [
+                                                  const Text(
+                                                    'Monthly Payments',
+                                                    style: TextStyle(
+                                                      color: Color(0xFF9CA3AF),
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Text(
+                                                    settings.formatCurrency(
+                                                        totalMonthly),
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                  // Loans list
+                                  Expanded(
+                                    child: ListView.builder(
+                                      padding: const EdgeInsets.all(16),
+                                      itemCount: sortedLoans.length,
+                                      itemBuilder: (context, index) {
+                                        final loan = sortedLoans[index];
+                                        final settings = AppSettingsService();
+
+                                        return Container(
+                                          margin:
+                                              const EdgeInsets.only(bottom: 12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF1E2432),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
+                                            border: Border.all(
+                                              color: const Color(0xFF9B59B6)
+                                                  .withOpacity(0.3),
+                                              width: 1,
+                                            ),
+                                          ),
+                                          child: ListTile(
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                            onTap: () =>
+                                                _navigateToDetail(loan),
+                                            leading: SizedBox(
+                                              width: 50,
+                                              height: 50,
+                                              child: Stack(
+                                                alignment: Alignment.center,
+                                                children: [
+                                                  CircularProgressIndicator(
+                                                    value:
+                                                        loan.completionPercentage /
+                                                            100.0,
+                                                    backgroundColor:
+                                                        const Color(0xFF2A2F3D),
+                                                    color:
+                                                        const Color(0xFF9B59B6),
+                                                    strokeWidth: 4,
+                                                  ),
+                                                  Text(
+                                                    '${loan.completionPercentage}%',
+                                                    style: const TextStyle(
+                                                      color: Colors.white,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.bold,
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            title: Text(
+                                              loan.name,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                            subtitle: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  'Outstanding: ${_formatNumber(settings.convertFromEur(loan.outstandingBalance))}',
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF9B59B6),
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w500,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 2),
+                                                Text(
+                                                  'Principal: ${_formatNumber(settings.convertFromEur(loan.principalAmount))}',
+                                                  style: const TextStyle(
+                                                    color: Color(0xFF9CA3AF),
+                                                    fontSize: 12,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            trailing: const Icon(
+                                              Icons.chevron_right,
+                                              color: Color(0xFF9B59B6),
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
                               ),
-                            );
-                          },
-                        ),
-                            ),
-                          ],
-                        ),
+              ),
+            ],
+          ),
           floatingActionButton: FloatingActionButton(
             onPressed: _addLoan,
             backgroundColor: const Color(0xFF9B59B6),
             child: const Icon(Icons.add, color: Colors.white),
           ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
         );
       },
     );

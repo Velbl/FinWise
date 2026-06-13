@@ -79,3 +79,23 @@ String colLetter(int index) {
 /// Cell from a row that may be ragged (shorter than the table width).
 dynamic cellAt(List<dynamic> row, int index) =>
     index < row.length ? row[index] : null;
+
+const List<String> _monthAbbr = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// Human label for a Period cell.
+///
+/// Periods are text in the schema, but USER_ENTERED writes turn date-like
+/// strings ("Dec 1, 2025") into date serials, which unformatted reads then
+/// return as bare numbers. Convert those back to the canonical
+/// "MMM d, yyyy" label that the app's period parsers and the statistics
+/// year-grouping expect; non-serial values pass through as text.
+String periodLabel(dynamic value) {
+  if (value is num && value > 20000 && value < 80000) {
+    final date = asDate(value)!;
+    return '${_monthAbbr[date.month - 1]} ${date.day}, ${date.year}';
+  }
+  return asText(value);
+}

@@ -6,10 +6,16 @@ import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
 
 class FixedExpensesConfigPage extends StatefulWidget {
-  const FixedExpensesConfigPage({super.key});
+  /// When true, renders without its own AppBar so it can sit inside a
+  /// [SegmentedDomainPage] tab; sort + conditional save move to a slim
+  /// in-body toolbar.
+  final bool embedded;
+
+  const FixedExpensesConfigPage({super.key, this.embedded = false});
 
   @override
-  State<FixedExpensesConfigPage> createState() => _FixedExpensesConfigPageState();
+  State<FixedExpensesConfigPage> createState() =>
+      _FixedExpensesConfigPageState();
 }
 
 enum SortOrder {
@@ -120,7 +126,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
 
     // Save in background without blocking UI
     try {
-      final success = await _sheetsService.updateFixedExpensesInFinances(_expenses);
+      final success =
+          await _sheetsService.updateFixedExpensesInFinances(_expenses);
 
       if (success) {
         // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
@@ -145,7 +152,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
           provider.invalidateFixedExpenses();
           // Reload fixed expenses and analytics in background to reflect changes
           provider.loadFixedExpenses(forceRefresh: true);
-          provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
+          provider.loadAnalyticsData(
+              forceRefresh: true); // Reload analytics for immediate reflection
         }
       } else {
         // Rollback on failure
@@ -231,7 +239,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             const SizedBox(height: 16),
             TextField(
               controller: amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: 'Amount',
@@ -323,7 +332,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
             const SizedBox(height: 16),
             TextField(
               controller: amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: 'Amount',
@@ -407,7 +417,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
               final backupExpenses = Map<String, double>.from(_expenses);
               setState(() {
                 _expenses.remove(category);
-                _hasChanges = false; // Mark as no changes since we're saving immediately
+                _hasChanges =
+                    false; // Mark as no changes since we're saving immediately
               });
 
               // Show "Deleting..." snackbar
@@ -421,7 +432,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),
                         SizedBox(width: 12),
@@ -436,10 +448,12 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
 
               // Delete row from sheet directly, then sync remaining rows
               try {
-                final deleteOk = await _sheetsService.deleteFixedExpenseRow(category);
+                final deleteOk =
+                    await _sheetsService.deleteFixedExpenseRow(category);
                 if (!deleteOk) {
                   // Fallback: full rewrite without the deleted entry
-                  final batchOk = await _sheetsService.updateFixedExpensesInFinances(_expenses);
+                  final batchOk = await _sheetsService
+                      .updateFixedExpensesInFinances(_expenses);
                   if (!batchOk) throw Exception('Failed to delete expense');
                 }
 
@@ -450,7 +464,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                     const SnackBar(
                       content: Row(
                         children: [
-                          Icon(Icons.check_circle, color: Colors.white, size: 20),
+                          Icon(Icons.check_circle,
+                              color: Colors.white, size: 20),
                           SizedBox(width: 12),
                           Text('Expense deleted successfully'),
                         ],
@@ -486,7 +501,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                     SnackBar(
                       content: Row(
                         children: [
-                          const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                          const Icon(Icons.error_outline,
+                              color: Colors.white, size: 20),
                           const SizedBox(width: 12),
                           Expanded(child: Text('Failed to delete: $e')),
                         ],
@@ -523,10 +539,12 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
 
     switch (_sortOrder) {
       case SortOrder.nameAsc:
-        entries.sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+        entries
+            .sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
         break;
       case SortOrder.nameDesc:
-        entries.sort((a, b) => b.key.toLowerCase().compareTo(a.key.toLowerCase()));
+        entries
+            .sort((a, b) => b.key.toLowerCase().compareTo(a.key.toLowerCase()));
         break;
       case SortOrder.valueAsc:
         entries.sort((a, b) => a.value.compareTo(b.value));
@@ -606,6 +624,31 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
     );
   }
 
+  /// Slim action row shown in embedded mode (sort + conditional save),
+  /// replacing the AppBar actions the container header doesn't host.
+  Widget _buildEmbeddedToolbar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (!_isLoading && _errorMessage == null)
+            IconButton(
+              icon: const Icon(Icons.sort, color: Colors.white),
+              tooltip: 'Sort',
+              onPressed: _showSortMenu,
+            ),
+          if (_hasChanges)
+            IconButton(
+              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
+              tooltip: 'Save changes',
+              onPressed: _saveExpenses,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
@@ -647,215 +690,236 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF14161F),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF14161F),
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () {
-              if (_hasChanges) {
-                showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    backgroundColor: const Color(0xFF1E2432),
-                    title: const Text(
-                      'Unsaved Changes',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                    content: const Text(
-                      'You have unsaved changes. Do you want to discard them?',
-                      style: TextStyle(color: Color(0xFF9CA3AF)),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(color: Color(0xFF9CA3AF)),
+        appBar: widget.embedded
+            ? null
+            : AppBar(
+                backgroundColor: const Color(0xFF14161F),
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () {
+                    if (_hasChanges) {
+                      showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          backgroundColor: const Color(0xFF1E2432),
+                          title: const Text(
+                            'Unsaved Changes',
+                            style: TextStyle(color: Colors.white),
+                          ),
+                          content: const Text(
+                            'You have unsaved changes. Do you want to discard them?',
+                            style: TextStyle(color: Color(0xFF9CA3AF)),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text(
+                                'Cancel',
+                                style: TextStyle(color: Color(0xFF9CA3AF)),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(context, true);
+                                Navigator.pop(context);
+                              },
+                              child: const Text(
+                                'Discard',
+                                style: TextStyle(color: Color(0xFFFF6B6B)),
+                              ),
+                            ),
+                          ],
                         ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context, true);
-                          Navigator.pop(context);
-                        },
-                        child: const Text(
-                          'Discard',
-                          style: TextStyle(color: Color(0xFFFF6B6B)),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          title: const Text(
-            'Fixed Expenses',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          actions: [
-            if (!_isLoading && _errorMessage == null)
-              IconButton(
-                icon: const Icon(Icons.sort, color: Colors.white),
-                tooltip: 'Sort',
-                onPressed: _showSortMenu,
-              ),
-            const SettingsButton(),
-            if (_hasChanges)
-              TextButton(
-                onPressed: _saveExpenses,
-                child: const Text(
-                  'Save',
+                      );
+                    } else {
+                      Navigator.pop(context);
+                    }
+                  },
+                ),
+                title: const Text(
+                  'Fixed Expenses',
                   style: TextStyle(
-                    color: Color(0xFF4ECDC4),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-          ],
-        ),
-        body: ListenableBuilder(
-          listenable: AppSettingsService(),
-          builder: (context, child) {
-            return _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xFF4ECDC4),
+                actions: [
+                  if (!_isLoading && _errorMessage == null)
+                    IconButton(
+                      icon: const Icon(Icons.sort, color: Colors.white),
+                      tooltip: 'Sort',
+                      onPressed: _showSortMenu,
                     ),
-                  )
-                : _errorMessage != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: Color(0xFFFF6B6B),
-                                size: 64,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                _errorMessage!,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 24),
-                              ElevatedButton(
-                                onPressed: _loadExpenses,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF4ECDC4),
-                                  foregroundColor: Colors.white,
-                                ),
-                                child: const Text('Retry'),
-                              ),
-                            ],
-                          ),
+                  const SettingsButton(),
+                  if (_hasChanges)
+                    TextButton(
+                      onPressed: _saveExpenses,
+                      child: const Text(
+                        'Save',
+                        style: TextStyle(
+                          color: Color(0xFF4ECDC4),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
-                      )
-                    : Expanded(
-                            child: _expenses.isEmpty
-                                ? Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.receipt_long,
-                                          color: const Color(0xFF9CA3AF).withValues(alpha: 0.5),
-                                          size: 64,
-                                        ),
-                                        const SizedBox(height: 16),
-                                        Text(
-                                          'No fixed expenses yet',
-                                          style: TextStyle(
-                                            color: const Color(0xFF9CA3AF).withValues(alpha: 0.7),
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'Tap + to add your first expense',
-                                          style: TextStyle(
-                                            color: const Color(0xFF9CA3AF).withValues(alpha: 0.5),
-                                            fontSize: 14,
-                                          ),
-                                        ),
-                                      ],
+                      ),
+                    ),
+                ],
+              ),
+        body: Column(
+          children: [
+            if (widget.embedded) _buildEmbeddedToolbar(),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: AppSettingsService(),
+                builder: (context, child) {
+                  return _isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF4ECDC4),
+                          ),
+                        )
+                      : _errorMessage != null
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: Color(0xFFFF6B6B),
+                                      size: 64,
                                     ),
-                                  )
-                                : ListView.builder(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                                    itemCount: _expenses.length,
-                                    itemBuilder: (context, index) {
-                                      final sortedEntries = _getSortedExpenses();
-                                      final entry = sortedEntries[index];
-                                      final category = entry.key;
-                                      final amount = entry.value;
-
-                                      return Container(
-                                        margin: const EdgeInsets.only(bottom: 12),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF1E2432),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: ListTile(
-                                          contentPadding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 8,
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      _errorMessage!,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 24),
+                                    ElevatedButton(
+                                      onPressed: _loadExpenses,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFF4ECDC4),
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : Expanded(
+                              child: _expenses.isEmpty
+                                  ? Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.receipt_long,
+                                            color: const Color(0xFF9CA3AF)
+                                                .withValues(alpha: 0.5),
+                                            size: 64,
                                           ),
-                                          title: Text(
-                                            category,
-                                            style: const TextStyle(
-                                              color: Colors.white,
+                                          const SizedBox(height: 16),
+                                          Text(
+                                            'No fixed expenses yet',
+                                            style: TextStyle(
+                                              color: const Color(0xFF9CA3AF)
+                                                  .withValues(alpha: 0.7),
                                               fontSize: 16,
-                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
-                                          subtitle: Text(
-                                            _formatNumber(amount),
-                                            style: const TextStyle(
-                                              color: Color(0xFF4ECDC4),
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w600,
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            'Tap + to add your first expense',
+                                            style: TextStyle(
+                                              color: const Color(0xFF9CA3AF)
+                                                  .withValues(alpha: 0.5),
+                                              fontSize: 14,
                                             ),
                                           ),
-                                          trailing: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              IconButton(
-                                                icon: const Icon(
-                                                  Icons.edit,
-                                                  color: Color(0xFF4ECDC4),
-                                                ),
-                                                onPressed: () => _editExpense(category, amount),
-                                              ),
-                                              IconButton(
-                                                icon: const Icon(
-                                                  Icons.delete,
-                                                  color: Color(0xFF4ECDC4),
-                                                ),
-                                                onPressed: () => _deleteExpense(category),
-                                              ),
-                                            ],
+                                        ],
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 16),
+                                      itemCount: _expenses.length,
+                                      itemBuilder: (context, index) {
+                                        final sortedEntries =
+                                            _getSortedExpenses();
+                                        final entry = sortedEntries[index];
+                                        final category = entry.key;
+                                        final amount = entry.value;
+
+                                        return Container(
+                                          margin:
+                                              const EdgeInsets.only(bottom: 12),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF1E2432),
+                                            borderRadius:
+                                                BorderRadius.circular(12),
                                           ),
-                                        ),
-                                      );
-                                    },
-                                  ),
-                          );
-          },
+                                          child: ListTile(
+                                            contentPadding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                            title: Text(
+                                              category,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                            subtitle: Text(
+                                              _formatNumber(amount),
+                                              style: const TextStyle(
+                                                color: Color(0xFF4ECDC4),
+                                                fontSize: 18,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                            trailing: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                IconButton(
+                                                  icon: const Icon(
+                                                    Icons.edit,
+                                                    color: Color(0xFF4ECDC4),
+                                                  ),
+                                                  onPressed: () => _editExpense(
+                                                      category, amount),
+                                                ),
+                                                IconButton(
+                                                  icon: const Icon(
+                                                    Icons.delete,
+                                                    color: Color(0xFF4ECDC4),
+                                                  ),
+                                                  onPressed: () =>
+                                                      _deleteExpense(category),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                    ),
+                            );
+                },
+              ),
+            ),
+          ],
         ),
         floatingActionButton: _isLoading || _errorMessage != null
             ? null

@@ -51,7 +51,7 @@ class BudgetService {
     double? v(int col) => asDouble(cellAt(row, col));
 
     return {
-      'period': asText(cellAt(row, _colPeriod)),
+      'period': periodLabel(cellAt(row, _colPeriod)),
       'incomesPercent': null,
       'incomes': v(_colIncome),
       'savingsPercent': v(_colSavingsPct),

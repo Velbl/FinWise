@@ -10,7 +10,12 @@ import '../widgets/settings_button.dart';
 import 'compounding_page.dart';
 
 class PortfolioPage extends StatefulWidget {
-  const PortfolioPage({super.key});
+  /// When true, renders without its own AppBar so it can sit inside a
+  /// [SegmentedDomainPage] tab. The AppBar actions are dropped: Compounding
+  /// is the sibling segment, refresh is covered globally; the add FAB stays.
+  final bool embedded;
+
+  const PortfolioPage({super.key, this.embedded = false});
 
   @override
   State<PortfolioPage> createState() => _PortfolioPageState();
@@ -22,13 +27,18 @@ class _PortfolioPageState extends State<PortfolioPage> {
   bool _isLoading = true;
   String? _errorMessage;
   TimePeriod _selectedPeriod = TimePeriod.sixMonths;
-  int? _selectedChartIndex; // Track selected point on chart for hover interaction
+  int?
+      _selectedChartIndex; // Track selected point on chart for hover interaction
 
   // Colors from the design system
-  static const Color _portfolioColor = Color(0xFFB084CC); // Purple for portfolio
-  static const Color _profitGreenColor = Color(0xFF4ECDC4); // Net worth green (matching Analytics)
-  static const Color _lossRedColor = Color(0xFFFF6B6B); // Life expenses red (matching Analytics)
-  static const Color _investedBlueColor = Color(0xFF4A9FFF); // Savings blue for invested line
+  static const Color _portfolioColor =
+      Color(0xFFB084CC); // Purple for portfolio
+  static const Color _profitGreenColor =
+      Color(0xFF4ECDC4); // Net worth green (matching Analytics)
+  static const Color _lossRedColor =
+      Color(0xFFFF6B6B); // Life expenses red (matching Analytics)
+  static const Color _investedBlueColor =
+      Color(0xFF4A9FFF); // Savings blue for invested line
   static const Color _backgroundColor = Color(0xFF14161F);
   static const Color _cardColor = Color(0xFF1E2432);
 
@@ -112,7 +122,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   decoration: const InputDecoration(
                     labelText: 'Investment Name',
                     hintText: 'e.g., S&P 500, BYD, BMW',
-                    hintStyle: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: _portfolioColor),
@@ -125,12 +136,14 @@ class _PortfolioPageState extends State<PortfolioPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: balanceController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Current Balance',
                     hintText: 'Current value of investment',
-                    hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: _portfolioColor),
@@ -172,7 +185,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             ),
                             SizedBox(width: 12),
@@ -190,7 +204,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     balance: balance,
                   );
 
-                  final success = await _sheetsService.addInvestment(newInvestment);
+                  final success =
+                      await _sheetsService.addInvestment(newInvestment);
 
                   if (success && mounted) {
                     final provider = context.read<FinanceDataProvider>();
@@ -228,7 +243,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
   void _showEditInvestmentDialog(PortfolioInvestment investment) {
     final nameController = TextEditingController(text: investment.name);
-    final balanceController = TextEditingController(text: investment.balance.toString());
+    final balanceController =
+        TextEditingController(text: investment.balance.toString());
     final oldName = investment.name;
 
     showDialog(
@@ -261,7 +277,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: balanceController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Current Balance',
@@ -305,7 +322,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                               height: 16,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                valueColor:
+                                    AlwaysStoppedAnimation<Color>(Colors.white),
                               ),
                             ),
                             SizedBox(width: 12),
@@ -323,7 +341,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     balance: balance,
                   );
 
-                  final success = await _sheetsService.updateInvestment(oldName, updatedInvestment);
+                  final success = await _sheetsService.updateInvestment(
+                      oldName, updatedInvestment);
 
                   if (success && mounted) {
                     final provider = context.read<FinanceDataProvider>();
@@ -394,7 +413,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),
                         SizedBox(width: 12),
@@ -476,7 +496,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     const SizedBox(height: 4),
                     Text(
                       'Current Balance: ${_formatCurrency(investment.balance)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                   ],
                 ),
@@ -484,13 +505,15 @@ class _PortfolioPageState extends State<PortfolioPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'Amount to Add',
                   hintText: 'Enter amount',
-                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  hintStyle:
+                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: _portfolioColor),
@@ -516,7 +539,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
           TextButton(
             onPressed: () async {
               final settings = AppSettingsService();
-              final amount = double.tryParse(amountController.text.trim().replaceAll(',', '.'));
+              final amount = double.tryParse(
+                  amountController.text.trim().replaceAll(',', '.'));
 
               if (amount != null && amount > 0) {
                 final amountInEur = settings.convertToEur(amount);
@@ -534,7 +558,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),
                         SizedBox(width: 12),
@@ -561,7 +586,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   if (success) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Added ${_formatCurrency(amountInEur)} to ${investment.name}'),
+                        content: Text(
+                            'Added ${_formatCurrency(amountInEur)} to ${investment.name}'),
                         backgroundColor: _portfolioColor,
                       ),
                     );
@@ -622,7 +648,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                     const SizedBox(height: 4),
                     Text(
                       'Current Balance: ${_formatCurrency(investment.balance)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                   ],
                 ),
@@ -630,13 +657,15 @@ class _PortfolioPageState extends State<PortfolioPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'Amount to Remove',
                   hintText: 'Enter amount',
-                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  hintStyle:
+                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
@@ -662,7 +691,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
           TextButton(
             onPressed: () async {
               final settings = AppSettingsService();
-              final amount = double.tryParse(amountController.text.trim().replaceAll(',', '.'));
+              final amount = double.tryParse(
+                  amountController.text.trim().replaceAll(',', '.'));
 
               if (amount != null && amount > 0) {
                 final amountInEur = settings.convertToEur(amount);
@@ -692,7 +722,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),
                         SizedBox(width: 12),
@@ -719,7 +750,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   if (success) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Removed ${_formatCurrency(amountInEur)} from ${investment.name}'),
+                        content: Text(
+                            'Removed ${_formatCurrency(amountInEur)} from ${investment.name}'),
                         backgroundColor: const Color(0xFFFF6B6B),
                       ),
                     );
@@ -802,7 +834,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
     final summary = _portfolioData!.summary;
     final profitColor = summary.isPositive ? _profitGreenColor : _lossRedColor;
-    final profitIcon = summary.isPositive ? Icons.trending_up : Icons.trending_down;
+    final profitIcon =
+        summary.isPositive ? Icons.trending_up : Icons.trending_down;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -939,7 +972,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  Widget _buildTrendChart(List<ChartPoint> balanceHistory, List<ChartPoint> investedHistory) {
+  Widget _buildTrendChart(
+      List<ChartPoint> balanceHistory, List<ChartPoint> investedHistory) {
     if (balanceHistory.isEmpty) {
       return const SizedBox.shrink();
     }
@@ -947,22 +981,23 @@ class _PortfolioPageState extends State<PortfolioPage> {
     // Determine which index to display values for (selected or last)
     final displayIndex = _selectedChartIndex ?? (balanceHistory.length - 1);
     final displayBalance = balanceHistory[displayIndex].y;
-    final displayInvested = investedHistory.isNotEmpty && displayIndex < investedHistory.length
-        ? investedHistory[displayIndex].y
-        : 0.0;
+    final displayInvested =
+        investedHistory.isNotEmpty && displayIndex < investedHistory.length
+            ? investedHistory[displayIndex].y
+            : 0.0;
     final displayLabel = balanceHistory[displayIndex].label ?? '';
 
     // Calculate profit based on displayed balance vs invested
     final profitAmount = displayBalance - displayInvested;
-    final profitPercent = displayInvested > 0 ? (profitAmount / displayInvested * 100) : 0.0;
+    final profitPercent =
+        displayInvested > 0 ? (profitAmount / displayInvested * 100) : 0.0;
     final isPositive = profitPercent >= 0;
     final profitColor = isPositive ? _profitGreenColor : _lossRedColor;
 
     // Calculate min/max Y for both lines
     final allBalanceValues = balanceHistory.map((e) => e.y);
-    final allInvestedValues = investedHistory.isNotEmpty
-        ? investedHistory.map((e) => e.y)
-        : [0.0];
+    final allInvestedValues =
+        investedHistory.isNotEmpty ? investedHistory.map((e) => e.y) : [0.0];
     final allValues = [...allBalanceValues, ...allInvestedValues];
     final minY = allValues.reduce((a, b) => a < b ? a : b);
     final maxY = allValues.reduce((a, b) => a > b ? a : b);
@@ -1001,7 +1036,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   if (displayLabel.isNotEmpty) ...[
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                         color: _portfolioColor.withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(4),
@@ -1140,7 +1176,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   // Total Invested line (blue)
                   if (investedHistory.isNotEmpty)
                     LineChartBarData(
-                      spots: investedHistory.map((p) => FlSpot(p.x, p.y)).toList(),
+                      spots:
+                          investedHistory.map((p) => FlSpot(p.x, p.y)).toList(),
                       isCurved: true,
                       color: _investedBlueColor,
                       barWidth: 2,
@@ -1160,9 +1197,14 @@ class _PortfolioPageState extends State<PortfolioPage> {
                       return touchedSpots.map((spot) => null).toList();
                     },
                   ),
-                  touchCallback: (FlTouchEvent event, LineTouchResponse? response) {
-                    if (response == null || response.lineBarSpots == null || response.lineBarSpots!.isEmpty) {
-                      if (event is FlTapUpEvent || event is FlPanEndEvent || event is FlLongPressEnd) {
+                  touchCallback:
+                      (FlTouchEvent event, LineTouchResponse? response) {
+                    if (response == null ||
+                        response.lineBarSpots == null ||
+                        response.lineBarSpots!.isEmpty) {
+                      if (event is FlTapUpEvent ||
+                          event is FlPanEndEvent ||
+                          event is FlLongPressEnd) {
                         // Reset to latest values when touch ends
                         setState(() {
                           _selectedChartIndex = null;
@@ -1241,7 +1283,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
           onTap: () {
             setState(() {
               _selectedPeriod = period;
-              _selectedChartIndex = null; // Reset selected point when period changes
+              _selectedChartIndex =
+                  null; // Reset selected point when period changes
             });
           },
           child: Container(
@@ -1284,7 +1327,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
       return allHistory;
     }
 
-    final filteredData = allHistory.sublist(allHistory.length - dataPointsNeeded);
+    final filteredData =
+        allHistory.sublist(allHistory.length - dataPointsNeeded);
     // Re-index the filtered data
     return filteredData.asMap().entries.map((entry) {
       return ChartPoint(
@@ -1323,7 +1367,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   ),
                   child: Center(
                     child: Text(
-                      investment.name.isNotEmpty ? investment.name[0].toUpperCase() : '?',
+                      investment.name.isNotEmpty
+                          ? investment.name[0].toUpperCase()
+                          : '?',
                       style: const TextStyle(
                         color: _portfolioColor,
                         fontSize: 20,
@@ -1363,7 +1409,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   tooltip: 'Edit name',
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, color: Color(0xFFFF6B6B), size: 20),
+                  icon: const Icon(Icons.delete_outline,
+                      color: Color(0xFFFF6B6B), size: 20),
                   onPressed: () => _showDeleteConfirmationDialog(investment),
                   tooltip: 'Delete',
                 ),
@@ -1396,7 +1443,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                   child: SizedBox(
                     height: 36,
                     child: ElevatedButton.icon(
-                      onPressed: () => _showRemoveFromInvestmentDialog(investment),
+                      onPressed: () =>
+                          _showRemoveFromInvestmentDialog(investment),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFFFF6B6B),
                         foregroundColor: Colors.white,
@@ -1406,7 +1454,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         ),
                       ),
                       icon: const Icon(Icons.remove, size: 18),
-                      label: const Text('Remove', style: TextStyle(fontSize: 13)),
+                      label:
+                          const Text('Remove', style: TextStyle(fontSize: 13)),
                     ),
                   ),
                 ),
@@ -1425,87 +1474,93 @@ class _PortfolioPageState extends State<PortfolioPage> {
       builder: (context, child) {
         return Scaffold(
           backgroundColor: _backgroundColor,
-          appBar: AppBar(
-            backgroundColor: _cardColor,
-            elevation: 0,
-            iconTheme: const IconThemeData(color: Colors.white),
-            title: const Text(
-              'Portfolio',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            actions: [
-              // Compounding feature icon
-              IconButton(
-                icon: const Icon(Icons.auto_graph, color: _portfolioColor),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const CompoundingPage(),
+          appBar: widget.embedded
+              ? null
+              : AppBar(
+                  backgroundColor: _cardColor,
+                  elevation: 0,
+                  iconTheme: const IconThemeData(color: Colors.white),
+                  title: const Text(
+                    'Portfolio',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
                     ),
-                  );
-                },
-                tooltip: 'Compounding',
-              ),
-              IconButton(
-                icon: const Icon(Icons.refresh, color: Colors.white),
-                onPressed: () async {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Row(
-                        children: [
-                          SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                            ),
+                  ),
+                  actions: [
+                    // Compounding feature icon
+                    IconButton(
+                      icon:
+                          const Icon(Icons.auto_graph, color: _portfolioColor),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const CompoundingPage(),
                           ),
-                          SizedBox(width: 12),
-                          Text('Refreshing from Excel...'),
-                        ],
-                      ),
-                      backgroundColor: _portfolioColor,
-                      duration: Duration(seconds: 30),
+                        );
+                      },
+                      tooltip: 'Compounding',
                     ),
-                  );
+                    IconButton(
+                      icon: const Icon(Icons.refresh, color: Colors.white),
+                      onPressed: () async {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Row(
+                              children: [
+                                SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white),
+                                  ),
+                                ),
+                                SizedBox(width: 12),
+                                Text('Refreshing from Excel...'),
+                              ],
+                            ),
+                            backgroundColor: _portfolioColor,
+                            duration: Duration(seconds: 30),
+                          ),
+                        );
 
-                  final provider = context.read<FinanceDataProvider>();
-                  provider.invalidatePortfolio();
-                  await _loadPortfolioData();
+                        final provider = context.read<FinanceDataProvider>();
+                        provider.invalidatePortfolio();
+                        await _loadPortfolioData();
 
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Row(
-                          children: [
-                            Icon(Icons.check_circle, color: Colors.white, size: 20),
-                            SizedBox(width: 12),
-                            Text('Data refreshed from Excel'),
-                          ],
-                        ),
-                        backgroundColor: _portfolioColor,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  }
-                },
-              ),
-              const SettingsButton(),
-            ],
-          ),
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Row(
+                                children: [
+                                  Icon(Icons.check_circle,
+                                      color: Colors.white, size: 20),
+                                  SizedBox(width: 12),
+                                  Text('Data refreshed from Excel'),
+                                ],
+                              ),
+                              backgroundColor: _portfolioColor,
+                              duration: Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                    ),
+                    const SettingsButton(),
+                  ],
+                ),
           floatingActionButton: FloatingActionButton(
             onPressed: _showAddInvestmentDialog,
             backgroundColor: _portfolioColor,
             child: const Icon(Icons.add, color: Colors.white),
           ),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerFloat,
           body: _isLoading
               ? _buildLoadingScreen()
               : _errorMessage != null
@@ -1542,7 +1597,8 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         ),
                       ),
                     )
-                  : _portfolioData == null || _portfolioData!.investments.isEmpty
+                  : _portfolioData == null ||
+                          _portfolioData!.investments.isEmpty
                       ? const Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -1575,9 +1631,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
                           builder: (context, provider, child) {
                             // Build portfolio balance history from networth data
                             final networthData = provider.networthData ?? [];
-                            final investmentHistoryMap = provider.investmentHistory ?? {};
+                            final investmentHistoryMap =
+                                provider.investmentHistory ?? {};
 
-                            final allBalanceHistory = networthData.asMap().entries.map((entry) {
+                            final allBalanceHistory =
+                                networthData.asMap().entries.map((entry) {
                               return ChartPoint(
                                 entry.key.toDouble(),
                                 entry.value.portfolio,
@@ -1587,9 +1645,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
                             // Build invested history matching the same periods (cumulative sum)
                             double cumulativeInvested = 0.0;
-                            final allInvestedHistory = networthData.asMap().entries.map((entry) {
+                            final allInvestedHistory =
+                                networthData.asMap().entries.map((entry) {
                               final period = entry.value.period;
-                              final monthlyInvested = investmentHistoryMap[period] ?? 0.0;
+                              final monthlyInvested =
+                                  investmentHistoryMap[period] ?? 0.0;
                               cumulativeInvested += monthlyInvested;
                               return ChartPoint(
                                 entry.key.toDouble(),
@@ -1598,61 +1658,73 @@ class _PortfolioPageState extends State<PortfolioPage> {
                               );
                             }).toList();
 
-                            final filteredBalanceHistory = _getFilteredPortfolioHistory(allBalanceHistory);
-                            final filteredInvestedHistory = _getFilteredPortfolioHistory(allInvestedHistory);
+                            final filteredBalanceHistory =
+                                _getFilteredPortfolioHistory(allBalanceHistory);
+                            final filteredInvestedHistory =
+                                _getFilteredPortfolioHistory(
+                                    allInvestedHistory);
 
                             return CustomScrollView(
                               slivers: [
                                 // Trend chart (only if we have history data)
                                 if (filteredBalanceHistory.length >= 2)
                                   SliverToBoxAdapter(
-                                    child: _buildTrendChart(filteredBalanceHistory, filteredInvestedHistory),
+                                    child: _buildTrendChart(
+                                        filteredBalanceHistory,
+                                        filteredInvestedHistory),
                                   ),
                                 // Summary card
                                 SliverToBoxAdapter(
                                   child: Padding(
-                                    padding: EdgeInsets.only(top: filteredBalanceHistory.length >= 2 ? 8 : 16),
+                                    padding: EdgeInsets.only(
+                                        top: filteredBalanceHistory.length >= 2
+                                            ? 8
+                                            : 16),
                                     child: _buildSummaryCard(),
                                   ),
                                 ),
-                            // Section header
-                            SliverToBoxAdapter(
-                              child: Padding(
-                                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.pie_chart_outline,
-                                      color: _portfolioColor,
-                                      size: 18,
+                                // Section header
+                                SliverToBoxAdapter(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        16, 8, 16, 12),
+                                    child: Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.pie_chart_outline,
+                                          color: _portfolioColor,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          'Investments (${_portfolioData!.investments.length})',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    const SizedBox(width: 8),
-                                    Text(
-                                      'Investments (${_portfolioData!.investments.length})',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                  ),
+                                ),
+                                // Investment list
+                                SliverPadding(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 16),
+                                  sliver: SliverList(
+                                    delegate: SliverChildBuilderDelegate(
+                                      (context, index) => _buildInvestmentCard(
+                                          _portfolioData!.investments[index]),
+                                      childCount:
+                                          _portfolioData!.investments.length,
                                     ),
-                                  ],
+                                  ),
                                 ),
-                              ),
-                            ),
-                            // Investment list
-                            SliverPadding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              sliver: SliverList(
-                                delegate: SliverChildBuilderDelegate(
-                                  (context, index) => _buildInvestmentCard(_portfolioData!.investments[index]),
-                                  childCount: _portfolioData!.investments.length,
+                                // Bottom padding for FAB
+                                const SliverToBoxAdapter(
+                                  child: SizedBox(height: 80),
                                 ),
-                              ),
-                            ),
-                            // Bottom padding for FAB
-                            const SliverToBoxAdapter(
-                              child: SizedBox(height: 80),
-                            ),
                               ],
                             );
                           },

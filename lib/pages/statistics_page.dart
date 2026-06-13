@@ -7,13 +7,19 @@ import '../widgets/multi_line_chart.dart';
 class StatisticsPage extends StatefulWidget {
   final AnalyticsData analyticsData;
   final String? initialMetric; // Optional initial metric to display
-  final TimePeriod? selectedPeriod; // Optional period passed from Analytics page
+  final TimePeriod?
+      selectedPeriod; // Optional period passed from Analytics page
+
+  /// When true, renders without its own AppBar so it can sit inside a
+  /// [SegmentedDomainPage] tab.
+  final bool embedded;
 
   const StatisticsPage({
     super.key,
     required this.analyticsData,
     this.initialMetric,
     this.selectedPeriod,
+    this.embedded = false,
   });
 
   @override
@@ -28,7 +34,8 @@ String formatNumber(double number) {
 
 class _StatisticsPageState extends State<StatisticsPage> {
   late TimePeriod _selectedPeriod;
-  late String _selectedMetric; // all, incomes, savings, portfolio, assets, expenses, life, networth
+  late String
+      _selectedMetric; // all, incomes, savings, portfolio, assets, expenses, life, networth
   int? _selectedDataIndex; // Track which data point is selected
   bool _savingsMonthlyView = false;
   bool _portfolioMonthlyView = false;
@@ -51,7 +58,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
   /// Scroll to the selected item in the Data History list
   /// Only scrolls if the item is not visible on screen
   void _scrollToSelectedItem(int selectedIndex) {
-    if (_selectedMetric == 'all') return; // All Metrics doesn't have scrollable list
+    if (_selectedMetric == 'all')
+      return; // All Metrics doesn't have scrollable list
 
     if (!_scrollController.hasClients) return;
 
@@ -75,7 +83,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
     final visibleBottom = currentScrollPosition + viewportHeight;
 
     // Check if item is already visible
-    final isVisible = itemTopPosition >= visibleTop && itemBottomPosition <= visibleBottom;
+    final isVisible =
+        itemTopPosition >= visibleTop && itemBottomPosition <= visibleBottom;
 
     if (!isVisible) {
       // Item is not visible, scroll to make it the last visible item (at bottom)
@@ -264,22 +273,24 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF14161F),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF14161F),
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.white),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Net Worth Trend',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              backgroundColor: const Color(0xFF14161F),
+              elevation: 0,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.pop(context),
+              ),
+              title: const Text(
+                'Net Worth Trend',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
       body: ListenableBuilder(
         listenable: AppSettingsService(),
         builder: (context, child) {
@@ -326,7 +337,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
     final changeAmount = _getChangeAmount();
     final changePercentage = _getChangePercentage();
     final isPositive = changeAmount >= 0;
-    final changeColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final changeColor =
+        isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
 
     return Row(
       children: [
@@ -387,12 +399,20 @@ class _StatisticsPageState extends State<StatisticsPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _metricViewButton('Total', !_savingsMonthlyView, const Color(0xFF4A9FFF), () {
-          setState(() { _savingsMonthlyView = false; _selectedDataIndex = null; });
+        _metricViewButton(
+            'Total', !_savingsMonthlyView, const Color(0xFF4A9FFF), () {
+          setState(() {
+            _savingsMonthlyView = false;
+            _selectedDataIndex = null;
+          });
         }),
         const SizedBox(width: 8),
-        _metricViewButton('Monthly', _savingsMonthlyView, const Color(0xFF4A9FFF), () {
-          setState(() { _savingsMonthlyView = true; _selectedDataIndex = null; });
+        _metricViewButton(
+            'Monthly', _savingsMonthlyView, const Color(0xFF4A9FFF), () {
+          setState(() {
+            _savingsMonthlyView = true;
+            _selectedDataIndex = null;
+          });
         }),
       ],
     );
@@ -402,18 +422,27 @@ class _StatisticsPageState extends State<StatisticsPage> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _metricViewButton('Total', !_portfolioMonthlyView, const Color(0xFFB084CC), () {
-          setState(() { _portfolioMonthlyView = false; _selectedDataIndex = null; });
+        _metricViewButton(
+            'Total', !_portfolioMonthlyView, const Color(0xFFB084CC), () {
+          setState(() {
+            _portfolioMonthlyView = false;
+            _selectedDataIndex = null;
+          });
         }),
         const SizedBox(width: 8),
-        _metricViewButton('Monthly', _portfolioMonthlyView, const Color(0xFFB084CC), () {
-          setState(() { _portfolioMonthlyView = true; _selectedDataIndex = null; });
+        _metricViewButton(
+            'Monthly', _portfolioMonthlyView, const Color(0xFFB084CC), () {
+          setState(() {
+            _portfolioMonthlyView = true;
+            _selectedDataIndex = null;
+          });
         }),
       ],
     );
   }
 
-  Widget _metricViewButton(String label, bool isSelected, Color color, VoidCallback onTap) {
+  Widget _metricViewButton(
+      String label, bool isSelected, Color color, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -461,9 +490,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
     final years = byYear.keys.toList()..sort((a, b) => b.compareTo(a));
 
     // Default to most recent year on first render
-    final selectedYear = (_selectedYear != null && byYear.containsKey(_selectedYear))
-        ? _selectedYear!
-        : years.first;
+    final selectedYear =
+        (_selectedYear != null && byYear.containsKey(_selectedYear))
+            ? _selectedYear!
+            : years.first;
 
     final indices = byYear[selectedYear]!;
 
@@ -481,9 +511,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
       return deltas.fold<double>(0, (a, b) => a + b) / deltas.length;
     }
 
-    final avgIncomes  = avg(indices, (i) => data[i].incomes);
-    final avgSavings  = monthlyAvg(indices, (i) => data[i].savings);
-    final avgLife     = avg(indices, (i) => data[i].life);
+    final avgIncomes = avg(indices, (i) => data[i].incomes);
+    final avgSavings = monthlyAvg(indices, (i) => data[i].savings);
+    final avgLife = avg(indices, (i) => data[i].life);
     final avgExpenses = avg(indices, (i) => data[i].expenses);
 
     return ListenableBuilder(
@@ -527,7 +557,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? const Color(0xFF4ECDC4).withValues(alpha: 0.15)
+                                  ? const Color(0xFF4ECDC4)
+                                      .withValues(alpha: 0.15)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
@@ -544,7 +575,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                     ? const Color(0xFF4ECDC4)
                                     : const Color(0xFF9CA3AF),
                                 fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
                               ),
                             ),
                           ),
@@ -556,10 +589,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
               ],
             ),
             const SizedBox(height: 14),
-            _avgRow('Incomes',             settings.formatCurrency(avgIncomes),  const Color(0xFF4ECDC4)),
-            _avgRow('Savings (Monthly Δ)', settings.formatCurrency(avgSavings),  const Color(0xFF4A9FFF)),
-            _avgRow('Life Expenses',       settings.formatCurrency(avgLife),     const Color(0xFFE74C3C)),
-            _avgRow('Fixed Expenses',      settings.formatCurrency(avgExpenses), const Color(0xFFFF6B6B)),
+            _avgRow('Incomes', settings.formatCurrency(avgIncomes),
+                const Color(0xFF4ECDC4)),
+            _avgRow('Savings (Monthly Δ)', settings.formatCurrency(avgSavings),
+                const Color(0xFF4A9FFF)),
+            _avgRow('Life Expenses', settings.formatCurrency(avgLife),
+                const Color(0xFFE74C3C)),
+            _avgRow('Fixed Expenses', settings.formatCurrency(avgExpenses),
+                const Color(0xFFFF6B6B)),
           ],
         ),
       ),
@@ -575,9 +612,10 @@ class _StatisticsPageState extends State<StatisticsPage> {
 
     final years = byYear.keys.toList()..sort((a, b) => b.compareTo(a));
 
-    final selectedYear = (_selectedYear != null && byYear.containsKey(_selectedYear))
-        ? _selectedYear!
-        : years.first;
+    final selectedYear =
+        (_selectedYear != null && byYear.containsKey(_selectedYear))
+            ? _selectedYear!
+            : years.first;
 
     // Use last data point of the year as the year-end balance
     final indices = byYear[selectedYear]!;
@@ -624,7 +662,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                             padding: const EdgeInsets.symmetric(horizontal: 12),
                             decoration: BoxDecoration(
                               color: isSelected
-                                  ? const Color(0xFF4ECDC4).withValues(alpha: 0.15)
+                                  ? const Color(0xFF4ECDC4)
+                                      .withValues(alpha: 0.15)
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
                               border: Border.all(
@@ -641,7 +680,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                                     ? const Color(0xFF4ECDC4)
                                     : const Color(0xFF9CA3AF),
                                 fontSize: 13,
-                                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                                fontWeight: isSelected
+                                    ? FontWeight.w600
+                                    : FontWeight.w400,
                               ),
                             ),
                           ),
@@ -653,10 +694,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
               ],
             ),
             const SizedBox(height: 14),
-            _avgRow('Savings',   settings.formatCurrency(d.savings),   const Color(0xFF4A9FFF)),
-            _avgRow('Portfolio', settings.formatCurrency(d.portfolio), const Color(0xFFB084CC)),
-            _avgRow('Assets',    settings.formatCurrency(d.assets),    const Color(0xFFFF8C42)),
-            _avgRow('Net Worth', settings.formatCurrency(d.networth),  const Color(0xFF2ECC71)),
+            _avgRow('Savings', settings.formatCurrency(d.savings),
+                const Color(0xFF4A9FFF)),
+            _avgRow('Portfolio', settings.formatCurrency(d.portfolio),
+                const Color(0xFFB084CC)),
+            _avgRow('Assets', settings.formatCurrency(d.assets),
+                const Color(0xFFFF8C42)),
+            _avgRow('Net Worth', settings.formatCurrency(d.networth),
+                const Color(0xFF2ECC71)),
           ],
         ),
       ),
@@ -680,10 +725,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 ),
               ),
               const SizedBox(width: 10),
-              Text(label, style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
+              Text(label,
+                  style:
+                      const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13)),
             ],
           ),
-          Text(value, style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w600)),
+          Text(value,
+              style: TextStyle(
+                  color: color, fontSize: 13, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -705,7 +754,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 });
               },
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                 decoration: BoxDecoration(
                   color: isSelected
                       ? _metricColors[entry.key]
@@ -728,7 +778,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
     );
   }
 
-  Widget _buildMainChart(double currentValue, String currentPeriod, List<ChartPoint> chartData) {
+  Widget _buildMainChart(
+      double currentValue, String currentPeriod, List<ChartPoint> chartData) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final baseHeight = MediaQuery.of(context).size.height * 0.25;
@@ -760,7 +811,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
               else if (chartData.isNotEmpty)
                 AnalyticsChart(
                   data: chartData,
-                  lineColor: _metricColors[_selectedMetric] ?? const Color(0xFF4ECDC4),
+                  lineColor:
+                      _metricColors[_selectedMetric] ?? const Color(0xFF4ECDC4),
                   selectedIndex: _selectedDataIndex,
                   onTouchCallback: (index) {
                     setState(() {
@@ -781,8 +833,8 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     // For 'all' metrics, show Net Worth; for others, show current value
                     Text(
                       _selectedMetric == 'all'
-                        ? formatNumber(_filteredAnalyticsData.netWorth)
-                        : formatNumber(currentValue),
+                          ? formatNumber(_filteredAnalyticsData.netWorth)
+                          : formatNumber(currentValue),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: balanceFontSize,
@@ -829,94 +881,109 @@ class _StatisticsPageState extends State<StatisticsPage> {
             child: SingleChildScrollView(
               controller: _scrollController,
               child: Column(
-                children: _filteredAnalyticsData.rawData.asMap().entries.toList().reversed.map((entry) {
-            final index = entry.key;
-            final data = entry.value;
-            final isSelected = _selectedDataIndex == index;
-            final lineColor = _metricColors[_selectedMetric] ?? const Color(0xFF4ECDC4);
+                children: _filteredAnalyticsData.rawData
+                    .asMap()
+                    .entries
+                    .toList()
+                    .reversed
+                    .map((entry) {
+                  final index = entry.key;
+                  final data = entry.value;
+                  final isSelected = _selectedDataIndex == index;
+                  final lineColor =
+                      _metricColors[_selectedMetric] ?? const Color(0xFF4ECDC4);
 
-            double value = 0;
-            switch (_selectedMetric) {
-              case 'all':
-                value = data.networth;
-                break;
-              case 'incomes':
-                value = data.incomes;
-                break;
-              case 'savings':
-                if (_savingsMonthlyView) {
-                  final allData = _filteredAnalyticsData.rawData;
-                  value = index == 0
-                      ? allData[0].savings
-                      : allData[index].savings - allData[index - 1].savings;
-                } else {
-                  value = data.savings;
-                }
-                break;
-              case 'portfolio':
-                if (_portfolioMonthlyView) {
-                  final allData = _filteredAnalyticsData.rawData;
-                  value = index == 0
-                      ? allData[0].portfolio
-                      : allData[index].portfolio - allData[index - 1].portfolio;
-                } else {
-                  value = data.portfolio;
-                }
-                break;
-              case 'assets':
-                value = data.assets;
-                break;
-              case 'expenses':
-                value = data.expenses;
-                break;
-              case 'life':
-                value = data.life;
-                break;
-              case 'networth':
-                value = data.networth;
-                break;
-            }
+                  double value = 0;
+                  switch (_selectedMetric) {
+                    case 'all':
+                      value = data.networth;
+                      break;
+                    case 'incomes':
+                      value = data.incomes;
+                      break;
+                    case 'savings':
+                      if (_savingsMonthlyView) {
+                        final allData = _filteredAnalyticsData.rawData;
+                        value = index == 0
+                            ? allData[0].savings
+                            : allData[index].savings -
+                                allData[index - 1].savings;
+                      } else {
+                        value = data.savings;
+                      }
+                      break;
+                    case 'portfolio':
+                      if (_portfolioMonthlyView) {
+                        final allData = _filteredAnalyticsData.rawData;
+                        value = index == 0
+                            ? allData[0].portfolio
+                            : allData[index].portfolio -
+                                allData[index - 1].portfolio;
+                      } else {
+                        value = data.portfolio;
+                      }
+                      break;
+                    case 'assets':
+                      value = data.assets;
+                      break;
+                    case 'expenses':
+                      value = data.expenses;
+                      break;
+                    case 'life':
+                      value = data.life;
+                      break;
+                    case 'networth':
+                      value = data.networth;
+                      break;
+                  }
 
-            return GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedDataIndex = index;
-                });
-                _scrollToSelectedItem(index);
-              },
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: isSelected ? lineColor.withValues(alpha: 0.15) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(8),
-                  border: isSelected
-                      ? Border.all(color: lineColor, width: 1.5)
-                      : null,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      data.period,
-                      style: TextStyle(
-                        color: isSelected ? lineColor : const Color(0xFF9CA3AF),
-                        fontSize: 14,
-                        fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  return GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _selectedDataIndex = index;
+                      });
+                      _scrollToSelectedItem(index);
+                    },
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? lineColor.withValues(alpha: 0.15)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: isSelected
+                            ? Border.all(color: lineColor, width: 1.5)
+                            : null,
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            data.period,
+                            style: TextStyle(
+                              color: isSelected
+                                  ? lineColor
+                                  : const Color(0xFF9CA3AF),
+                              fontSize: 14,
+                              fontWeight: isSelected
+                                  ? FontWeight.w600
+                                  : FontWeight.normal,
+                            ),
+                          ),
+                          Text(
+                            formatNumber(value),
+                            style: TextStyle(
+                              color: isSelected ? lineColor : Colors.white,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    Text(
-                      formatNumber(value),
-                      style: TextStyle(
-                        color: isSelected ? lineColor : Colors.white,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
+                  );
                 }).toList(),
               ),
             ),
@@ -925,5 +992,4 @@ class _StatisticsPageState extends State<StatisticsPage> {
       ),
     );
   }
-
 }

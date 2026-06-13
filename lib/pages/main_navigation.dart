@@ -1,12 +1,18 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/analytics_data.dart';
 import '../providers/finance_data_provider.dart';
 import 'analytics_page.dart';
-import 'incomes_page.dart';
-import 'expenses_page.dart';
+import 'budget_config_page.dart';
+import 'compounding_page.dart';
+import 'fixed_expenses_config_page.dart';
 import 'goals_page.dart';
+import 'life_expenses_page.dart';
+import 'loans_page.dart';
 import 'portfolio_page.dart';
+import 'segmented_domain_page.dart';
+import 'statistics_page.dart';
 
 /// Main navigation container using IndexedStack for instant page switching
 /// Eliminates redundant data loading by keeping all pages alive
@@ -18,15 +24,15 @@ class MainNavigation extends StatefulWidget {
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _currentIndex = 2; // Start with Analytics page (center)
+  int _currentIndex = 0; // Start on Home (dashboard)
   bool _isInitialized = false;
 
-  // Tab indices
-  static const int _incomesIndex = 0;
-  static const int _expensesIndex = 1;
-  static const int _analyticsIndex = 2;
+  // Tab indices — mirror the v2026.3 sheet domains
+  static const int _homeIndex = 0;
+  static const int _spendingIndex = 1;
+  static const int _budgetIndex = 2;
   static const int _goalsIndex = 3;
-  static const int _portfolioIndex = 4;
+  static const int _investIndex = 4;
 
   @override
   void initState() {
@@ -61,7 +67,8 @@ class _MainNavigationState extends State<MainNavigation> {
       // Show error to user
       if (mounted) {
         final errorMsg = e.toString();
-        final displayMsg = errorMsg.length > 50 ? '${errorMsg.substring(0, 50)}...' : errorMsg;
+        final displayMsg =
+            errorMsg.length > 50 ? '${errorMsg.substring(0, 50)}...' : errorMsg;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Some data failed to load: $displayMsg'),
@@ -138,20 +145,75 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF14161F), // Fix white space above bottom nav
+      backgroundColor:
+          const Color(0xFF14161F), // Fix white space above bottom nav
       body: !_isInitialized
           ? _buildLoadingScreen()
           : IndexedStack(
               index: _currentIndex,
-              children: const [
-                IncomesPage(), // 0
-                ExpensesPage(), // 1
-                AnalyticsPage(), // 2
-                GoalsPage(), // 3
-                PortfolioPage(), // 4
+              children: [
+                const AnalyticsPage(), // 0 Home (dashboard)
+                _buildSpendingTab(), // 1 Spending
+                _buildBudgetTab(), // 2 Budget
+                _buildGoalsTab(), // 3 Goals
+                _buildInvestTab(), // 4 Invest
               ],
             ),
       bottomNavigationBar: _buildBottomNavBar(),
+    );
+  }
+
+  // ----- Domain tabs (two co-equal peer views behind a segmented toggle) -----
+
+  Widget _buildSpendingTab() {
+    return const SegmentedDomainPage(
+      leftLabel: 'Spending Log',
+      leftIcon: Icons.receipt_long,
+      left: LifeExpensesPage(embedded: true),
+      rightLabel: 'Fixed',
+      rightIcon: Icons.event_repeat,
+      right: FixedExpensesConfigPage(embedded: true),
+    );
+  }
+
+  Widget _buildBudgetTab() {
+    // Both peers need provider-loaded data; it is ready by the time the
+    // IndexedStack first builds (gated by _isInitialized). Re-read on each
+    // build so values stay current; State is preserved across tab switches.
+    final provider = context.read<FinanceDataProvider>();
+    final networth = provider.networthData ?? const [];
+    final analyticsData = AnalyticsData.fromNetworthData(networth);
+    final actualLife = provider.actualLifeExpenses ?? 0.0;
+
+    return SegmentedDomainPage(
+      leftLabel: 'Plan',
+      leftIcon: Icons.tune,
+      left: BudgetConfigPage(embedded: true, actualLife: actualLife),
+      rightLabel: 'Performance',
+      rightIcon: Icons.insights,
+      right: StatisticsPage(embedded: true, analyticsData: analyticsData),
+    );
+  }
+
+  Widget _buildGoalsTab() {
+    return const SegmentedDomainPage(
+      leftLabel: 'Goals',
+      leftIcon: Icons.flag,
+      left: GoalsPage(embedded: true),
+      rightLabel: 'Loans',
+      rightIcon: Icons.account_balance,
+      right: LoansPage(embedded: true),
+    );
+  }
+
+  Widget _buildInvestTab() {
+    return const SegmentedDomainPage(
+      leftLabel: 'Portfolio',
+      leftIcon: Icons.pie_chart,
+      left: PortfolioPage(embedded: true),
+      rightLabel: 'Projection',
+      rightIcon: Icons.auto_graph,
+      right: CompoundingPage(embedded: true),
     );
   }
 
@@ -226,35 +288,34 @@ class _MainNavigationState extends State<MainNavigation> {
       child: SafeArea(
         top: false,
         child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _buildNavItem(
-                index: _incomesIndex,
-                icon: Icons.trending_up,
-                label: 'Incomes',
-              ),
-              _buildNavItem(
-                index: _expensesIndex,
-                icon: Icons.shopping_cart,
-                label: 'Expenses',
-              ),
-              _buildNavItem(
-                index: _analyticsIndex,
-                icon: Icons.bar_chart,
-                label: 'Analytics',
-                isCenter: true,
-              ),
-              _buildNavItem(
-                index: _goalsIndex,
-                icon: Icons.flag,
-                label: 'Goals',
-              ),
-              _buildNavItem(
-                index: _portfolioIndex,
-                icon: Icons.pie_chart,
-                label: 'Portfolio',
-              ),
-            ],
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: [
+            _buildNavItem(
+              index: _homeIndex,
+              icon: Icons.dashboard_rounded,
+              label: 'Home',
+            ),
+            _buildNavItem(
+              index: _spendingIndex,
+              icon: Icons.shopping_cart,
+              label: 'Spending',
+            ),
+            _buildNavItem(
+              index: _budgetIndex,
+              icon: Icons.tune,
+              label: 'Budget',
+            ),
+            _buildNavItem(
+              index: _goalsIndex,
+              icon: Icons.flag,
+              label: 'Goals',
+            ),
+            _buildNavItem(
+              index: _investIndex,
+              icon: Icons.trending_up,
+              label: 'Invest',
+            ),
+          ],
         ),
       ),
     );

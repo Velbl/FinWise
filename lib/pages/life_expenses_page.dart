@@ -6,7 +6,12 @@ import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
 
 class LifeExpensesPage extends StatefulWidget {
-  const LifeExpensesPage({super.key});
+  /// When true, renders without its own AppBar so it can sit inside a
+  /// [SegmentedDomainPage] tab; sort + conditional save move to a slim
+  /// in-body toolbar.
+  final bool embedded;
+
+  const LifeExpensesPage({super.key, this.embedded = false});
 
   @override
   State<LifeExpensesPage> createState() => _LifeExpensesPageState();
@@ -31,12 +36,19 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
   String? _lastModified;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
+  /// Spending categories from the sheet's Settings list (v2026.3 only).
+  /// Empty on the legacy schema, which keeps the old free-text add flow.
+  List<String> _categories = const [];
+
   @override
   void initState() {
     super.initState();
     // Load from Provider cache (data already preloaded)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
+    });
+    _sheetsService.fetchSpendingCategories().then((categories) {
+      if (mounted) setState(() => _categories = categories);
     });
   }
 
@@ -52,7 +64,9 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
         _expenses.clear();
         _expenses.addAll(cachedExpenses);
         _expenseTimestamps.clear();
-        if (cachedTimestamps != null) _expenseTimestamps.addAll(cachedTimestamps);
+        if (cachedTimestamps != null) {
+          _expenseTimestamps.addAll(cachedTimestamps);
+        }
         _lastModified = cachedTimestamp;
         _isLoading = false;
         _hasChanges = false;
@@ -168,7 +182,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
         provider.invalidateLifeExpenses();
         // Reload life expenses and analytics in background to reflect changes
         await provider.loadLifeExpensesTable(forceRefresh: true);
-        provider.loadAnalyticsData(forceRefresh: true); // Reload analytics for immediate reflection
+        provider.loadAnalyticsData(
+            forceRefresh: true); // Reload analytics for immediate reflection
         // Update local state with new timestamp from provider
         if (mounted) {
           setState(() {
@@ -204,6 +219,184 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
   }
 
   void _addExpense() {
+    // v2026.3 sheets supply a category list: enter a real dated Spending Log
+    // entry (Category + optional Description). Legacy sheets keep the old
+    // free-text name/amount flow.
+    if (_categories.isNotEmpty) {
+      _addSpendingEntry();
+    } else {
+      _addExpenseLegacy();
+    }
+  }
+
+  void _addSpendingEntry() {
+    String? selectedCategory = _categories.first;
+    final descriptionController = TextEditingController();
+    final amountController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2432),
+        title: const Text(
+          'Add Spending',
+          style: TextStyle(color: Colors.white),
+        ),
+        content: StatefulBuilder(
+          builder: (context, setDialogState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: selectedCategory,
+                isExpanded: true,
+                dropdownColor: const Color(0xFF1E2432),
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                  enabledBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                  ),
+                  focusedBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  ),
+                ),
+                items: [
+                  for (final category in _categories)
+                    DropdownMenuItem(value: category, child: Text(category)),
+                ],
+                onChanged: (value) =>
+                    setDialogState(() => selectedCategory = value),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: descriptionController,
+                style: const TextStyle(color: Colors.white),
+                decoration: const InputDecoration(
+                  labelText: 'Description (optional)',
+                  labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                  enabledBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                  ),
+                  focusedBorder: UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: amountController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Amount',
+                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                  prefixText: '${_getCurrencySymbol()} ',
+                  prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                  enabledBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                  ),
+                  focusedBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(color: Color(0xFF9CA3AF)),
+            ),
+          ),
+          TextButton(
+            onPressed: () {
+              final category = selectedCategory;
+              final amount = double.tryParse(amountController.text.trim());
+              if (category == null || amount == null || amount <= 0) return;
+              Navigator.pop(context);
+              _saveSpendingEntry(
+                category: category,
+                description: descriptionController.text.trim(),
+                amount: AppSettingsService().convertToEur(amount),
+              );
+            },
+            child: const Text(
+              'Add',
+              style: TextStyle(color: Color(0xFFFF6B6B)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _saveSpendingEntry({
+    required String category,
+    required String description,
+    required double amount,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Row(
+          children: [
+            SizedBox(
+              width: 16,
+              height: 16,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ),
+            SizedBox(width: 12),
+            Text('Adding spending...'),
+          ],
+        ),
+        duration: Duration(seconds: 30),
+      ),
+    );
+
+    try {
+      final ok = await _sheetsService.addSpendingEntry(
+        category: category,
+        description: description,
+        amount: amount,
+      );
+      if (!ok) throw Exception('Failed to add spending entry');
+
+      if (!mounted) return;
+      final provider = context.read<FinanceDataProvider>();
+      provider.invalidateLifeExpenses();
+      await provider.loadLifeExpensesTable(forceRefresh: true);
+      provider.loadAnalyticsData(forceRefresh: true);
+      _loadFromProvider();
+
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Spending added'),
+          backgroundColor: Color(0xFF4ECDC4),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Failed to add: $e'),
+          backgroundColor: const Color(0xFFFF6B6B),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
+  }
+
+  void _addExpenseLegacy() {
     final nameController = TextEditingController();
     final amountController = TextEditingController();
 
@@ -235,7 +428,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
             const SizedBox(height: 16),
             TextField(
               controller: amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: 'Amount',
@@ -328,7 +522,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
             const SizedBox(height: 16),
             TextField(
               controller: amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: 'Amount',
@@ -411,7 +606,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
 
               // Backup and remove locally
               final backupExpenses = Map<String, double>.from(_expenses);
-              final backupTimestamps = Map<String, DateTime?>.from(_expenseTimestamps);
+              final backupTimestamps =
+                  Map<String, DateTime?>.from(_expenseTimestamps);
               setState(() {
                 _expenses.remove(name);
                 _expenseTimestamps.remove(name);
@@ -429,7 +625,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(Colors.white),
                           ),
                         ),
                         SizedBox(width: 12),
@@ -444,10 +641,12 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
 
               // Delete row from sheet directly, then do a batch-sync of remaining rows
               try {
-                final deleteOk = await _sheetsService.deleteLifeExpenseRow(name);
+                final deleteOk =
+                    await _sheetsService.deleteLifeExpenseRow(name);
                 if (!deleteOk) {
                   // Fallback: batch-rewrite without the deleted entry
-                  final batchOk = await _sheetsService.updateLifeExpensesTableBatch(
+                  final batchOk =
+                      await _sheetsService.updateLifeExpensesTableBatch(
                     _expenses,
                     timestamps: _expenseTimestamps,
                   );
@@ -461,7 +660,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                     const SnackBar(
                       content: Row(
                         children: [
-                          Icon(Icons.check_circle, color: Colors.white, size: 20),
+                          Icon(Icons.check_circle,
+                              color: Colors.white, size: 20),
                           SizedBox(width: 12),
                           Text('Expense deleted successfully'),
                         ],
@@ -498,7 +698,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                     SnackBar(
                       content: Row(
                         children: [
-                          const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                          const Icon(Icons.error_outline,
+                              color: Colors.white, size: 20),
                           const SizedBox(width: 12),
                           Expanded(child: Text('Failed to delete: $e')),
                         ],
@@ -535,10 +736,12 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
 
     switch (_sortOrder) {
       case SortOrder.nameAsc:
-        entries.sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+        entries
+            .sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
         break;
       case SortOrder.nameDesc:
-        entries.sort((a, b) => b.key.toLowerCase().compareTo(a.key.toLowerCase()));
+        entries
+            .sort((a, b) => b.key.toLowerCase().compareTo(a.key.toLowerCase()));
         break;
       case SortOrder.valueAsc:
         entries.sort((a, b) => a.value.compareTo(b.value));
@@ -597,8 +800,10 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
             _buildSortOption('Name (Z-A)', SortOrder.nameDesc),
             _buildSortOption('Value (Low to High)', SortOrder.valueAsc),
             _buildSortOption('Value (High to Low)', SortOrder.valueDesc),
-            _buildSortOption('Recently Updated (Newest)', SortOrder.recentlyUpdated),
-            _buildSortOption('Recently Updated (Oldest)', SortOrder.oldestUpdated),
+            _buildSortOption(
+                'Recently Updated (Newest)', SortOrder.recentlyUpdated),
+            _buildSortOption(
+                'Recently Updated (Oldest)', SortOrder.oldestUpdated),
           ],
         ),
       ),
@@ -650,6 +855,31 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
     );
   }
 
+  /// Slim action row shown in embedded mode (sort + conditional save),
+  /// replacing the AppBar actions the container header doesn't host.
+  Widget _buildEmbeddedToolbar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (!_isLoading && _errorMessage == null)
+            IconButton(
+              icon: const Icon(Icons.sort, color: Colors.white),
+              tooltip: 'Sort',
+              onPressed: _showSortMenu,
+            ),
+          if (_hasChanges)
+            IconButton(
+              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
+              tooltip: 'Save changes',
+              onPressed: _saveExpenses,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return WillPopScope(
@@ -691,281 +921,315 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
       },
       child: Scaffold(
         backgroundColor: const Color(0xFF14161F),
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF14161F),
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.white),
-            onPressed: () {
-              if (_hasChanges) {
-                showDialog<bool>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    backgroundColor: const Color(0xFF1E2432),
-                    title: const Text(
-                      'Unsaved Changes',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                    content: const Text(
-                      'You have unsaved changes. Do you want to discard them?',
-                      style: TextStyle(color: Color(0xFF9CA3AF)),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context, false),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(color: Color(0xFF9CA3AF)),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          Navigator.pop(context, true);
-                          Navigator.pop(context);
-                        },
-                        child: const Text(
-                          'Discard',
-                          style: TextStyle(color: Color(0xFFFF6B6B)),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              } else {
-                Navigator.pop(context);
-              }
-            },
-          ),
-          title: const Text(
-            'Life Expenses',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          actions: [
-            if (!_isLoading && _errorMessage == null)
-              IconButton(
-                icon: const Icon(Icons.sort, color: Colors.white),
-                tooltip: 'Sort',
-                onPressed: _showSortMenu,
-              ),
-            const SettingsButton(),
-            if (_hasChanges)
-              TextButton(
-                onPressed: _saveExpenses,
-                child: const Text(
-                  'Save',
-                  style: TextStyle(
-                    color: Color(0xFF4ECDC4),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        body: ListenableBuilder(
-          listenable: AppSettingsService(),
-          builder: (context, child) {
-            return _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(
-                      color: Color(0xFF4ECDC4),
-                    ),
-                  )
-                : _errorMessage != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: Color(0xFFFF6B6B),
-                                size: 64,
-                              ),
-                              const SizedBox(height: 16),
-                              Text(
-                                _errorMessage!,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 16,
-                                ),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 24),
-                              ElevatedButton(
-                                onPressed: _loadExpenses,
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF4ECDC4),
-                                  foregroundColor: Colors.white,
-                                ),
-                                child: const Text('Retry'),
-                              ),
-                            ],
+        appBar: widget.embedded
+            ? null
+            : AppBar(
+                backgroundColor: const Color(0xFF14161F),
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(Icons.arrow_back, color: Colors.white),
+                  onPressed: () {
+                    if (_hasChanges) {
+                      showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          backgroundColor: const Color(0xFF1E2432),
+                          title: const Text(
+                            'Unsaved Changes',
+                            style: TextStyle(color: Colors.white),
                           ),
-                        ),
-                      )
-                    : Column(
-                        children: [
-                          // Timestamp card at the top
-                          if (_lastModified != null)
-                            Container(
-                              margin: const EdgeInsets.all(16),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF1E2432),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFFFF6B6B).withValues(alpha: 0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.access_time,
-                                    color: Color(0xFFFF6B6B),
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        const Text(
-                                          'Last Modified',
-                                          style: TextStyle(
-                                            color: Color(0xFF9CA3AF),
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          _lastModified!,
-                                          style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                          content: const Text(
+                            'You have unsaved changes. Do you want to discard them?',
+                            style: TextStyle(color: Color(0xFF9CA3AF)),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: const Text(
+                                'Cancel',
+                                style: TextStyle(color: Color(0xFF9CA3AF)),
                               ),
                             ),
-                          // Expenses list
-                          Expanded(
-                            child: _expenses.isEmpty
-                                ? Center(
-                                    child: Column(
-                                      mainAxisAlignment: MainAxisAlignment.center,
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(context, true);
+                                Navigator.pop(context);
+                              },
+                              child: const Text(
+                                'Discard',
+                                style: TextStyle(color: Color(0xFFFF6B6B)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    } else {
+                      Navigator.pop(context);
+                    }
+                  },
+                ),
+                title: const Text(
+                  'Life Expenses',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                actions: [
+                  if (!_isLoading && _errorMessage == null)
+                    IconButton(
+                      icon: const Icon(Icons.sort, color: Colors.white),
+                      tooltip: 'Sort',
+                      onPressed: _showSortMenu,
+                    ),
+                  const SettingsButton(),
+                  if (_hasChanges)
+                    TextButton(
+                      onPressed: _saveExpenses,
+                      child: const Text(
+                        'Save',
+                        style: TextStyle(
+                          color: Color(0xFF4ECDC4),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+        body: Column(
+          children: [
+            if (widget.embedded) _buildEmbeddedToolbar(),
+            Expanded(
+              child: ListenableBuilder(
+                listenable: AppSettingsService(),
+                builder: (context, child) {
+                  return _isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFF4ECDC4),
+                          ),
+                        )
+                      : _errorMessage != null
+                          ? Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.error_outline,
+                                      color: Color(0xFFFF6B6B),
+                                      size: 64,
+                                    ),
+                                    const SizedBox(height: 16),
+                                    Text(
+                                      _errorMessage!,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 16,
+                                      ),
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    const SizedBox(height: 24),
+                                    ElevatedButton(
+                                      onPressed: _loadExpenses,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor:
+                                            const Color(0xFF4ECDC4),
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      child: const Text('Retry'),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                // Timestamp card at the top
+                                if (_lastModified != null)
+                                  Container(
+                                    margin: const EdgeInsets.all(16),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 16, vertical: 12),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF1E2432),
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: const Color(0xFFFF6B6B)
+                                            .withValues(alpha: 0.3),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Row(
                                       children: [
-                                        Icon(
-                                          Icons.shopping_cart,
-                                          color: const Color(0xFF9CA3AF).withValues(alpha: 0.5),
-                                          size: 64,
+                                        const Icon(
+                                          Icons.access_time,
+                                          color: Color(0xFFFF6B6B),
+                                          size: 20,
                                         ),
-                                        const SizedBox(height: 16),
-                                        Text(
-                                          'No life expenses yet',
-                                          style: TextStyle(
-                                            color: const Color(0xFF9CA3AF).withValues(alpha: 0.7),
-                                            fontSize: 16,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          'Tap + to add your first expense',
-                                          style: TextStyle(
-                                            color: const Color(0xFF9CA3AF).withValues(alpha: 0.5),
-                                            fontSize: 14,
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              const Text(
+                                                'Last Modified',
+                                                style: TextStyle(
+                                                  color: Color(0xFF9CA3AF),
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                _lastModified!,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 14,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                            ],
                                           ),
                                         ),
                                       ],
                                     ),
-                                  )
-                                : ListView.builder(
-                                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                                    itemCount: _expenses.length,
-                                    itemBuilder: (context, index) {
-                                      final sortedEntries = _getSortedExpenses();
-                                      final entry = sortedEntries[index];
-                                      final name = entry.key;
-                                      final amount = entry.value;
-
-                                      final relativeTime = _formatRelativeTime(_expenseTimestamps[name]);
-                                      return Container(
-                                        margin: const EdgeInsets.only(bottom: 12),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF1E2432),
-                                          borderRadius: BorderRadius.circular(12),
-                                        ),
-                                        child: ListTile(
-                                          contentPadding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 8,
-                                          ),
-                                          title: Text(
-                                            name,
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                          ),
-                                          subtitle: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                  ),
+                                // Expenses list
+                                Expanded(
+                                  child: _expenses.isEmpty
+                                      ? Center(
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
                                             children: [
+                                              Icon(
+                                                Icons.shopping_cart,
+                                                color: const Color(0xFF9CA3AF)
+                                                    .withValues(alpha: 0.5),
+                                                size: 64,
+                                              ),
+                                              const SizedBox(height: 16),
                                               Text(
-                                                _formatNumber(amount),
-                                                style: const TextStyle(
-                                                  color: Color(0xFFFF6B6B),
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.w600,
+                                                'No life expenses yet',
+                                                style: TextStyle(
+                                                  color: const Color(0xFF9CA3AF)
+                                                      .withValues(alpha: 0.7),
+                                                  fontSize: 16,
                                                 ),
                                               ),
-                                              if (relativeTime.isNotEmpty)
-                                                Text(
-                                                  relativeTime,
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                'Tap + to add your first expense',
+                                                style: TextStyle(
+                                                  color: const Color(0xFF9CA3AF)
+                                                      .withValues(alpha: 0.5),
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      : ListView.builder(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 16),
+                                          itemCount: _expenses.length,
+                                          itemBuilder: (context, index) {
+                                            final sortedEntries =
+                                                _getSortedExpenses();
+                                            final entry = sortedEntries[index];
+                                            final name = entry.key;
+                                            final amount = entry.value;
+
+                                            final relativeTime =
+                                                _formatRelativeTime(
+                                                    _expenseTimestamps[name]);
+                                            return Container(
+                                              margin: const EdgeInsets.only(
+                                                  bottom: 12),
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFF1E2432),
+                                                borderRadius:
+                                                    BorderRadius.circular(12),
+                                              ),
+                                              child: ListTile(
+                                                contentPadding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 16,
+                                                  vertical: 8,
+                                                ),
+                                                title: Text(
+                                                  name,
                                                   style: const TextStyle(
-                                                    color: Color(0xFF9CA3AF),
-                                                    fontSize: 11,
+                                                    color: Colors.white,
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w500,
                                                   ),
                                                 ),
-                                            ],
-                                          ),
-                                          trailing: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              IconButton(
-                                                icon: const Icon(
-                                                  Icons.edit,
-                                                  color: Color(0xFFFF6B6B),
+                                                subtitle: Column(
+                                                  crossAxisAlignment:
+                                                      CrossAxisAlignment.start,
+                                                  children: [
+                                                    Text(
+                                                      _formatNumber(amount),
+                                                      style: const TextStyle(
+                                                        color:
+                                                            Color(0xFFFF6B6B),
+                                                        fontSize: 18,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    if (relativeTime.isNotEmpty)
+                                                      Text(
+                                                        relativeTime,
+                                                        style: const TextStyle(
+                                                          color:
+                                                              Color(0xFF9CA3AF),
+                                                          fontSize: 11,
+                                                        ),
+                                                      ),
+                                                  ],
                                                 ),
-                                                onPressed: () => _editExpense(name, amount),
-                                              ),
-                                              IconButton(
-                                                icon: const Icon(
-                                                  Icons.delete,
-                                                  color: Color(0xFFFF6B6B),
+                                                trailing: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    IconButton(
+                                                      icon: const Icon(
+                                                        Icons.edit,
+                                                        color:
+                                                            Color(0xFFFF6B6B),
+                                                      ),
+                                                      onPressed: () =>
+                                                          _editExpense(
+                                                              name, amount),
+                                                    ),
+                                                    IconButton(
+                                                      icon: const Icon(
+                                                        Icons.delete,
+                                                        color:
+                                                            Color(0xFFFF6B6B),
+                                                      ),
+                                                      onPressed: () =>
+                                                          _deleteExpense(name),
+                                                    ),
+                                                  ],
                                                 ),
-                                                onPressed: () => _deleteExpense(name),
                                               ),
-                                            ],
-                                          ),
+                                            );
+                                          },
                                         ),
-                                      );
-                                    },
-                                  ),
-                          ),
-                        ],
-                      );
-          },
+                                ),
+                              ],
+                            );
+                },
+              ),
+            ),
+          ],
         ),
         floatingActionButton: _isLoading || _errorMessage != null
             ? null

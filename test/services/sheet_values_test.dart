@@ -64,6 +64,25 @@ void main() {
     });
   });
 
+  group('periodLabel', () {
+    test('converts date serials to "MMM d, yyyy"', () {
+      // 45992 == 2025-12-01 in Sheets serial days.
+      final serial =
+          DateTime(2025, 12, 1).difference(DateTime(1899, 12, 30)).inDays;
+      expect(periodLabel(serial), 'Dec 1, 2025');
+    });
+
+    test('passes text periods through unchanged', () {
+      expect(periodLabel('Dec 1, 2025'), 'Dec 1, 2025');
+      expect(periodLabel('2024-01'), '2024-01');
+    });
+
+    test('does not treat plain years or small numbers as serials', () {
+      expect(periodLabel(2024), '2024');
+      expect(periodLabel(''), '');
+    });
+  });
+
   group('rowIsEmpty', () {
     test('empty list and blank first cell are empty', () {
       expect(rowIsEmpty([]), isTrue);

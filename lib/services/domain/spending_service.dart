@@ -8,14 +8,14 @@ import 'sheet_values.dart';
 ///
 /// Mapping rules:
 ///  - a UI "expense" is a Category aggregated over the current month;
+///  - new entries ([addEntry]) append a real dated row (Category +
+///    optional Description) — the Phase 4 add dialog uses this directly;
 ///  - editing an amount appends an adjustment entry for the delta — existing
 ///    log rows are never modified;
-///  - deleting appends a negating entry, and zero-sum categories are hidden;
+///  - deleting ([deleteLifeExpenseRow]) structurally removes the category's
+///    current-month rows, so the result is deterministic;
 ///  - the legacy month-end "clear" is a no-op: the sheet's `This Month`
 ///    SUMIFS total rolls over by date automatically.
-///
-/// Phase 4 replaces this page with a real spending-log UI and the adapter
-/// goes away.
 class SpendingService {
   static final SpendingService _instance = SpendingService._internal();
   factory SpendingService() => _instance;
@@ -124,14 +124,52 @@ class SpendingService {
     return _append(adjustments);
   }
 
+  /// Categories offered for new entries (the sheet's Settings list, which
+  /// also drives the Spending Log's dropdown validation).
+  Future<List<String>> fetchCategories() async {
+    final rows = await _client.read(SheetSchema.rangeSettingsExpenseCategories);
+    if (rows == null) return const [];
+    return [
+      for (final row in rows)
+        if (row.isNotEmpty && asText(row[0]).isNotEmpty) asText(row[0]),
+    ];
+  }
+
+  /// Append one real log entry (Date | Category | Description | Amount).
+  Future<bool> addEntry({
+    required String category,
+    required double amount,
+    String description = '',
+    DateTime? date,
+  }) =>
+      _append([
+        [dateOut(date ?? DateTime.now()), category, description, amount],
+      ]);
+
+  /// Structurally delete this month's rows of [name]'s category — the rows
+  /// are really gone (no negating entries), so the result is deterministic
+  /// regardless of how the aggregate was built.
   Future<bool> deleteLifeExpenseRow(String name) async {
-    final current = await _currentMonthByCategory();
-    if (current == null) return false;
-    final total = current[name] ?? 0;
-    if (total.abs() <= 0.005) return true;
-    return _append([
-      [dateOut(DateTime.now()), name, 'Removed via app', -total],
-    ]);
+    final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
+    final entries = await _entries();
+    if (loc == null || entries == null) return false;
+
+    final matches = <int>[];
+    for (var i = 0; i < entries.length; i++) {
+      final row = entries[i];
+      if (asText(cellAt(row, _colCategory)) != name) continue;
+      if (!_inCurrentMonth(asDate(cellAt(row, _colDate)))) continue;
+      matches.add(i);
+    }
+    if (matches.isEmpty) return true;
+
+    // Bottom-up so earlier deletions don't shift pending indices.
+    for (final index in matches.reversed) {
+      final ok =
+          await _client.deleteRows(loc.sheetId, loc.startRow + 1 + index, 1);
+      if (!ok) return false;
+    }
+    return true;
   }
 
   /// Month-end reset is implicit in v3 (the log keeps real dates and the

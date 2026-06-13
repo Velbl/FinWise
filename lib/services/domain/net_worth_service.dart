@@ -26,6 +26,8 @@ class NetWorthService {
   };
 
   /// Data rows of the table (header stripped, trailing blanks dropped).
+  /// Period cells come back as date serials when Sheets parsed the written
+  /// label as a date — normalise them back to text via [periodLabel].
   Future<List<List<dynamic>>?> _dataRows() async {
     final rows = await _client.read(
       SheetSchema.rangeNetWorthTable,
@@ -35,7 +37,7 @@ class NetWorthService {
     final data = <List<dynamic>>[];
     for (final row in rows.skip(1)) {
       if (rowIsEmpty(row)) break;
-      data.add(row);
+      data.add([periodLabel(row[0]), ...row.skip(1)]);
     }
     return data;
   }

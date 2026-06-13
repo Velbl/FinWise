@@ -77,7 +77,8 @@ class AppSettingsService extends ChangeNotifier {
   }
 
   /// Format currency value based on current settings
-  String formatCurrency(double value, {bool forceShow = false, bool isPercentage = false}) {
+  String formatCurrency(double value,
+      {bool forceShow = false, bool isPercentage = false}) {
     // If hiding values and not a percentage, show ****
     if (_hideValues && !forceShow && !isPercentage) {
       return '****';
@@ -91,16 +92,16 @@ class AppSettingsService extends ChangeNotifier {
     // Convert currency
     final convertedValue = convertFromEur(value);
 
-    // Use appropriate formatting based on currency
+    // Format the magnitude and re-attach the sign in front of the symbol
+    // ("-€50.00", not "€-50.00").
     final formatter = _getFormatter();
     final formattedNumber = formatter.format(convertedValue.abs());
+    final sign = convertedValue < 0 ? '-' : '';
 
-    if (_currency == Currency.usd) {
-      return '${_currency.symbol}$formattedNumber';
-    } else if (_currency == Currency.eur) {
-      return '${_currency.symbol}$formattedNumber';
+    if (_currency == Currency.usd || _currency == Currency.eur) {
+      return '$sign${_currency.symbol}$formattedNumber';
     } else {
-      return '$formattedNumber ${_currency.symbol}';
+      return '$sign$formattedNumber ${_currency.symbol}';
     }
   }
 
