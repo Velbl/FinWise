@@ -6,6 +6,7 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
+import '../widgets/loan_what_if_card.dart';
 import '../widgets/settings_button.dart';
 
 class LoanDetailPage extends StatefulWidget {
@@ -33,7 +34,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     _loan = widget.loan;
   }
 
-  Future<void> _saveLoans(List<Loan> updatedLoans, {String? successMessage}) async {
+  Future<void> _saveLoans(List<Loan> updatedLoans,
+      {String? successMessage}) async {
     setState(() {
       _isSaving = true;
     });
@@ -90,7 +92,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       text: settings.convertFromEur(_loan.principalAmount).toStringAsFixed(2),
     );
     final dateController = TextEditingController(
-      text: _loan.targetDate != null ? '${_loan.targetDate!.month}/${_loan.targetDate!.day}/${_loan.targetDate!.year}' : '',
+      text: _loan.targetDate != null
+          ? '${_loan.targetDate!.month}/${_loan.targetDate!.day}/${_loan.targetDate!.year}'
+          : '',
     );
     final rateController = TextEditingController(
       text: _loan.interestRate.toStringAsFixed(2),
@@ -124,22 +128,28 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     children: [
                       Text(
                         'Monthly Payment: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}',
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Outstanding: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}',
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Months Left: ${_loan.monthsUntilTarget}',
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Completed: ${_loan.completionPercentage}%',
-                        style: const TextStyle(color: Color(0xFF4ECDC4), fontSize: 14, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            color: Color(0xFF4ECDC4),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -155,14 +165,16 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: principalController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Principal Amount',
@@ -173,7 +185,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
@@ -185,20 +198,24 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   decoration: const InputDecoration(
                     labelText: 'Target Date',
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon: Icon(Icons.calendar_today, color: Color(0xFF9B59B6)),
+                    suffixIcon:
+                        Icon(Icons.calendar_today, color: Color(0xFF9B59B6)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                   onTap: () async {
                     final date = await showDatePicker(
                       context: context,
-                      initialDate: selectedDate ?? DateTime.now().add(const Duration(days: 365)),
+                      initialDate: selectedDate ??
+                          DateTime.now().add(const Duration(days: 365)),
                       firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(const Duration(days: 3650 * 3)),
+                      lastDate:
+                          DateTime.now().add(const Duration(days: 3650 * 3)),
                       builder: (context, child) {
                         return Theme(
                           data: Theme.of(context).copyWith(
@@ -214,7 +231,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     if (date != null) {
                       setDialogState(() {
                         selectedDate = date;
-                        dateController.text = '${date.month}/${date.day}/${date.year}';
+                        dateController.text =
+                            '${date.month}/${date.day}/${date.year}';
                       });
                     }
                   },
@@ -222,7 +240,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: rateController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
                     labelText: 'Interest Rate (%)',
@@ -233,19 +252,22 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: totalPaidController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Total Paid',
                     hintText: 'Amount paid so far (update monthly)',
-                    hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFF9B59B6)),
@@ -253,7 +275,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
                 ),
@@ -271,11 +294,17 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
             TextButton(
               onPressed: () async {
                 final name = nameController.text.trim();
-                final principal = double.tryParse(principalController.text.trim());
+                final principal =
+                    double.tryParse(principalController.text.trim());
                 final rate = double.tryParse(rateController.text.trim());
-                final totalPaid = double.tryParse(totalPaidController.text.trim());
+                final totalPaid =
+                    double.tryParse(totalPaidController.text.trim());
 
-                if (name.isNotEmpty && principal != null && principal > 0 && totalPaid != null && totalPaid >= 0) {
+                if (name.isNotEmpty &&
+                    principal != null &&
+                    principal > 0 &&
+                    totalPaid != null &&
+                    totalPaid >= 0) {
                   final principalInEur = settings.convertToEur(principal);
                   final totalPaidInEur = settings.convertToEur(totalPaid);
 
@@ -338,17 +367,22 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   children: [
                     Text(
                       'Total Paid: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Outstanding: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Monthly Payment: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9B59B6), fontSize: 14, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          color: Color(0xFF9B59B6),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -356,13 +390,15 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'Payment Amount',
                   hintText: 'Enter your monthly payment',
-                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  hintStyle:
+                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: Color(0xFF9B59B6)),
@@ -445,12 +481,14 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   children: [
                     Text(
                       'Total Paid: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Outstanding: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                   ],
                 ),
@@ -458,13 +496,15 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'Amount to Remove',
                   hintText: 'Enter amount to subtract',
-                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  hintStyle:
+                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
@@ -493,7 +533,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
 
               if (amount != null && amount > 0) {
                 final amountInEur = settings.convertToEur(amount);
-                final newTotal = (_loan.totalPaymentsMade - amountInEur).clamp(0.0, double.infinity);
+                final newTotal = (_loan.totalPaymentsMade - amountInEur)
+                    .clamp(0.0, double.infinity);
 
                 setState(() {
                   _loan = _loan.copyWith(totalPaymentsMade: newTotal);
@@ -507,7 +548,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 }).toList();
 
                 Navigator.pop(context);
-                await _saveLoans(updatedLoans, successMessage: 'Payment removed successfully');
+                await _saveLoans(updatedLoans,
+                    successMessage: 'Payment removed successfully');
               }
             },
             child: const Text(
@@ -664,7 +706,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                                 height: 200,
                                 child: CustomPaint(
                                   painter: CircularProgressPainter(
-                                    progress: _loan.completionPercentage / 100.0,
+                                    progress:
+                                        _loan.completionPercentage / 100.0,
                                     progressColor: const Color(0xFF9B59B6),
                                     backgroundColor: const Color(0xFF2A2F3D),
                                   ),
@@ -711,13 +754,15 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           Expanded(
                             child: _buildInfoColumn(
                               'Outstanding',
-                              _formatNumber(settings.convertFromEur(_loan.outstandingBalance)),
+                              _formatNumber(settings
+                                  .convertFromEur(_loan.outstandingBalance)),
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
                               'Monthly Payment',
-                              _formatNumber(settings.convertFromEur(_loan.monthlyPayment)),
+                              _formatNumber(settings
+                                  .convertFromEur(_loan.monthlyPayment)),
                             ),
                           ),
                         ],
@@ -729,7 +774,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                             child: _buildInfoColumn(
                               'Target Date',
                               _loan.targetDate != null
-                                  ? DateFormat('MMM d, y').format(_loan.targetDate!)
+                                  ? DateFormat('MMM d, y')
+                                      .format(_loan.targetDate!)
                                   : 'Not set',
                             ),
                           ),
@@ -753,11 +799,17 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           Expanded(
                             child: _buildInfoColumn(
                               'Total Paid',
-                              _formatNumber(settings.convertFromEur(_loan.totalPaymentsMade)),
+                              _formatNumber(settings
+                                  .convertFromEur(_loan.totalPaymentsMade)),
                             ),
                           ),
                         ],
                       ),
+
+                      const SizedBox(height: 24),
+
+                      // What-if: model extra monthly payments on this loan.
+                      LoanWhatIfCard(loan: _loan),
 
                       const SizedBox(height: 32),
 
@@ -770,7 +822,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFF9B59B6),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -778,7 +831,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                               icon: const Icon(Icons.add, size: 22),
                               label: const Text(
                                 'Add',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ),
@@ -789,7 +843,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFF6B6B),
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 14),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -797,7 +852,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                               icon: const Icon(Icons.remove, size: 22),
                               label: const Text(
                                 'Remove',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                style: TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w600),
                               ),
                             ),
                           ),
@@ -814,8 +870,10 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                               onPressed: _showEditLoanDialog,
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFF9CA3AF),
-                                side: const BorderSide(color: Color(0xFF9CA3AF)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                side:
+                                    const BorderSide(color: Color(0xFF9CA3AF)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
                               ),
                               icon: const Icon(Icons.edit, size: 20),
                               label: const Text('Edit'),
@@ -827,8 +885,10 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                               onPressed: _deleteLoan,
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: const Color(0xFFFF6B6B),
-                                side: const BorderSide(color: Color(0xFFFF6B6B)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                side:
+                                    const BorderSide(color: Color(0xFFFF6B6B)),
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 12),
                               ),
                               icon: const Icon(Icons.delete, size: 20),
                               label: const Text('Delete'),

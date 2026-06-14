@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/analytics_data.dart';
 import '../providers/finance_data_provider.dart';
-import 'analytics_page.dart';
+import 'dashboard_home_page.dart';
 import 'budget_config_page.dart';
 import 'compounding_page.dart';
 import 'fixed_expenses_config_page.dart';
@@ -93,55 +93,6 @@ class _MainNavigationState extends State<MainNavigation> {
     }
   }
 
-  /// Reload all data (called when user taps reload button)
-  Future<void> _reloadData() async {
-    setState(() {
-      _isInitialized = false; // Show loading screen
-    });
-
-    final provider = Provider.of<FinanceDataProvider>(context, listen: false);
-
-    try {
-      // Force refresh all data
-      await Future.wait([
-        provider.loadAnalyticsData(forceRefresh: true),
-        provider.loadFixedExpenses(forceRefresh: true),
-        provider.loadLifeExpensesTable(forceRefresh: true),
-        provider.loadBudgetPlan(forceRefresh: true),
-        provider.loadGoals(forceRefresh: true),
-        provider.loadLoans(forceRefresh: true),
-        provider.loadPortfolio(forceRefresh: true),
-      ]);
-
-      setState(() {
-        _isInitialized = true;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Data refreshed successfully'),
-            backgroundColor: Color(0xFF4ECDC4),
-            duration: Duration(seconds: 2),
-          ),
-        );
-      }
-    } catch (e) {
-      debugPrint('Error reloading data: $e');
-      setState(() {
-        _isInitialized = true;
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Failed to refresh data: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -152,7 +103,7 @@ class _MainNavigationState extends State<MainNavigation> {
           : IndexedStack(
               index: _currentIndex,
               children: [
-                const AnalyticsPage(), // 0 Home (dashboard)
+                const DashboardHomePage(), // 0 Home (control-room dashboard)
                 _buildSpendingTab(), // 1 Spending
                 _buildBudgetTab(), // 2 Budget
                 _buildGoalsTab(), // 3 Goals
