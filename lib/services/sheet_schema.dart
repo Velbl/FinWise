@@ -154,7 +154,9 @@ class SheetSchema {
   // ---------------------------------------------------------------------
 
   /// Net Worth: one row per month. Net worth = savings + portfolio + assets
-  /// (income and expenses are informational, matching v2026.2 semantics).
+  /// − loans outstanding (income/expenses are informational). The loans term
+  /// is the current total from the Loans sheet (G2:G21), matching the app and
+  /// dashboard; `{loanLast}` is substituted with the loans table's last row.
   static const TableSpec netWorthTable = TableSpec(
     namedRange: rangeNetWorthTable,
     headerRow: 1,
@@ -168,7 +170,7 @@ class SheetSchema {
       ColumnSpec(5, 'Fixed Expenses', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Variable Expenses', CellRole.input, CellFormat.currency),
       ColumnSpec(7, 'Net Worth', CellRole.formula, CellFormat.currency,
-          formulaTemplate: '=C{row}+D{row}+E{row}'),
+          formulaTemplate: "=C{row}+D{row}+E{row}-SUM('Loans'!\$G\$2:\$G\$21)"),
     ],
   );
 

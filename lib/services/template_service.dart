@@ -297,9 +297,11 @@ class TemplateService {
   }
 
   List<sheets.ValueRange> _netWorthValues() {
+    // Net worth = Savings + Portfolio + Assets − Loans outstanding.
+    const loansOut = "SUM('${SheetSchema.loans}'!\$G\$2:\$G\$${loanRows + 1})";
     return [
       _formulaColumn(SheetSchema.netWorth, 7, netWorthRows,
-          (r) => _guarded(r, 'C$r+D$r+E$r')),
+          (r) => _guarded(r, 'C$r+D$r+E$r-$loansOut')),
     ];
   }
 
@@ -524,88 +526,187 @@ class TemplateService {
     ];
   }
 
+  /// A one-cell "control room" status line for the Dashboard: budget,
+  /// savings-rate and portfolio signals with 🟢/🟡/🔴 lights, computed live
+  /// from the sheet. No conditional formatting needed, so it survives the
+  /// .xlsx download too.
+  String _dashboardStatusFormula() {
+    const budget = SheetSchema.budget;
+    const sp = SheetSchema.spendingLog;
+    const pf = SheetSchema.portfolio;
+    const budgetLast = budgetRows + 1;
+    // Latest entry = last row of the first contiguous block of Periods,
+    // matching how the app reads the sheet (it stops at the first blank
+    // Period). Immune to gaps/stray rows, unlike LOOKUP(2,1/…).
+    const bdgCount =
+        "IFERROR(MATCH(\"\",'$budget'!\$A\$2:\$A\$$budgetLast&\"\",0)-1,"
+        "COUNTA('$budget'!\$A\$2:\$A\$$budgetLast))";
+    String bLatest(String col) =>
+        "IFERROR(INDEX('$budget'!\$$col\$2:\$$col\$$budgetLast,$bdgCount),0)";
+    final sr = "(${bLatest('C')}+${bLatest('E')})"; // savings% + investments%
+    const spend = "'$sp'!F2";
+    final bvar = bLatest('J'); // variable budget
+    return '=IF($bvar=0,"⚪ No budget",'
+        'IF($spend>$bvar,"🔴 Over budget","🟢 On budget"))'
+        '&"    "&'
+        'IF($sr>=20,"🟢 Saving "&ROUND($sr)&"%",'
+        'IF($sr>=10,"🟡 Saving "&ROUND($sr)&"%","🔴 Low "&ROUND($sr)&"%"))'
+        '&"    "&'
+        'IF(\'$pf\'!K2=0,"",IF(\'$pf\'!L2>=0,"🟢 Portfolio up","🔴 Portfolio down"))';
+  }
+
+  // Dashboard layout (adapts finwise_dashboard_redesign.html to Sheets):
+  // brand (1) + status pills (2), full-width Net Worth hero (4-7), a 3-KPI
+  // row (9-11), a conditional debt-alert banner (13), then 4 charts (15+).
+  // Rows are referenced by _dashboardCardFormats and
+  // _dashboardConditionalFormats — keep all three in sync.
+  static const int _dashChartRow = 15; // 1-based row where charts begin
+
   List<sheets.ValueRange> _dashboardValues() {
     const nw = SheetSchema.netWorth;
     const budget = SheetSchema.budget;
+    const pf = SheetSchema.portfolio;
+    const loans = SheetSchema.loans;
     const nwLast = netWorthRows + 1;
     const budgetLast = budgetRows + 1;
+    const loanLast = loanRows + 1;
 
-    // Last non-empty value in a Net Worth column.
-    String latest(String col) =>
-        "=IFERROR(LOOKUP(2,1/('$nw'!\$$col\$2:\$$col\$$nwLast<>\"\"),"
-        "'$nw'!\$$col\$2:\$$col\$$nwLast),0)";
+    // Row index of the latest entry = last row of the first contiguous block
+    // of Periods, exactly how the app reads the sheet (it iterates rows and
+    // stops at the first blank Period). The old LOOKUP(2,1/…) idiom scanned
+    // the whole column and, when the Period column had a gap or stray rows
+    // below the data, its binary search returned the wrong row (e.g. the
+    // first month instead of the latest). INDEX on this count is gap-proof
+    // and always agrees with the app.
+    const nwCount = "IFERROR(MATCH(\"\",'$nw'!\$A\$2:\$A\$$nwLast&\"\",0)-1,"
+        "COUNTA('$nw'!\$A\$2:\$A\$$nwLast))";
+    const bdgCount =
+        "IFERROR(MATCH(\"\",'$budget'!\$A\$2:\$A\$$budgetLast&\"\",0)-1,"
+        "COUNTA('$budget'!\$A\$2:\$A\$$budgetLast))";
 
-    String goalRow(int sourceRow, String col) =>
-        "=IF('${SheetSchema.goals}'!A$sourceRow=\"\",\"\","
-        "'${SheetSchema.goals}'!$col$sourceRow)";
-    String goalBar(int sourceRow) =>
-        "=IF('${SheetSchema.goals}'!A$sourceRow=\"\",\"\","
-        "SPARKLINE('${SheetSchema.goals}'!H$sourceRow,"
-        '{"charttype","bar";"max",100;"color1","#4ECDC4"}))';
-    String loanRow(int sourceRow, String col) =>
-        "=IF('${SheetSchema.loans}'!A$sourceRow=\"\",\"\","
-        "'${SheetSchema.loans}'!$col$sourceRow)";
-    String loanBar(int sourceRow) =>
-        "=IF('${SheetSchema.loans}'!A$sourceRow=\"\",\"\","
-        "SPARKLINE('${SheetSchema.loans}'!I$sourceRow,"
-        '{"charttype","bar";"max",100;"color1","#4ECDC4"}))';
+    String nL(String col) =>
+        "IFERROR(INDEX('$nw'!\$$col\$2:\$$col\$$nwLast,$nwCount),0)";
+    String bL(String col) =>
+        "IFERROR(INDEX('$budget'!\$$col\$2:\$$col\$$budgetLast,$bdgCount),0)";
+
+    const loansOut = "SUM('$loans'!\$G\$2:\$G\$$loanLast)";
+    const loansPay = "SUM('$loans'!\$H\$2:\$H\$$loanLast)";
+
+    // Hero net worth = the Net Worth sheet's H column, which already nets out
+    // loans (= Savings + Portfolio + Assets − Loans), so it matches the app.
+    final hero = "=${nL('H')}";
+
+    // Month-over-month delta of the Net Worth column (H), anchored on the
+    // same latest-row count as the hero (gap-proof).
+    const lastH = "INDEX('$nw'!\$H\$2:\$H\$$nwLast,$nwCount)";
+    const prevH = "INDEX('$nw'!\$H\$2:\$H\$$nwLast,$nwCount-1)";
+    const delta = "($lastH-$prevH)";
+    const deltaLine = '=IFERROR(IF($delta>=0,"▲ ","▼ ")'
+        '&TEXT($delta,"+#,##0;-#,##0")&" this month · "'
+        '&TEXT($delta/$prevH,"+0.0%;-0.0%"),"")';
+
+    final savingsRate = "=ROUND(${bL('C')}+${bL('E')})";
+    const repaid = "=IFERROR(ROUND(AVERAGE('$loans'!I2:I$loanLast)),0)";
+    const alert = '=IF($loansOut<=0,"",'
+        'IF($loansPay<=0,'
+        '"⚠ Loan health: add a monthly payment to project payoff.",'
+        '"⚠ Loan health: at current pace, full repayment is ~"'
+        '&TEXT(IFERROR($loansOut/($loansPay*12),0),"0.0")'
+        '&" years away — consider paying more each month."))';
+
+    // A1:F13 grid. Empty strings leave cells blank.
+    final grid = <List<Object>>[
+      ['FinWise', '', '', '', '', ''], // 1 brand
+      [_dashboardStatusFormula(), '', '', '', '', ''], // 2 status pills
+      ['', '', '', '', '', ''], // 3 spacer
+      ['NET WORTH', '', '', '', '', ''], // 4 hero label
+      [hero, '', '', '', '', ''], // 5 hero value
+      [deltaLine, '', '', '', '', ''], // 6 hero delta
+      ['Savings + Portfolio + Assets − Loans', '', '', '', '', ''], // 7 sub
+      ['', '', '', '', '', ''], // 8 spacer
+      ['PORTFOLIO', '', 'SAVINGS RATE', '', 'LOANS OUTSTANDING', ''], // 9
+      [
+        "='$pf'!J2", '', savingsRate, '', "=$loansOut", '', // 10 values
+      ],
+      [
+        "='$pf'!L2", '', 'of income', '', repaid, '', // 11 subs
+      ],
+      ['', '', '', '', '', ''], // 12 spacer
+      [alert, '', '', '', '', ''], // 13 debt-alert banner
+    ];
 
     return [
       sheets.ValueRange(
-        range: "'${SheetSchema.dashboard}'!A1:D32",
-        values: [
-          ['FinWise', '', '', ''],
-          ['Your money, one sheet.', '', '', ''],
-          ['', '', '', ''],
-          ['NET WORTH', '', '', ''],
-          ['Net worth', latest('H'), '', ''],
-          ['Savings', latest('C'), '', ''],
-          ['Portfolio', latest('D'), '', ''],
-          ['Assets', latest('E'), '', ''],
-          ['', '', '', ''],
-          ['THIS MONTH', '', '', ''],
-          [
-            'Variable spending so far',
-            "='${SheetSchema.spendingLog}'!F2",
-            '',
-            ''
-          ],
-          [
-            'Variable budget',
-            "=IFERROR(LOOKUP(2,1/('$budget'!\$J\$2:\$J\$$budgetLast<>\"\"),"
-                "'$budget'!\$J\$2:\$J\$$budgetLast),0)",
-            '',
-            ''
-          ],
-          ['Remaining', '=B12-B11', '', ''],
-          ['', '', '', ''],
-          ['GOALS', '', 'Progress', ''],
-          [goalRow(2, 'A'), goalRow(2, 'H'), goalBar(2), ''],
-          [goalRow(3, 'A'), goalRow(3, 'H'), goalBar(3), ''],
-          [goalRow(4, 'A'), goalRow(4, 'H'), goalBar(4), ''],
-          [goalRow(5, 'A'), goalRow(5, 'H'), goalBar(5), ''],
-          [goalRow(6, 'A'), goalRow(6, 'H'), goalBar(6), ''],
-          ['', '', '', ''],
-          ['LOANS', '', 'Paid off', ''],
-          [loanRow(2, 'A'), loanRow(2, 'I'), loanBar(2), ''],
-          [loanRow(3, 'A'), loanRow(3, 'I'), loanBar(3), ''],
-          [loanRow(4, 'A'), loanRow(4, 'I'), loanBar(4), ''],
-          ['', '', '', ''],
-          ['PORTFOLIO', '', '', ''],
-          ['Balance', "='${SheetSchema.portfolio}'!J2", '', ''],
-          ['Invested', "='${SheetSchema.portfolio}'!K2", '', ''],
-          ['Profit', "='${SheetSchema.portfolio}'!L2", '', ''],
-          ['', '', '', ''],
-          [
-            'New here? Open the "Start Here" tab. White cells are yours to '
-                'edit; mint cells calculate themselves.',
-            '',
-            '',
-            ''
-          ],
-        ],
+        range: "'${SheetSchema.dashboard}'!A1:F13",
+        values: grid,
       ),
     ];
+  }
+
+  /// Dashboard styling for the reference layout: brand + status, full-width
+  /// Net Worth hero, 3 KPI cards, and number formats. Cells match
+  /// [_dashboardValues]. No merges (keeps the rebuild idempotent).
+  List<sheets.Request> _dashboardCardFormats(int dashboardId) {
+    final currency = _pattern(CellFormat.currency)!;
+    final cardFill = _hex('F1F5F9');
+    final label = _hex('64748B');
+    sheets.GridRange r(int r1, int r2, int c1, int c2) =>
+        _range(dashboardId, r1: r1, r2: r2, c1: c1, c2: c2);
+
+    final reqs = <sheets.Request>[
+      // Brand + status strip.
+      _cellFormat(r(1, 1, 0, 5), fg: _ink, bold: true, fontSize: 20),
+      _cellFormat(r(2, 2, 0, 5), fontSize: 12),
+      // Hero card (A4:F7).
+      _cellFormat(r(4, 7, 0, 5), bg: cardFill),
+      _cellFormat(r(4, 4, 0, 0), fg: label, bold: true, fontSize: 11),
+      _cellFormat(r(5, 5, 0, 0),
+          fg: _ink, bold: true, fontSize: 32, numberPattern: currency),
+      _cellFormat(r(6, 6, 0, 0), fg: _green, fontSize: 13),
+      _cellFormat(r(7, 7, 0, 0), fg: label, fontSize: 11),
+    ];
+
+    // KPI cards: Portfolio (A:B), Savings rate (C:D), Loans (E:F).
+    const cardCols = [
+      [0, 1],
+      [2, 3],
+      [4, 5],
+    ];
+    for (final c in cardCols) {
+      reqs.add(_cellFormat(r(9, 11, c[0], c[1]), bg: cardFill));
+      reqs.add(_cellFormat(r(9, 9, c[0], c[0]),
+          fg: label, bold: true, fontSize: 10));
+      reqs.add(_cellFormat(r(10, 10, c[0], c[0]),
+          fg: _ink, bold: true, fontSize: 18));
+      reqs.add(_cellFormat(r(11, 11, c[0], c[0]), fg: label, fontSize: 10));
+    }
+
+    sheets.Request num(int row, int col, String pattern, {sheets.Color? fg}) =>
+        _cellFormat(r(row, row, col, col), numberPattern: pattern, fg: fg);
+    reqs.addAll([
+      num(10, 0, currency), // portfolio balance
+      num(10, 2, '0"%"'), // savings rate
+      num(10, 4, currency, fg: _red), // loans outstanding (red, per reference)
+      num(11, 0, '+#,##0" unrealised";-#,##0" unrealised"'), // profit sub
+      num(11, 4, '0"% repaid"'), // loans repaid sub
+    ]);
+
+    // Equal column widths so the hero + 3 cards align.
+    for (var col = 0; col < 6; col++) {
+      reqs.add(sheets.Request(
+        updateDimensionProperties: sheets.UpdateDimensionPropertiesRequest(
+          range: sheets.DimensionRange(
+            sheetId: dashboardId,
+            dimension: 'COLUMNS',
+            startIndex: col,
+            endIndex: col + 1,
+          ),
+          properties: sheets.DimensionProperties(pixelSize: 128),
+          fields: 'pixelSize',
+        ),
+      ));
+    }
+    return reqs;
   }
 
   List<sheets.ValueRange> _startHereValues() {
@@ -682,9 +783,11 @@ class TemplateService {
             'your data by these names.'
       ],
       [
-        'Does this work in Excel? Mostly. Live stock prices '
-            '(GOOGLEFINANCE) freeze to their last value when downloaded as '
-            '.xlsx.'
+        'Does this work in Excel? Mostly — best kept in Google Sheets. When '
+            'downloaded as .xlsx, live stock prices (GOOGLEFINANCE) freeze to '
+            "their last value, and the Dashboard's status colors and in-cell "
+            "mini-charts (SPARKLINE) don't carry over. Your data and the "
+            'embedded charts are fine.'
       ],
       [''],
       ['GET THE APP 📱'],
@@ -729,9 +832,69 @@ class TemplateService {
       ..._formatRequests(ids),
       ..._validationRequests(ids),
       ..._conditionalFormatRequests(ids),
+      ..._dashboardConditionalFormats(ids),
       ..._protectionRequests(ids),
       ..._layoutRequests(ids),
       ..._chartRequests(ids),
+    ];
+  }
+
+  /// Status-color signals on the Dashboard KPI cells (the "control room"
+  /// feel). Conditional formatting is Sheets-only — it does not survive the
+  /// .xlsx download (documented for users). Cell rows match [_dashboardValues].
+  List<sheets.Request> _dashboardConditionalFormats(Map<String, int> ids) {
+    final d = ids[SheetSchema.dashboard]!;
+    final redBg = _hex('F9DEDC');
+    final greenBg = _hex('E6F4EA');
+
+    sheets.Request boolRule(sheets.GridRange r, String type, List<String> vals,
+            {sheets.Color? bg, sheets.Color? fg}) =>
+        sheets.Request(
+          addConditionalFormatRule: sheets.AddConditionalFormatRuleRequest(
+            index: 0,
+            rule: sheets.ConditionalFormatRule(
+              ranges: [r],
+              booleanRule: sheets.BooleanRule(
+                condition: sheets.BooleanCondition(
+                  type: type,
+                  values: vals.isEmpty
+                      ? null
+                      : [
+                          for (final v in vals)
+                            sheets.ConditionValue(userEnteredValue: v),
+                        ],
+                ),
+                format: sheets.CellFormat(
+                  backgroundColor: bg,
+                  textFormat: fg != null
+                      ? sheets.TextFormat(foregroundColor: fg)
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        );
+
+    // Cells (see _dashboardValues): savings rate C10, portfolio profit A11,
+    // debt-alert banner A13:F13.
+    return [
+      // Savings rate: green if >=20%, amber below.
+      boolRule(_range(d, r1: 10, r2: 10, c1: 2, c2: 2),
+          'NUMBER_GREATER_THAN_EQ', const ['20'],
+          bg: greenBg),
+      boolRule(
+          _range(d, r1: 10, r2: 10, c1: 2, c2: 2), 'NUMBER_LESS', const ['20'],
+          bg: _hex('FFF3D6')),
+      // Portfolio unrealised profit sub: red if negative, green if positive.
+      boolRule(
+          _range(d, r1: 11, r2: 11, c1: 0, c2: 0), 'NUMBER_LESS', const ['0'],
+          fg: _red),
+      boolRule(_range(d, r1: 11, r2: 11, c1: 0, c2: 0), 'NUMBER_GREATER',
+          const ['0'],
+          fg: _green),
+      // Debt-alert banner lights up red only when there's a warning.
+      boolRule(_range(d, r1: 13, r2: 13, c1: 0, c2: 5), 'NOT_BLANK', const [],
+          bg: redBg, fg: _red),
     ];
   }
 
@@ -752,7 +915,8 @@ class TemplateService {
 
     final meta = await api.spreadsheets.get(
       spreadsheetId,
-      $fields: 'sheets.properties(sheetId,title,gridProperties.columnCount)',
+      $fields: 'sheets(properties(sheetId,title,gridProperties.columnCount),'
+          'charts(chartId))',
     );
     final ids = <String, int>{
       for (final s in meta.sheets ?? <sheets.Sheet>[])
@@ -766,6 +930,30 @@ class TemplateService {
       SheetSchema.projection,
     ];
     if (needed.any((title) => !ids.containsKey(title))) return false;
+
+    // Idempotent: remove any charts already on the Dashboard so re-running
+    // doesn't pile up duplicates that overlap (the cause of charts appearing
+    // to show the wrong/identical data).
+    final dashSheet = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.dashboard);
+    final existingChartIds = [
+      for (final c in dashSheet.charts ?? <sheets.EmbeddedChart>[])
+        if (c.chartId != null) c.chartId!,
+    ];
+    if (existingChartIds.isNotEmpty) {
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [
+            for (final id in existingChartIds)
+              sheets.Request(
+                deleteEmbeddedObject:
+                    sheets.DeleteEmbeddedObjectRequest(objectId: id),
+              ),
+          ],
+        ),
+        spreadsheetId,
+      );
+    }
 
     // Sheets created before the charts existed have an 8-column Spending
     // Log grid; the helper block needs columns H and I.
@@ -790,12 +978,43 @@ class TemplateService {
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'USER_ENTERED',
-        data: _spendingBreakdownValues(),
+        data: [
+          // Rebuild the whole Dashboard card grid (status strip included).
+          ..._dashboardValues(),
+          ..._spendingBreakdownValues(),
+        ],
       ),
       spreadsheetId,
     );
     await api.spreadsheets.batchUpdate(
-      sheets.BatchUpdateSpreadsheetRequest(requests: _chartRequests(ids)),
+      sheets.BatchUpdateSpreadsheetRequest(requests: [
+        ..._dashboardCardFormats(ids[SheetSchema.dashboard]!),
+        ..._chartRequests(ids),
+        ..._dashboardConditionalFormats(ids),
+      ]),
+      spreadsheetId,
+    );
+    return true;
+  }
+
+  /// One-off: rewrite the Net Worth sheet's H (Net Worth) column on the
+  /// ACTIVE spreadsheet with the current schema formula
+  /// (`=C+D+E-SUM('Loans'!G2:G21)`), so an existing sheet generated before
+  /// the loans-subtraction change matches the app and the Dashboard hero
+  /// (which both read column H). Only the FORMULA column is touched — INPUT
+  /// columns are left untouched. Safe to run repeatedly (idempotent).
+  Future<bool> rewriteNetWorthFormulaOnActiveSheet() async {
+    final client = await _authService.getAuthenticatedClient();
+    if (client == null) return false;
+    final spreadsheetId = await SheetsClient().activeSpreadsheetId();
+    if (spreadsheetId == null) return false;
+    final api = sheets.SheetsApi(client);
+
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: _netWorthValues(),
+      ),
       spreadsheetId,
     );
     return true;
@@ -855,7 +1074,7 @@ class TemplateService {
                 overlayPosition: sheets.OverlayPosition(
                   anchorCell: sheets.GridCoordinate(
                     sheetId: dashboardId,
-                    rowIndex: 33,
+                    rowIndex: _dashChartRow - 1, // below the card grid
                     columnIndex: 0,
                   ),
                   offsetXPixels: (slot % 2) * 480,
@@ -869,10 +1088,10 @@ class TemplateService {
         );
 
     sheets.BasicChartSeries series(sheets.GridRange range,
-            {sheets.Color? color}) =>
+            {sheets.Color? color, String axis = 'LEFT_AXIS'}) =>
         sheets.BasicChartSeries(
           series: data(range),
-          targetAxis: 'LEFT_AXIS',
+          targetAxis: axis,
           colorStyle: color == null ? null : sheets.ColorStyle(rgbColor: color),
         );
 
@@ -899,10 +1118,15 @@ class TemplateService {
     const projLast = projectionRows + 1;
     const categoriesLast = 17; // defaultSpendingCategories.length + 1
 
+    // Reference palette.
+    final green = _hex('1D9E75');
+    final purple = _hex('7F77DD');
+    final orange = _hex('E8593C');
+
     return [
       chart(
         basic('Net worth over time', column(nwId, 0, nwLast),
-            [series(column(nwId, 7, nwLast), color: _mintDark)]),
+            [series(column(nwId, 7, nwLast), color: green)]),
         slot: 0,
       ),
       chart(
@@ -910,30 +1134,33 @@ class TemplateService {
           'Savings · Portfolio · Assets',
           column(nwId, 0, nwLast),
           [
-            series(column(nwId, 2, nwLast)),
-            series(column(nwId, 3, nwLast)),
-            series(column(nwId, 4, nwLast)),
+            series(column(nwId, 2, nwLast), color: green), // Savings
+            series(column(nwId, 3, nwLast), color: purple), // Portfolio
+            series(column(nwId, 4, nwLast), color: orange), // Assets
           ],
           type: 'AREA',
           stacked: 'STACKED',
         ),
         slot: 1,
       ),
+      // This month's spending — horizontal bars by category (per reference).
       chart(
-        sheets.ChartSpec(
-          title: "This month's spending",
-          pieChart: sheets.PieChartSpec(
-            legendPosition: 'RIGHT_LEGEND',
-            domain: data(column(logId, 7, categoriesLast, firstRow1: 2)),
-            series: data(column(logId, 8, categoriesLast, firstRow1: 2)),
-          ),
+        basic(
+          "This month's spending",
+          column(logId, 7, categoriesLast),
+          // Horizontal BAR: the value series must target the BOTTOM axis.
+          [
+            series(column(logId, 8, categoriesLast),
+                color: green, axis: 'BOTTOM_AXIS')
+          ],
+          type: 'BAR',
         ),
         slot: 2,
       ),
       chart(
         basic('Projection: plan vs actual', column(projectionId, 0, projLast), [
-          series(column(projectionId, 8, projLast), color: _mintDark),
-          series(column(projectionId, 13, projLast)),
+          series(column(projectionId, 8, projLast), color: green),
+          series(column(projectionId, 13, projLast), color: orange),
         ]),
         slot: 3,
       ),
@@ -1116,26 +1343,8 @@ class TemplateService {
     final dashboardId = ids[SheetSchema.dashboard]!;
     final currency = _pattern(CellFormat.currency);
     requests.addAll([
-      // Dashboard typography.
-      _cellFormat(_range(dashboardId, r1: 1, r2: 1, c1: 0, c2: 0),
-          fg: _mintDark, bold: true, fontSize: 24),
-      _cellFormat(_range(dashboardId, r1: 2, r2: 2, c1: 0, c2: 0),
-          fg: _ink, fontSize: 11),
-      for (final headerRow in [4, 10, 15, 22, 27])
-        _cellFormat(
-            _range(dashboardId, r1: headerRow, r2: headerRow, c1: 0, c2: 3),
-            fg: _mintDark,
-            bold: true),
-      _cellFormat(_range(dashboardId, r1: 5, r2: 5, c1: 1, c2: 1),
-          bold: true, fontSize: 16, numberPattern: currency),
-      _cellFormat(_range(dashboardId, r1: 6, r2: 8, c1: 1, c2: 1),
-          numberPattern: currency),
-      _cellFormat(_range(dashboardId, r1: 11, r2: 13, c1: 1, c2: 1),
-          numberPattern: currency),
-      _cellFormat(_range(dashboardId, r1: 16, r2: 25, c1: 1, c2: 1),
-          numberPattern: _pattern(CellFormat.percent)),
-      _cellFormat(_range(dashboardId, r1: 28, r2: 30, c1: 1, c2: 1),
-          numberPattern: currency),
+      // Dashboard card-grid styling.
+      ..._dashboardCardFormats(dashboardId),
       // Start Here: title + wrapped body text.
       _cellFormat(
           _range(ids[SheetSchema.startHere]!, r1: 1, r2: 1, c1: 0, c2: 0),
@@ -1393,16 +1602,7 @@ class TemplateService {
         const ['0'],
         fg: _red,
       ),
-      // Dashboard: remaining budget / profit red when negative.
-      boolRule(
-        [
-          _range(ids[SheetSchema.dashboard]!, r1: 13, r2: 13, c1: 1, c2: 1),
-          _range(ids[SheetSchema.dashboard]!, r1: 30, r2: 30, c1: 1, c2: 1),
-        ],
-        'NUMBER_LESS',
-        const ['0'],
-        fg: _red,
-      ),
+      // (Dashboard status colors live in _dashboardConditionalFormats.)
     ];
   }
 
@@ -1529,9 +1729,7 @@ class TemplateService {
 
     hideGridlines(SheetSchema.dashboard);
     hideGridlines(SheetSchema.startHere);
-    columnWidth(SheetSchema.dashboard, 0, 0, 200);
-    columnWidth(SheetSchema.dashboard, 1, 1, 140);
-    columnWidth(SheetSchema.dashboard, 2, 2, 160);
+    // Dashboard column widths are owned by _dashboardCardFormats.
     columnWidth(SheetSchema.startHere, 0, 0, 680);
     columnWidth(SheetSchema.settings, 0, 0, 180);
     columnWidth(SheetSchema.settings, 2, 2, 320);

@@ -83,12 +83,13 @@ void main() {
       }
     });
 
-    test('net worth formula matches the v2026.2 semantics', () {
+    test('net worth formula is Savings+Portfolio+Assets minus Loans', () {
       final netWorthCol = SheetSchema.netWorthTable.columns.last;
 
       expect(netWorthCol.header, 'Net Worth');
-      // Savings + Portfolio + Assets, as in the legacy Finances sheet.
-      expect(netWorthCol.formulaTemplate, '=C{row}+D{row}+E{row}');
+      // Savings + Portfolio + Assets − loans outstanding (true net worth).
+      expect(netWorthCol.formulaTemplate,
+          "=C{row}+D{row}+E{row}-SUM('Loans'!\$G\$2:\$G\$21)");
     });
 
     test('performance table covers every category with Plan/Actual/Δ', () {

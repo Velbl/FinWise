@@ -35,6 +35,11 @@ formulas and empty input rows), so generation = a pristine copy.
 - **GOOGLEFINANCE freezes on Excel download.** Live prices work in Google
   Sheets; downloading as `.xlsx` freezes them to their last value. Acceptable
   for the secondary Excel target.
+- **Dashboard richness is Sheets-only.** The Dashboard's status colors
+  (conditional formatting) and in-cell mini-charts (SPARKLINE) render in
+  Google Sheets but do **not** survive the `.xlsx` download. The emoji status
+  strip, the data, and the embedded charts do carry over. The template is
+  designed to live in Google Sheets; `.xlsx` is a lossy export.
 - **Currency symbol isn't fully formula-driven.** Changing the Settings
   currency updates displayed labels, but cell *number formats* are reapplied
   by the app or manually (no Apps Script — scripts in distributed templates

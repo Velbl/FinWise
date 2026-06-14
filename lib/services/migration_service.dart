@@ -763,15 +763,21 @@ class MigrationService {
     // The legacy stored Net Worth cells can disagree with their own row
     // (manual edits in the old sheet) — that's a legacy inconsistency to
     // surface as info, not a migration failure.
+    // v2026.3 Net Worth = Savings+Portfolio+Assets − loans outstanding, and
+    // every month's H subtracts the same current loans total, so the expected
+    // sum is the component sum minus loans×(row count).
     final newNetWorthSum =
         sum(nwRows.map((row) => asDouble(cellAt(row, 7)) ?? 0));
     final componentsSum =
         sum(netWorth.map((m) => m.savings + m.portfolio + m.assets));
+    final loansTotal = sum(loans.map((l) => l.outstandingBalance));
+    final expectedNetWorth = componentsSum - loansTotal * nwRows.length;
     check(
         'Net Worth formula total',
-        close(newNetWorthSum, componentsSum),
+        close(newNetWorthSum, expectedNetWorth),
         '${newNetWorthSum.toStringAsFixed(2)} vs '
-            '${componentsSum.toStringAsFixed(2)} (savings+portfolio+assets)');
+            '${expectedNetWorth.toStringAsFixed(2)} '
+            '(savings+portfolio+assets − loans)');
     final selfInconsistent = [
       for (final m in netWorth)
         if ((m.networth - (m.savings + m.portfolio + m.assets)).abs() >
