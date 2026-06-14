@@ -33,6 +33,12 @@ class TemplateService {
   static const int performanceRows = 100;
   static const int projectionRows = 50;
 
+  /// Published template version (semver-ish). Bump on any user-visible
+  /// template change and add a `docs/template-changelog.md` entry. Stored in
+  /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
+  /// [SheetSchema.version], which is the app↔sheet schema contract.
+  static const String templateVersion = '2026.3.0';
+
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
   static const List<String> currencyCodes = ['EUR', 'USD', 'RSD'];
@@ -688,7 +694,7 @@ class TemplateService {
             'this spreadsheet.'
       ],
       [''],
-      ['Template version 2026.3'],
+      ['Template version $templateVersion'],
     ];
     return [
       sheets.ValueRange(
@@ -705,7 +711,7 @@ class TemplateService {
         values: [
           ['Key', 'Value'],
           ['SchemaVersion', SheetSchema.version],
-          ['TemplateVersion', '1'],
+          ['TemplateVersion', templateVersion],
           ['CreatedAt', DateTime.now().toIso8601String()],
           ['MigratedFrom', ''],
         ],
