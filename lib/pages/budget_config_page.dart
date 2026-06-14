@@ -6,6 +6,7 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import 'incomes_page.dart';
 import 'monthly_update_page.dart';
+import 'segmented_domain_page.dart';
 
 class BudgetConfigPage extends StatefulWidget {
   final double? plannedLife;
@@ -27,7 +28,8 @@ class BudgetConfigPage extends StatefulWidget {
   State<BudgetConfigPage> createState() => _BudgetConfigPageState();
 }
 
-class _BudgetConfigPageState extends State<BudgetConfigPage> {
+class _BudgetConfigPageState extends State<BudgetConfigPage>
+    implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   final AppSettingsService _settings = AppSettingsService();
 
@@ -370,51 +372,37 @@ class _BudgetConfigPageState extends State<BudgetConfigPage> {
                   ),
               ],
             ),
-      body: widget.embedded && !_isLoading && !_isSaving
-          ? Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        icon: const Icon(Icons.edit,
-                            color: Color(0xFF4ECDC4), size: 18),
-                        label: const Text('Income',
-                            style: TextStyle(color: Color(0xFF4ECDC4))),
-                        onPressed: () async {
-                          await Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const IncomesPage(),
-                            ),
-                          );
-                          if (mounted) _loadPlanData();
-                        },
-                      ),
-                      TextButton.icon(
-                        icon: const Icon(Icons.calendar_month,
-                            color: Color(0xFFFFB84D), size: 20),
-                        label: const Text('Monthly Update',
-                            style: TextStyle(color: Color(0xFFFFB84D))),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const MonthlyUpdatePage(),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                Expanded(child: _buildBudgetBody()),
-              ],
-            )
-          : _buildBudgetBody(),
+      body: _buildBudgetBody(),
     );
+  }
+
+  /// Static header actions for the embedded (segmented) view: edit income and
+  /// open the monthly update flow. Save stays in the body.
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.payments_outlined, color: Color(0xFF4ECDC4)),
+        tooltip: 'Edit income',
+        onPressed: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const IncomesPage()),
+          );
+          if (mounted) _loadPlanData();
+        },
+      ),
+      IconButton(
+        icon: const Icon(Icons.calendar_month, color: Color(0xFFFFB84D)),
+        tooltip: 'Monthly Update',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const MonthlyUpdatePage()),
+          );
+        },
+      ),
+    ];
   }
 
   Widget _buildBudgetBody() {

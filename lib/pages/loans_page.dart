@@ -6,8 +6,10 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
 import '../widgets/settings_button.dart';
+import '../widgets/unsaved_changes_banner.dart';
 import 'loan_detail_page.dart';
 import 'loan_calculator_page.dart';
+import 'segmented_domain_page.dart';
 
 enum SortOrder {
   nameAsc,
@@ -28,7 +30,7 @@ class LoansPage extends StatefulWidget {
   State<LoansPage> createState() => _LoansPageState();
 }
 
-class _LoansPageState extends State<LoansPage> {
+class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   List<Loan> _loans = [];
   bool _isLoading = true;
@@ -478,38 +480,29 @@ class _LoansPageState extends State<LoansPage> {
 
   /// Slim action row shown in embedded mode (calculator, sort, conditional
   /// save) replacing the AppBar actions the container header doesn't host.
-  Widget _buildEmbeddedToolbar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.calculate_outlined, color: Colors.white),
-            tooltip: 'Loan Calculator',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const LoanCalculatorPage(),
-                ),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.sort, color: Colors.white),
-            tooltip: 'Sort',
-            onPressed: _showSortDialog,
-          ),
-          if (_hasChanges)
-            IconButton(
-              icon: const Icon(Icons.save, color: Color(0xFF9B59B6)),
-              tooltip: 'Save changes',
-              onPressed: _saveLoans,
+  /// Static header actions for the embedded (segmented) view. Conditional
+  /// save lives in an in-body [UnsavedChangesBanner].
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.calculate_outlined, color: Colors.white),
+        tooltip: 'Loan Calculator',
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const LoanCalculatorPage(),
             ),
-        ],
+          );
+        },
       ),
-    );
+      IconButton(
+        icon: const Icon(Icons.sort, color: Colors.white),
+        tooltip: 'Sort',
+        onPressed: _showSortDialog,
+      ),
+    ];
   }
 
   @override
@@ -614,7 +607,9 @@ class _LoansPageState extends State<LoansPage> {
                 ),
           body: Column(
             children: [
-              if (widget.embedded) _buildEmbeddedToolbar(),
+              if (widget.embedded && _hasChanges)
+                UnsavedChangesBanner(
+                    onSave: _saveLoans, accent: const Color(0xFF9B59B6)),
               Expanded(
                 child: _isLoading
                     ? const Center(

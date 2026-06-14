@@ -161,6 +161,21 @@ class TemplateService {
     return spreadsheetId;
   }
 
+  /// New-user onboarding: return the existing FinWise spreadsheet if the user
+  /// already has one, otherwise generate a fresh v2026.3 template named
+  /// "FinWise". Replaces the legacy `excel_template_service` path so new
+  /// users start on the v2026.3 schema directly.
+  Future<String> ensureFinWiseSpreadsheetExistsOrThrow() async {
+    final existing = await SheetsClient().activeSpreadsheetId();
+    if (existing != null) return existing;
+
+    final id = await generateTemplate(title: 'FinWise');
+    // Discovery cached a null result for the brand-new user; clear it so the
+    // freshly created sheet is picked up.
+    SheetsClient().invalidate();
+    return id;
+  }
+
   // =====================================================================
   // Spreadsheet shell (sheets, tab colors, grid sizes)
   // =====================================================================

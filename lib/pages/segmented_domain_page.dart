@@ -1,20 +1,38 @@
 import 'package:flutter/material.dart';
 import '../widgets/settings_button.dart';
 
+/// Implemented by the [State] of an embedded segment page so its page-specific
+/// actions (sort, loan calculator, income editor, …) can be hoisted into the
+/// shared [SegmentedDomainPage] header instead of floating in the body.
+///
+/// Return only *static* actions (ones that don't need to appear/disappear
+/// reactively). Conditional controls like a "Save" button belong in the
+/// page body (e.g. an unsaved-changes banner), not here.
+abstract class SegmentActionHost {
+  List<Widget> buildSegmentActions(BuildContext context);
+}
+
 /// A domain tab that hosts two co-equal peer views behind a Material 3
 /// segmented toggle (e.g. Goals | Loans, Portfolio | Projection).
 ///
 /// The two children are pages rendered in `embedded` mode: they keep their
 /// own Scaffold (so FABs and SnackBars still work) but render no AppBar of
-/// their own. This container owns the single header — the segmented control
-/// plus the settings button — so there is exactly one top bar.
+/// their own. This container owns the single header — the segmented control,
+/// the active segment's actions, and the settings button — so there is
+/// exactly one top bar and no floating in-body toolbars.
+///
+/// [leftKey]/[rightKey] must be the same [GlobalKey] set as the `key` of the
+/// [left]/[right] page, so the container can resolve the active page's
+/// [SegmentActionHost] for its header actions.
 class SegmentedDomainPage extends StatefulWidget {
   final String leftLabel;
   final IconData leftIcon;
   final Widget left;
+  final GlobalKey? leftKey;
   final String rightLabel;
   final IconData rightIcon;
   final Widget right;
+  final GlobalKey? rightKey;
   final int initialIndex;
 
   const SegmentedDomainPage({
@@ -22,9 +40,11 @@ class SegmentedDomainPage extends StatefulWidget {
     required this.leftLabel,
     required this.leftIcon,
     required this.left,
+    this.leftKey,
     required this.rightLabel,
     required this.rightIcon,
     required this.right,
+    this.rightKey,
     this.initialIndex = 0,
   });
 
@@ -38,6 +58,26 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
   static const _mint = Color(0xFF4ECDC4);
   static const _bar = Color(0xFF1E2432);
   static const _bg = Color(0xFF14161F);
+
+  @override
+  void initState() {
+    super.initState();
+    // The embedded children mount after this widget's first build, so their
+    // SegmentActionHost states aren't resolvable yet — rebuild once they are
+    // so the header actions appear.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  List<Widget> _activeActions() {
+    final key = _index == 0 ? widget.leftKey : widget.rightKey;
+    final Object? host = key?.currentState;
+    if (host is SegmentActionHost) {
+      return host.buildSegmentActions(context);
+    }
+    return const [];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,7 +121,10 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
             ),
           ),
         ),
-        actions: const [SettingsButton()],
+        actions: [
+          ..._activeActions(),
+          const SettingsButton(),
+        ],
       ),
       body: IndexedStack(
         index: _index,

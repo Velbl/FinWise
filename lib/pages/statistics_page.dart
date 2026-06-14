@@ -130,6 +130,21 @@ class _StatisticsPageState extends State<StatisticsPage> {
     'networth': const Color(0xFF2ECC71),
   };
 
+  /// Month-over-month change for the period at [filteredIndex], computed
+  /// against the FULL (unwindowed) dataset so even the first point in the
+  /// visible window is a true delta — not the absolute balance, which would
+  /// otherwise dominate the chart's Y-axis and make the "Monthly" line look
+  /// like the "Total" one. Falls back to the absolute value only for the
+  /// very first month on record (no prior month exists).
+  double _monthlyDelta(int filteredIndex, double Function(dynamic d) select) {
+    final data = _filteredAnalyticsData.rawData;
+    final full = widget.analyticsData.rawData;
+    final period = data[filteredIndex].period;
+    final fullIdx = full.indexWhere((d) => d.period == period);
+    if (fullIdx <= 0) return select(data[filteredIndex]);
+    return select(full[fullIdx]) - select(full[fullIdx - 1]);
+  }
+
   List<ChartPoint> _getChartData() {
     final data = _filteredAnalyticsData.rawData;
     final chartPoints = <ChartPoint>[];
@@ -141,14 +156,12 @@ class _StatisticsPageState extends State<StatisticsPage> {
           value = data[i].incomes;
           break;
         case 'savings':
-          value = _savingsMonthlyView && i > 0
-              ? data[i].savings - data[i - 1].savings
-              : data[i].savings;
+          // The trendline always shows the total (absolute) value; the
+          // Monthly toggle only affects the Data History list below.
+          value = data[i].savings;
           break;
         case 'portfolio':
-          value = _portfolioMonthlyView && i > 0
-              ? data[i].portfolio - data[i - 1].portfolio
-              : data[i].portfolio;
+          value = data[i].portfolio;
           break;
         case 'assets':
           value = data[i].assets;
@@ -902,26 +915,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
                       value = data.incomes;
                       break;
                     case 'savings':
-                      if (_savingsMonthlyView) {
-                        final allData = _filteredAnalyticsData.rawData;
-                        value = index == 0
-                            ? allData[0].savings
-                            : allData[index].savings -
-                                allData[index - 1].savings;
-                      } else {
-                        value = data.savings;
-                      }
+                      value = _savingsMonthlyView
+                          ? _monthlyDelta(index, (d) => d.savings)
+                          : data.savings;
                       break;
                     case 'portfolio':
-                      if (_portfolioMonthlyView) {
-                        final allData = _filteredAnalyticsData.rawData;
-                        value = index == 0
-                            ? allData[0].portfolio
-                            : allData[index].portfolio -
-                                allData[index - 1].portfolio;
-                      } else {
-                        value = data.portfolio;
-                      }
+                      value = _portfolioMonthlyView
+                          ? _monthlyDelta(index, (d) => d.portfolio)
+                          : data.portfolio;
                       break;
                     case 'assets':
                       value = data.assets;

@@ -5,7 +5,9 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/goal.dart';
 import '../widgets/settings_button.dart';
+import '../widgets/unsaved_changes_banner.dart';
 import 'goal_detail_page.dart';
+import 'segmented_domain_page.dart';
 
 enum GoalSortOrder {
   nameAsc,
@@ -27,7 +29,7 @@ class GoalsPage extends StatefulWidget {
   State<GoalsPage> createState() => _GoalsPageState();
 }
 
-class _GoalsPageState extends State<GoalsPage> {
+class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   List<Goal> _goals = [];
   bool _isLoading = true;
@@ -433,28 +435,17 @@ class _GoalsPageState extends State<GoalsPage> {
     }
   }
 
-  /// Slim action row shown in embedded mode, replacing the AppBar actions
-  /// (sort, and the conditional save) that the container header doesn't host.
-  Widget _buildEmbeddedToolbar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          IconButton(
-            icon: const Icon(Icons.sort, color: Colors.white),
-            tooltip: 'Sort',
-            onPressed: _showSortDialog,
-          ),
-          if (_hasChanges)
-            IconButton(
-              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
-              tooltip: 'Save changes',
-              onPressed: _saveGoals,
-            ),
-        ],
+  /// Static header actions for the embedded (segmented) view. The conditional
+  /// save lives in an in-body [UnsavedChangesBanner] instead.
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.sort, color: Colors.white),
+        tooltip: 'Sort',
+        onPressed: _showSortDialog,
       ),
-    );
+    ];
   }
 
   @override
@@ -542,7 +533,8 @@ class _GoalsPageState extends State<GoalsPage> {
                 ),
           body: Column(
             children: [
-              if (widget.embedded) _buildEmbeddedToolbar(),
+              if (widget.embedded && _hasChanges)
+                UnsavedChangesBanner(onSave: _saveGoals),
               Expanded(
                 child: _isLoading
                     ? const Center(

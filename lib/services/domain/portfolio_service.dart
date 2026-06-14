@@ -70,21 +70,27 @@ class PortfolioService {
     return PortfolioData(investments: investments, summary: summary);
   }
 
-  /// Period -> invested-that-month, from the Performance sheet's
-  /// formula-computed "Investments Actual" column.
+  /// Period -> amount invested that month, from the Budget sheet's
+  /// "Investments" amount column (col 5). The Portfolio trend cumulates this
+  /// into an "invested over time" line to compare against the portfolio
+  /// balance (Net Worth Portfolio column); the gap is unrealized gain.
+  ///
+  /// This restores the v2026.2 semantics (legacy read the Plan's monthly
+  /// investment). The Performance "Investments Actual" column is a balance
+  /// delta, so cumulating *it* would just retrace the balance line — wrong.
   Future<Map<String, double>?> fetchInvestmentHistory() async {
     final rows = await _client.read(
-      SheetSchema.rangePerformanceTable,
+      SheetSchema.rangeBudgetTable,
       unformatted: true,
     );
     if (rows == null || rows.isEmpty) return null;
 
-    const investmentsActual = 8;
+    const investmentsAmount = 5; // Budget col F
     final history = <String, double>{};
     for (final row in rows.skip(1)) {
       if (rowIsEmpty(row)) break;
       history[periodLabel(row[0])] =
-          asDouble(cellAt(row, investmentsActual)) ?? 0.0;
+          asDouble(cellAt(row, investmentsAmount)) ?? 0.0;
     }
     return history;
   }

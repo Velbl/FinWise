@@ -864,6 +864,219 @@ class _PlanTabState extends State<_PlanTab> {
     return AppSettingsService().formatCurrency(value);
   }
 
+  /// Generate a fresh plan from high-level inputs and persist it. Replaces
+  /// any existing plan years; the per-year compounding is filled in by
+  /// [_recalculatePlan].
+  Future<void> _generatePlan({
+    required int startYear,
+    required int startAge,
+    required int years,
+    required double monthly,
+    required double returnPct,
+    required double inflationPct,
+  }) async {
+    final list = <CompoundingPlanYear>[
+      for (int i = 0; i < years; i++)
+        CompoundingPlanYear(
+          calendarYear: startYear + i,
+          jobDescription: '',
+          age: startAge + i,
+          forecastedAnnualGrossSalary: 0,
+          monthlyInvestment: monthly,
+          annualInvestment: monthly * 12,
+          inflationRate: inflationPct,
+          annualInterestRate: returnPct,
+          annualROI: returnPct - inflationPct,
+          invested: 0,
+          principalAmount: 0,
+          forecastedInterest: 0,
+        ),
+    ];
+    setState(() {
+      _planYears = list;
+      _recalculatePlan();
+    });
+    await _savePlanData();
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Projection plan generated'),
+          backgroundColor: Color(0xFFB084CC),
+          duration: Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showConfigurator() async {
+    final now = DateTime.now();
+    final existing = (_planYears != null && _planYears!.isNotEmpty)
+        ? _planYears!.first
+        : null;
+    final yearCtl = TextEditingController(
+        text: (existing?.calendarYear ?? now.year).toString());
+    final ageCtl =
+        TextEditingController(text: (existing?.age ?? 30).toString());
+    final horizonCtl =
+        TextEditingController(text: (_planYears?.length ?? 20).toString());
+    final monthlyCtl = TextEditingController(
+        text: (existing?.monthlyInvestment ?? 500).toStringAsFixed(0));
+    final returnCtl = TextEditingController(
+        text: (existing?.annualInterestRate ?? 7).toStringAsFixed(1));
+    final inflationCtl = TextEditingController(
+        text: (existing?.inflationRate ?? 2.5).toStringAsFixed(1));
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1E2432),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 12,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.white24,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'Configure projection',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Sets one plan row per year from your inputs.',
+                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                      child: _configField('Start year', yearCtl, suffix: '')),
+                  const SizedBox(width: 12),
+                  Expanded(child: _configField('Age', ageCtl, suffix: '')),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _configField('Years to project', horizonCtl, suffix: 'yrs'),
+              const SizedBox(height: 12),
+              _configField('Monthly contribution', monthlyCtl,
+                  prefix: '${AppSettingsService().currency.symbol} '),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                      child: _configField('Return', returnCtl, suffix: '%')),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child:
+                          _configField('Inflation', inflationCtl, suffix: '%')),
+                ],
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFB084CC),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    final startYear = int.tryParse(yearCtl.text.trim());
+                    final startAge = int.tryParse(ageCtl.text.trim()) ?? 30;
+                    final years = int.tryParse(horizonCtl.text.trim());
+                    final monthly = double.tryParse(monthlyCtl.text.trim());
+                    final ret = double.tryParse(returnCtl.text.trim());
+                    final infl = double.tryParse(inflationCtl.text.trim()) ?? 0;
+                    if (startYear == null ||
+                        years == null ||
+                        years < 1 ||
+                        years > 80 ||
+                        monthly == null ||
+                        ret == null) {
+                      return;
+                    }
+                    Navigator.pop(sheetContext);
+                    _generatePlan(
+                      startYear: startYear,
+                      startAge: startAge,
+                      years: years,
+                      monthly: monthly,
+                      returnPct: ret,
+                      inflationPct: infl,
+                    );
+                  },
+                  child: const Text(
+                    'Generate plan',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _configField(String label, TextEditingController controller,
+      {String prefix = '', String suffix = ''}) {
+    return TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(color: Colors.white, fontSize: 16),
+      decoration: InputDecoration(
+        labelText: label,
+        labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+        prefixText: prefix.isEmpty ? null : prefix,
+        suffixText: suffix.isEmpty ? null : suffix,
+        prefixStyle: const TextStyle(color: Color(0xFFB084CC), fontSize: 16),
+        suffixStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+        filled: true,
+        fillColor: const Color(0xFF252B3B),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFB084CC), width: 1.5),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -1179,11 +1392,25 @@ class _PlanTabState extends State<_PlanTab> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Add years to create your investment projection',
+            'Generate a projection from a few inputs',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 14,
             ),
+          ),
+          const SizedBox(height: 24),
+          ElevatedButton.icon(
+            onPressed: _showConfigurator,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFB084CC),
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            icon: const Icon(Icons.tune, size: 20),
+            label: const Text('Configure plan'),
           ),
         ],
       ),
@@ -1338,6 +1565,17 @@ class _PlanTabState extends State<_PlanTab> {
       ),
       child: Row(
         children: [
+          // Quick configurator: generate the whole plan from a few inputs.
+          IconButton(
+            onPressed: _showConfigurator,
+            tooltip: 'Configure plan',
+            icon: const Icon(Icons.tune, color: Color(0xFFB084CC)),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFB084CC).withValues(alpha: 0.15),
+              padding: const EdgeInsets.all(12),
+            ),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: ElevatedButton.icon(
               onPressed: _addYear,

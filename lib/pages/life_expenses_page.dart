@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
+import '../widgets/unsaved_changes_banner.dart';
+import 'segmented_domain_page.dart';
 
 class LifeExpensesPage extends StatefulWidget {
   /// When true, renders without its own AppBar so it can sit inside a
@@ -26,7 +29,8 @@ enum SortOrder {
   oldestUpdated,
 }
 
-class _LifeExpensesPageState extends State<LifeExpensesPage> {
+class _LifeExpensesPageState extends State<LifeExpensesPage>
+    implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   final Map<String, double> _expenses = {};
   final Map<String, DateTime?> _expenseTimestamps = {};
@@ -855,29 +859,17 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
     );
   }
 
-  /// Slim action row shown in embedded mode (sort + conditional save),
-  /// replacing the AppBar actions the container header doesn't host.
-  Widget _buildEmbeddedToolbar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (!_isLoading && _errorMessage == null)
-            IconButton(
-              icon: const Icon(Icons.sort, color: Colors.white),
-              tooltip: 'Sort',
-              onPressed: _showSortMenu,
-            ),
-          if (_hasChanges)
-            IconButton(
-              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
-              tooltip: 'Save changes',
-              onPressed: _saveExpenses,
-            ),
-        ],
+  /// Static header actions for the embedded (segmented) view. Conditional
+  /// save lives in an in-body [UnsavedChangesBanner].
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.sort, color: Colors.white),
+        tooltip: 'Sort',
+        onPressed: _showSortMenu,
       ),
-    );
+    ];
   }
 
   @override
@@ -1000,7 +992,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
               ),
         body: Column(
           children: [
-            if (widget.embedded) _buildEmbeddedToolbar(),
+            if (widget.embedded && _hasChanges)
+              UnsavedChangesBanner(onSave: _saveExpenses),
             Expanded(
               child: ListenableBuilder(
                 listenable: AppSettingsService(),
@@ -1048,56 +1041,14 @@ class _LifeExpensesPageState extends State<LifeExpensesPage> {
                             )
                           : Column(
                               children: [
-                                // Timestamp card at the top
-                                if (_lastModified != null)
-                                  Container(
-                                    margin: const EdgeInsets.all(16),
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 16, vertical: 12),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFF1E2432),
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: const Color(0xFFFF6B6B)
-                                            .withValues(alpha: 0.3),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.access_time,
-                                          color: Color(0xFFFF6B6B),
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 12),
-                                        Expanded(
-                                          child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              const Text(
-                                                'Last Modified',
-                                                style: TextStyle(
-                                                  color: Color(0xFF9CA3AF),
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                              const SizedBox(height: 4),
-                                              Text(
-                                                _lastModified!,
-                                                style: const TextStyle(
-                                                  color: Colors.white,
-                                                  fontSize: 14,
-                                                  fontWeight: FontWeight.w500,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                // Total + last-modified summary at the top
+                                DomainSummaryHeader(
+                                  totalLabel: 'This Month',
+                                  total: _expenses.values
+                                      .fold<double>(0.0, (sum, v) => sum + v),
+                                  accent: const Color(0xFFFF6B6B),
+                                  lastModified: _lastModified,
+                                ),
                                 // Expenses list
                                 Expanded(
                                   child: _expenses.isEmpty

@@ -54,8 +54,8 @@ lib/
 ├── providers/
 │   └── finance_data_provider.dart  # Provider-based cache/state for all domains
 ├── services/
-│   ├── finance_repository.dart     # THE data seam: 44 UI-facing methods, each branching
-│   │                               #   per schema version (v3 domain service vs legacy)
+│   ├── finance_repository.dart     # THE data seam: UI-facing facade delegating to the
+│   │                               #   v2026.3 domain services (v3-only; legacy path retired)
 │   ├── sheets_client.dart          # cached spreadsheet discovery, schema detection,
 │   │                               #   named-range resolution + generic read/write/batch
 │   ├── sheet_schema.dart           # v2026.3 schema contract + LegacySchema constants
@@ -69,7 +69,8 @@ lib/
 │   │   ├── fixed_expenses_service.dart, goals_service.dart, loans_service.dart,
 │   │   └── portfolio_service.dart, projection_service.dart
 │   ├── google_auth_service.dart    # OAuth singleton (email, spreadsheets, drive.readonly scopes)
-│   ├── google_sheets_service.dart  # ~5.9k-line legacy v2026.2 service (deleted in Phase 4)
+│   ├── google_sheets_service.dart  # ~5.9k-line legacy v2026.2 reader — now used ONLY by
+│   │                               #   migration_service; out of the app runtime path
 │   ├── excel_template_service.dart # v2026.2 template generator for new users
 │   ├── google_drive_service.dart, yahoo_finance_service.dart,
 │   └── app_settings_service.dart, loan_export_service.dart

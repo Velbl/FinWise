@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
+import '../widgets/unsaved_changes_banner.dart';
+import 'segmented_domain_page.dart';
 
 class FixedExpensesConfigPage extends StatefulWidget {
   /// When true, renders without its own AppBar so it can sit inside a
@@ -25,7 +28,8 @@ enum SortOrder {
   valueDesc,
 }
 
-class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
+class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
+    implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   final Map<String, double> _expenses = {};
   bool _isLoading = true;
@@ -624,29 +628,17 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
     );
   }
 
-  /// Slim action row shown in embedded mode (sort + conditional save),
-  /// replacing the AppBar actions the container header doesn't host.
-  Widget _buildEmbeddedToolbar() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          if (!_isLoading && _errorMessage == null)
-            IconButton(
-              icon: const Icon(Icons.sort, color: Colors.white),
-              tooltip: 'Sort',
-              onPressed: _showSortMenu,
-            ),
-          if (_hasChanges)
-            IconButton(
-              icon: const Icon(Icons.save, color: Color(0xFF4ECDC4)),
-              tooltip: 'Save changes',
-              onPressed: _saveExpenses,
-            ),
-        ],
+  /// Static header actions for the embedded (segmented) view. Conditional
+  /// save lives in an in-body [UnsavedChangesBanner].
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) {
+    return [
+      IconButton(
+        icon: const Icon(Icons.sort, color: Colors.white),
+        tooltip: 'Sort',
+        onPressed: _showSortMenu,
       ),
-    );
+    ];
   }
 
   @override
@@ -769,7 +761,14 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
               ),
         body: Column(
           children: [
-            if (widget.embedded) _buildEmbeddedToolbar(),
+            if (widget.embedded && _hasChanges)
+              UnsavedChangesBanner(onSave: _saveExpenses),
+            if (!_isLoading && _errorMessage == null)
+              DomainSummaryHeader(
+                totalLabel: 'Total',
+                total: _expenses.values.fold<double>(0.0, (sum, v) => sum + v),
+                accent: const Color(0xFF4ECDC4),
+              ),
             Expanded(
               child: ListenableBuilder(
                 listenable: AppSettingsService(),
@@ -815,107 +814,111 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage> {
                                 ),
                               ),
                             )
-                          : Expanded(
-                              child: _expenses.isEmpty
-                                  ? Center(
-                                      child: Column(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Icon(
-                                            Icons.receipt_long,
-                                            color: const Color(0xFF9CA3AF)
-                                                .withValues(alpha: 0.5),
-                                            size: 64,
-                                          ),
-                                          const SizedBox(height: 16),
-                                          Text(
-                                            'No fixed expenses yet',
-                                            style: TextStyle(
-                                              color: const Color(0xFF9CA3AF)
-                                                  .withValues(alpha: 0.7),
-                                              fontSize: 16,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            'Tap + to add your first expense',
-                                            style: TextStyle(
+                          : Column(children: [
+                              Expanded(
+                                child: _expenses.isEmpty
+                                    ? Center(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.receipt_long,
                                               color: const Color(0xFF9CA3AF)
                                                   .withValues(alpha: 0.5),
-                                              fontSize: 14,
+                                              size: 64,
                                             ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : ListView.builder(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 16),
-                                      itemCount: _expenses.length,
-                                      itemBuilder: (context, index) {
-                                        final sortedEntries =
-                                            _getSortedExpenses();
-                                        final entry = sortedEntries[index];
-                                        final category = entry.key;
-                                        final amount = entry.value;
-
-                                        return Container(
-                                          margin:
-                                              const EdgeInsets.only(bottom: 12),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF1E2432),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                          ),
-                                          child: ListTile(
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 8,
-                                            ),
-                                            title: Text(
-                                              category,
-                                              style: const TextStyle(
-                                                color: Colors.white,
+                                            const SizedBox(height: 16),
+                                            Text(
+                                              'No fixed expenses yet',
+                                              style: TextStyle(
+                                                color: const Color(0xFF9CA3AF)
+                                                    .withValues(alpha: 0.7),
                                                 fontSize: 16,
-                                                fontWeight: FontWeight.w500,
                                               ),
                                             ),
-                                            subtitle: Text(
-                                              _formatNumber(amount),
-                                              style: const TextStyle(
-                                                color: Color(0xFF4ECDC4),
-                                                fontSize: 18,
-                                                fontWeight: FontWeight.w600,
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Tap + to add your first expense',
+                                              style: TextStyle(
+                                                color: const Color(0xFF9CA3AF)
+                                                    .withValues(alpha: 0.5),
+                                                fontSize: 14,
                                               ),
                                             ),
-                                            trailing: Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: [
-                                                IconButton(
-                                                  icon: const Icon(
-                                                    Icons.edit,
-                                                    color: Color(0xFF4ECDC4),
-                                                  ),
-                                                  onPressed: () => _editExpense(
-                                                      category, amount),
-                                                ),
-                                                IconButton(
-                                                  icon: const Icon(
-                                                    Icons.delete,
-                                                    color: Color(0xFF4ECDC4),
-                                                  ),
-                                                  onPressed: () =>
-                                                      _deleteExpense(category),
-                                                ),
-                                              ],
+                                          ],
+                                        ),
+                                      )
+                                    : ListView.builder(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 16),
+                                        itemCount: _expenses.length,
+                                        itemBuilder: (context, index) {
+                                          final sortedEntries =
+                                              _getSortedExpenses();
+                                          final entry = sortedEntries[index];
+                                          final category = entry.key;
+                                          final amount = entry.value;
+
+                                          return Container(
+                                            margin: const EdgeInsets.only(
+                                                bottom: 12),
+                                            decoration: BoxDecoration(
+                                              color: const Color(0xFF1E2432),
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                             ),
-                                          ),
-                                        );
-                                      },
-                                    ),
-                            );
+                                            child: ListTile(
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                                vertical: 8,
+                                              ),
+                                              title: Text(
+                                                category,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w500,
+                                                ),
+                                              ),
+                                              subtitle: Text(
+                                                _formatNumber(amount),
+                                                style: const TextStyle(
+                                                  color: Color(0xFF4ECDC4),
+                                                  fontSize: 18,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                              trailing: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  IconButton(
+                                                    icon: const Icon(
+                                                      Icons.edit,
+                                                      color: Color(0xFF4ECDC4),
+                                                    ),
+                                                    onPressed: () =>
+                                                        _editExpense(
+                                                            category, amount),
+                                                  ),
+                                                  IconButton(
+                                                    icon: const Icon(
+                                                      Icons.delete,
+                                                      color: Color(0xFF4ECDC4),
+                                                    ),
+                                                    onPressed: () =>
+                                                        _deleteExpense(
+                                                            category),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                              )
+                            ]);
                 },
               ),
             ),

@@ -164,15 +164,26 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   // ----- Domain tabs (two co-equal peer views behind a segmented toggle) -----
+  //
+  // Keys are stored once so each segment's State (and its SegmentActionHost
+  // actions) survives tab switches and stays resolvable by the container.
+  final _spendingLogKey = GlobalKey();
+  final _fixedKey = GlobalKey();
+  final _budgetPlanKey = GlobalKey();
+  final _goalsKey = GlobalKey();
+  final _loansKey = GlobalKey();
+  final _portfolioKey = GlobalKey();
 
   Widget _buildSpendingTab() {
-    return const SegmentedDomainPage(
-      leftLabel: 'Spending Log',
+    return SegmentedDomainPage(
+      leftLabel: 'Spending',
       leftIcon: Icons.receipt_long,
-      left: LifeExpensesPage(embedded: true),
+      left: LifeExpensesPage(key: _spendingLogKey, embedded: true),
+      leftKey: _spendingLogKey,
       rightLabel: 'Fixed',
       rightIcon: Icons.event_repeat,
-      right: FixedExpensesConfigPage(embedded: true),
+      right: FixedExpensesConfigPage(key: _fixedKey, embedded: true),
+      rightKey: _fixedKey,
     );
   }
 
@@ -188,32 +199,37 @@ class _MainNavigationState extends State<MainNavigation> {
     return SegmentedDomainPage(
       leftLabel: 'Plan',
       leftIcon: Icons.tune,
-      left: BudgetConfigPage(embedded: true, actualLife: actualLife),
-      rightLabel: 'Performance',
+      left: BudgetConfigPage(
+          key: _budgetPlanKey, embedded: true, actualLife: actualLife),
+      leftKey: _budgetPlanKey,
+      rightLabel: 'Trends',
       rightIcon: Icons.insights,
       right: StatisticsPage(embedded: true, analyticsData: analyticsData),
     );
   }
 
   Widget _buildGoalsTab() {
-    return const SegmentedDomainPage(
+    return SegmentedDomainPage(
       leftLabel: 'Goals',
       leftIcon: Icons.flag,
-      left: GoalsPage(embedded: true),
+      left: GoalsPage(key: _goalsKey, embedded: true),
+      leftKey: _goalsKey,
       rightLabel: 'Loans',
       rightIcon: Icons.account_balance,
-      right: LoansPage(embedded: true),
+      right: LoansPage(key: _loansKey, embedded: true),
+      rightKey: _loansKey,
     );
   }
 
   Widget _buildInvestTab() {
-    return const SegmentedDomainPage(
+    return SegmentedDomainPage(
       leftLabel: 'Portfolio',
       leftIcon: Icons.pie_chart,
-      left: PortfolioPage(embedded: true),
+      left: PortfolioPage(key: _portfolioKey, embedded: true),
+      leftKey: _portfolioKey,
       rightLabel: 'Projection',
       rightIcon: Icons.auto_graph,
-      right: CompoundingPage(embedded: true),
+      right: const CompoundingPage(embedded: true),
     );
   }
 

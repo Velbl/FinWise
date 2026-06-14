@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/google_auth_service.dart';
-import '../services/excel_template_service.dart';
+import '../services/template_service.dart';
 import 'main_navigation.dart';
 
 class LoginPage extends StatefulWidget {
@@ -12,7 +12,7 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final GoogleAuthService _authService = GoogleAuthService();
-  final ExcelTemplateService _templateService = ExcelTemplateService();
+  final TemplateService _templateService = TemplateService();
   bool _isLoading = false;
   String _loadingMessage = '';
 

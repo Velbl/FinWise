@@ -14,559 +14,354 @@ class IncomesPage extends StatefulWidget {
 
 class _IncomesPageState extends State<IncomesPage> {
   final FinanceRepository _sheetsService = FinanceRepository();
-  final TextEditingController _amountController = TextEditingController();
   bool _isUpdating = false;
 
-  @override
-  void dispose() {
-    _amountController.dispose();
-    super.dispose();
-  }
+  static const _bg = Color(0xFF14161F);
+  static const _card = Color(0xFF1E2432);
+  static const _field = Color(0xFF252B3B);
+  static const _mint = Color(0xFF4ECDC4);
+  static const _red = Color(0xFFFF6B6B);
+  static const _muted = Color(0xFF9CA3AF);
 
-  Future<void> _updateIncome(double amountInSelectedCurrency) async {
+  /// Persist a new absolute income (value already in EUR).
+  Future<void> _saveIncomeEur(double newIncomeEur, String successMsg) async {
+    setState(() => _isUpdating = true);
     final provider = context.read<FinanceDataProvider>();
-    final currentIncome = provider.currentIncome ?? 0;
-
-    setState(() {
-      _isUpdating = true;
-    });
-
-    // Convert from selected currency to EUR before saving
-    final settings = AppSettingsService();
-    final amountInEur = settings.convertToEur(amountInSelectedCurrency);
-
-    final newIncome = currentIncome + amountInEur;
-
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      final success = await _sheetsService.updateLatestIncome(newIncome);
-
-      if (success) {
-        // Invalidate cache and reload data
+      final ok = await _sheetsService.updateLatestIncome(newIncomeEur);
+      if (ok) {
         provider.invalidateNetworthData();
         await provider.loadNetworthData(forceRefresh: true);
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                amountInEur > 0 ? 'Income added successfully' : 'Income removed successfully',
-              ),
-              backgroundColor: const Color(0xFF4ECDC4),
-            ),
-          );
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to update income'),
-              backgroundColor: Color(0xFFFF6B6B),
-            ),
-          );
-        }
       }
+      messenger.showSnackBar(SnackBar(
+        content: Text(ok ? successMsg : 'Failed to update income'),
+        backgroundColor: ok ? _mint : _red,
+      ));
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: const Color(0xFFFF6B6B),
-          ),
-        );
-      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: _red),
+      );
     } finally {
-      if (mounted) {
-        setState(() {
-          _isUpdating = false;
-        });
-      }
+      if (mounted) setState(() => _isUpdating = false);
     }
-
-    _amountController.clear();
   }
 
-  void _showAddDialog() {
-    final currencySymbol = _getCurrencySymbol();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Income',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: TextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Enter amount',
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '$currencySymbol ',
-            prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final amount = double.tryParse(_amountController.text);
-              if (amount != null && amount > 0) {
-                Navigator.pop(context);
-                _updateIncome(amount);
-              }
-            },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
-            ),
-          ),
-        ],
-      ),
-    );
+  /// Set the absolute income from a value in the selected display currency.
+  Future<void> _setIncome(double absoluteInCurrency) {
+    final eur = AppSettingsService().convertToEur(absoluteInCurrency);
+    return _saveIncomeEur(eur, 'Income updated');
   }
 
-  Future<void> _setIncome(double absoluteAmountInSelectedCurrency) async {
+  /// Adjust income by a delta (positive = add, negative = remove) given in
+  /// the selected display currency.
+  Future<void> _adjustIncome(double deltaInCurrency) {
     final provider = context.read<FinanceDataProvider>();
+    final current = provider.currentIncome ?? 0;
+    final eur = AppSettingsService().convertToEur(deltaInCurrency);
+    final next = (current + eur).clamp(0.0, double.infinity);
+    return _saveIncomeEur(
+        next, deltaInCurrency >= 0 ? 'Income added' : 'Income removed');
+  }
 
-    setState(() {
-      _isUpdating = true;
-    });
+  // ---------------------------------------------------------------------
+  // Modern amount entry as a rounded bottom sheet with a filled field.
+  // ---------------------------------------------------------------------
+  Future<void> _showAmountSheet({
+    required String title,
+    required String actionLabel,
+    required Color accent,
+    double? initial,
+    required ValueChanged<double> onSubmit,
+  }) async {
+    final controller = TextEditingController(
+      text: initial != null ? initial.toStringAsFixed(2) : '',
+    );
+    final symbol = AppSettingsService().currency.symbol;
 
-    final settings = AppSettingsService();
-    final newIncomeEur = settings.convertToEur(absoluteAmountInSelectedCurrency);
-
-    try {
-      final success = await _sheetsService.updateLatestIncome(newIncomeEur);
-
-      if (success) {
-        provider.invalidateNetworthData();
-        await provider.loadNetworthData(forceRefresh: true);
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Income updated successfully'),
-              backgroundColor: Color(0xFF4ECDC4),
-            ),
-          );
-        }
-      } else {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to update income'),
-              backgroundColor: Color(0xFFFF6B6B),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: const Color(0xFFFF6B6B),
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _card,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 12,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 20,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: _muted.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: Colors.white, fontSize: 20),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: _field,
+                  prefixText: '$symbol ',
+                  prefixStyle: TextStyle(color: accent, fontSize: 20),
+                  hintText: '0.00',
+                  hintStyle: const TextStyle(color: _muted),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: accent, width: 1.5),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: () {
+                    final amount = double.tryParse(controller.text.trim());
+                    if (amount == null || amount < 0) return;
+                    Navigator.pop(sheetContext);
+                    onSubmit(amount);
+                  },
+                  child: Text(
+                    actionLabel,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
           ),
         );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isUpdating = false;
-        });
-      }
-    }
-
-    _amountController.clear();
-  }
-
-  void _showEditDialog(double currentIncomeEur) {
-    final settings = AppSettingsService();
-    final currencySymbol = settings.currency.symbol;
-    final currentInCurrency = settings.convertFromEur(currentIncomeEur);
-    _amountController.text = currentInCurrency.toStringAsFixed(2);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Edit Total Income',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: TextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Enter total income',
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '$currencySymbol ',
-            prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              _amountController.clear();
-              Navigator.pop(context);
-            },
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final amount = double.tryParse(_amountController.text);
-              if (amount != null && amount >= 0) {
-                Navigator.pop(context);
-                _setIncome(amount);
-              }
-            },
-            child: const Text(
-              'Save',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showRemoveDialog() {
-    final currencySymbol = _getCurrencySymbol();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Remove Income',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: TextField(
-          controller: _amountController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          decoration: InputDecoration(
-            hintText: 'Enter amount',
-            hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-            prefixText: '$currencySymbol ',
-            prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-            enabledBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-            ),
-            focusedBorder: const UnderlineInputBorder(
-              borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final amount = double.tryParse(_amountController.text);
-              if (amount != null && amount > 0) {
-                Navigator.pop(context);
-                _updateIncome(-amount);
-              }
-            },
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatNumber(double number) {
-    final settings = AppSettingsService();
-    return settings.formatCurrency(number);
-  }
-
-  String _getCurrencySymbol() {
-    final settings = AppSettingsService();
-    return settings.currency.symbol;
-  }
-
-  Widget _buildLoadingScreen() {
-    return Container(
-      color: const Color(0xFF14161F),
-      child: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 80,
-              height: 80,
-              decoration: BoxDecoration(
-                color: const Color(0xFF1E2432),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: const Icon(
-                Icons.account_balance_wallet,
-                size: 48,
-                color: Color(0xFF4ECDC4),
-              ),
-            ),
-            const SizedBox(height: 32),
-            const Text(
-              'FinWise',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'Loading your income data...',
-              style: TextStyle(
-                color: Color(0xFF9CA3AF),
-                fontSize: 14,
-              ),
-            ),
-            const SizedBox(height: 32),
-            const SizedBox(
-              width: 40,
-              height: 40,
-              child: CircularProgressIndicator(
-                color: Color(0xFF4ECDC4),
-                strokeWidth: 3,
-              ),
-            ),
-          ],
-        ),
-      ),
+      },
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<FinanceDataProvider>(
-      builder: (context, provider, child) {
-        final isLoading = provider.isLoadingNetworthData || _isUpdating;
-        final currentIncome = provider.currentIncome ?? 0;
-
-        return Container(
-          color: const Color(0xFF14161F),
-          child: SafeArea(
-            bottom: false,
-            child: Column(
-              children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text(
-                        'Incomes',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.refresh, color: Colors.white),
-                            onPressed: () async {
-                              // Show loading snackbar
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Row(
-                                    children: [
-                                      SizedBox(
-                                        width: 16,
-                                        height: 16,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                                        ),
-                                      ),
-                                      SizedBox(width: 12),
-                                      Text('Refreshing from Excel...'),
-                                    ],
-                                  ),
-                                  backgroundColor: Color(0xFF4ECDC4),
-                                  duration: Duration(seconds: 30),
-                                ),
-                              );
-
-                              // Force refresh from Excel
-                              provider.invalidateNetworthData();
-                              await provider.loadNetworthData(forceRefresh: true);
-
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Row(
-                                      children: [
-                                        Icon(Icons.check_circle, color: Colors.white, size: 20),
-                                        SizedBox(width: 12),
-                                        Text('Data refreshed from Excel'),
-                                      ],
-                                    ),
-                                    backgroundColor: Color(0xFF4ECDC4),
-                                    duration: Duration(seconds: 2),
-                                  ),
-                                );
-                              }
-                            },
-                          ),
-                          ListenableBuilder(
-                            listenable: AppSettingsService(),
-                            builder: (context, child) => const SettingsButton(),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                // Content
-                Expanded(
-                  child: ListenableBuilder(
-                    listenable: AppSettingsService(),
-                    builder: (context, child) {
-                      return isLoading
-                          ? _buildLoadingScreen()
-                          : Padding(
-                              padding: const EdgeInsets.all(24.0),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text(
-                                    'Current Income',
-                                    style: TextStyle(
-                                      color: Color(0xFF9CA3AF),
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    _formatNumber(currentIncome),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 48,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 48),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: ElevatedButton.icon(
-                                          onPressed: _showAddDialog,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: const Color(0xFF4ECDC4),
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 16),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(12),
-                                            ),
-                                          ),
-                                          icon: const Icon(Icons.add),
-                                          label: const Text(
-                                            'Add',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: ElevatedButton.icon(
-                                          onPressed: () => _showEditDialog(currentIncome),
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: const Color(0xFF2A3050),
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 16),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(12),
-                                              side: const BorderSide(
-                                                  color: Color(0xFF4ECDC4), width: 1),
-                                            ),
-                                          ),
-                                          icon: const Icon(Icons.edit, color: Color(0xFF4ECDC4)),
-                                          label: const Text(
-                                            'Edit',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: ElevatedButton.icon(
-                                          onPressed: _showRemoveDialog,
-                                          style: ElevatedButton.styleFrom(
-                                            backgroundColor: const Color(0xFFFF6B6B),
-                                            foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 16),
-                                            shape: RoundedRectangleBorder(
-                                              borderRadius: BorderRadius.circular(12),
-                                            ),
-                                          ),
-                                          icon: const Icon(Icons.remove),
-                                          label: const Text(
-                                            'Remove Income',
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            );
-                    },
-                  ),
-                ),
-              ],
-            ),
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        backgroundColor: _card,
+        elevation: 0,
+        title: const Text(
+          'Income',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w600,
           ),
-        );
-      },
+        ),
+        actions: const [SettingsButton()],
+      ),
+      body: Consumer<FinanceDataProvider>(
+        builder: (context, provider, child) {
+          return ListenableBuilder(
+            listenable: AppSettingsService(),
+            builder: (context, _) {
+              final isLoading = provider.isLoadingNetworthData || _isUpdating;
+              final currentIncome = provider.currentIncome ?? 0;
+              if (isLoading) {
+                return const Center(
+                  child: CircularProgressIndicator(color: _mint),
+                );
+              }
+              return SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeroCard(currentIncome),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildActionButton(
+                            label: 'Add',
+                            icon: Icons.add,
+                            filled: true,
+                            accent: _mint,
+                            onTap: () => _showAmountSheet(
+                              title: 'Add to income',
+                              actionLabel: 'Add',
+                              accent: _mint,
+                              onSubmit: (v) => _adjustIncome(v),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _buildActionButton(
+                            label: 'Remove',
+                            icon: Icons.remove,
+                            filled: false,
+                            accent: _red,
+                            onTap: () => _showAmountSheet(
+                              title: 'Remove from income',
+                              actionLabel: 'Remove',
+                              accent: _red,
+                              onSubmit: (v) => _adjustIncome(-v),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildHeroCard(double currentIncomeEur) {
+    final settings = AppSettingsService();
+    return Material(
+      color: _card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => _showAmountSheet(
+          title: 'Set monthly income',
+          actionLabel: 'Save',
+          accent: _mint,
+          initial: settings.convertFromEur(currentIncomeEur),
+          onSubmit: (v) => _setIncome(v),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Monthly income',
+                    style: TextStyle(
+                      color: _muted,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: _mint.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.edit, color: _mint, size: 16),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(
+                settings.formatCurrency(currentIncomeEur),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 40,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(Icons.sync,
+                      color: _mint.withValues(alpha: 0.7), size: 13),
+                  const SizedBox(width: 6),
+                  const Text(
+                    'Synced with Budget',
+                    style: TextStyle(color: _muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActionButton({
+    required String label,
+    required IconData icon,
+    required bool filled,
+    required Color accent,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: filled ? accent : Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: filled ? null : Border.all(color: accent, width: 1.2),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: filled ? Colors.white : accent, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  color: filled ? Colors.white : accent,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
