@@ -11,6 +11,34 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.5.1 — Dashboard redesign (zones A–E)
+- The Dashboard cover is rebuilt to the
+  `finwise_sheets_redesign_blueprint.html` layout, top-to-bottom:
+  - **Zone A** — net-worth hero + month-over-month delta, a *This month*
+    card (spend vs variable budget, % used, days left via `EOMONTH`/`TODAY`)
+    and a *Monthly income* card (income, savings amount + rate).
+  - **Zone B** — a *Key metrics* table comparing **this month / last month /
+    same month last year** (Portfolio value, Savings rate, Total spending,
+    Loan outstanding, Net worth) with ▲/▼ deltas, plus the loan-health alert.
+    Comparisons use positional `INDEX` (latest row, −1, −12); a missing month
+    shows "—". Loan outstanding has no monthly history, so it shows the
+    current figure only.
+  - **Zone C** — six `SPARKLINE` trends over the last 6 Net Worth rows
+    (Net Worth, Portfolio, Savings, Assets, Spending, Income) with up/down
+    status text, above a 3-chart band (net-worth line, composition line,
+    spend-vs-budget columns).
+  - **Zone D** — this-month spending-by-category chart (left) + top-3 goal
+    progress bars (`REPT`) and a YTD-vs-last-year table (income, spending,
+    net saved, savings rate; matched by the Period year suffix).
+  - **Zone E** — projection plan-vs-actual chart + an `FV`-based scenario
+    table (Conservative / Current pace / Optimistic at +10 / +25 years),
+    sourced from the current portfolio value and the Projection sheet's
+    monthly contribution / expected-return assumptions.
+- The Dashboard grid grows to 70 rows; `addDashboardChartsToActiveSheet`
+  rebuilds the redesign on existing sheets (grows the grid first).
+- No schema-contract change (named ranges and data columns are untouched), so
+  no migration is needed — this is template-only polish.
+
 ## 2026.5.0 — tax-grade trade blotter
 - Contributions ledger gains **Price** and **Commission** columns
   (Date·Holding·Amount·Units·Price·Commission). Amount now includes
