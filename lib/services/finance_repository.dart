@@ -86,6 +86,9 @@ class FinanceRepository {
   Future<Map<String, dynamic>?> fetchCurrentMonthPlan() =>
       _budget.fetchCurrentMonthPlan();
 
+  Future<Map<String, dynamic>?> fetchPreviousMonthPlan() =>
+      _budget.fetchPreviousMonthPlan();
+
   Future<bool> updateCurrentMonthPlan({
     required double savingsPercent,
     required double savings,
@@ -111,6 +114,9 @@ class FinanceRepository {
 
   Future<double?> fetchActualLifeExpenses() =>
       _spending.fetchActualLifeExpenses();
+
+  Future<double?> fetchLastMonthLifeExpenses() =>
+      _spending.fetchLastMonthLifeExpenses();
 
   Future<List<Map<String, dynamic>>?> fetchLifeExpensesTable() =>
       _spending.fetchLifeExpensesTable();

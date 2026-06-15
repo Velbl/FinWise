@@ -4,7 +4,6 @@ import '../models/analytics_data.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
-import '../widgets/status_gauge.dart';
 import 'budget_config_page.dart';
 import 'goals_page.dart';
 import 'life_expenses_page.dart';
@@ -91,6 +90,26 @@ class DashboardHomePage extends StatelessWidget {
     final savingsRate = savingsPct + investPct;
     final savingsColor =
         savingsRate >= 20 ? _green : (savingsRate >= 10 ? _amber : _red);
+    // Absolute saved this month = planned savings + investments amounts.
+    final savedAmount = ((plan?['savings'] as double?) ?? 0) +
+        ((plan?['investments'] as double?) ?? 0);
+
+    // --- Month-over-month deltas for the strip ---
+    final prevPlan = provider.previousMonthPlan;
+    final lastSpent = provider.lastMonthLifeExpenses;
+    final lastBudget = (prevPlan?['life'] as double?) ?? 0.0;
+    final lastBurn =
+        (lastBudget > 0 && lastSpent != null) ? lastSpent / lastBudget : null;
+    // Change in budget-used share, in percentage points (negative = spending
+    // a smaller share than last month).
+    final budgetDeltaPp = (variableBudget > 0 && lastBurn != null)
+        ? (burn - lastBurn) * 100
+        : null;
+    final lastRate = prevPlan == null
+        ? null
+        : ((prevPlan['savingsPercent'] as double?) ?? 0) +
+            ((prevPlan['investmentsPercent'] as double?) ?? 0);
+    final savingsDeltaPp = lastRate != null ? savingsRate - lastRate : null;
 
     // --- Portfolio / goals / loans ---
     final portfolio = provider.portfolioData;
@@ -115,41 +134,21 @@ class DashboardHomePage extends StatelessWidget {
           const SizedBox(height: 16),
           _netWorthHero(context, settings, netWorth, mom, momPct, trend, nw),
           const SizedBox(height: 12),
-          // Priority instruments: budget burn + savings rate.
-          Row(
-            children: [
-              Expanded(
-                child: _tile(
-                  onTap: () => _push(context, const LifeExpensesPage()),
-                  child: StatusGauge(
-                    title: 'THIS MONTH',
-                    value: burn,
-                    color: burnColor,
-                    centerLabel:
-                        variableBudget <= 0 ? '—' : '${(burn * 100).round()}%',
-                    caption: variableBudget <= 0
-                        ? 'No budget set'
-                        : '${settings.formatCurrency(spent)} of '
-                            '${settings.formatCurrency(variableBudget)}\n'
-                            '$daysLeft days left',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _tile(
-                  onTap: () =>
-                      _push(context, BudgetConfigPage(actualLife: spent)),
-                  child: StatusGauge(
-                    title: 'SAVINGS RATE',
-                    value: savingsRate / 50,
-                    color: savingsColor,
-                    centerLabel: '${savingsRate.round()}%',
-                    caption: 'of income saved\n& invested',
-                  ),
-                ),
-              ),
-            ],
+          // Priority instruments: budget burn + savings rate (flat strip).
+          _budgetSavingsStrip(
+            context: context,
+            settings: settings,
+            burn: burn,
+            burnColor: burnColor,
+            spent: spent,
+            variableBudget: variableBudget,
+            daysLeft: daysLeft,
+            budgetDeltaPp: budgetDeltaPp,
+            savingsRate: savingsRate,
+            savingsColor: savingsColor,
+            savedAmount: savedAmount,
+            savingsDeltaPp: savingsDeltaPp,
+            nw: nw,
           ),
           const SizedBox(height: 12),
           IntrinsicHeight(
@@ -273,39 +272,55 @@ class DashboardHomePage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('NET WORTH',
-              style: TextStyle(
-                  color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 8),
+          // Title + value on the left; month-over-month change top-right.
+          // The left column keeps the value directly under the title even
+          // though the MoM block is taller.
           Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: Text(
-                  settings.formatCurrency(netWorth),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 34,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('NET WORTH',
+                        style: TextStyle(
+                            color: _muted,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 8),
+                    Text(
+                      settings.formatCurrency(netWorth),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               if (mom != 0)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Row(
-                    children: [
-                      Icon(up ? Icons.arrow_upward : Icons.arrow_downward,
-                          color: changeColor, size: 14),
-                      Text(
-                        '${momPct.abs().toStringAsFixed(1)}%',
-                        style: TextStyle(
-                            color: changeColor,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    const Text('vs last month',
+                        style: TextStyle(color: _muted, fontSize: 11)),
+                    const SizedBox(height: 3),
+                    Text(
+                      '${up ? '+' : '−'}${settings.formatCurrency(mom.abs())}',
+                      style: TextStyle(
+                          color: changeColor,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      '${up ? '+' : '−'}${momPct.abs().toStringAsFixed(1)}%',
+                      style: TextStyle(
+                          color: changeColor,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600),
+                    ),
+                  ],
                 ),
             ],
           ),
@@ -325,6 +340,164 @@ class DashboardHomePage extends StatelessWidget {
   // -------------------------------------------------------------------
   // Tiles
   // -------------------------------------------------------------------
+  // -------------------------------------------------------------------
+  // Budget-used / savings-rate strip (replaces the two semicircle gauges)
+  // -------------------------------------------------------------------
+  Widget _budgetSavingsStrip({
+    required BuildContext context,
+    required AppSettingsService settings,
+    required double burn,
+    required Color burnColor,
+    required double spent,
+    required double variableBudget,
+    required int daysLeft,
+    required double? budgetDeltaPp,
+    required double savingsRate,
+    required Color savingsColor,
+    required double savedAmount,
+    required double? savingsDeltaPp,
+    required List nw,
+  }) {
+    final hasBudget = variableBudget > 0;
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: _card,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: _stripCell(
+                onTap: () => _push(context, const LifeExpensesPage()),
+                title: 'BUDGET USED',
+                bigValue: hasBudget ? '${(burn * 100).round()}%' : '—',
+                barColor: burnColor,
+                barValue: burn,
+                captions: hasBudget
+                    ? [
+                        '${settings.formatCurrency(spent)} of '
+                            '${settings.formatCurrency(variableBudget)}',
+                        '$daysLeft days left',
+                      ]
+                    : const ['No budget set'],
+                // Budget: spending a smaller share than last month is good.
+                delta: _momDelta(
+                    value: budgetDeltaPp, unit: '%', goodWhenUp: false),
+              ),
+            ),
+            const VerticalDivider(width: 1, color: Color(0xFF2A2F3D)),
+            Expanded(
+              child: _stripCell(
+                onTap: nw.isEmpty
+                    ? () => _push(context, BudgetConfigPage(actualLife: spent))
+                    : () => _push(
+                          context,
+                          StatisticsPage(
+                            analyticsData:
+                                AnalyticsData.fromNetworthData(List.from(nw)),
+                            initialMetric: 'savings',
+                          ),
+                        ),
+                title: 'SAVINGS RATE',
+                bigValue: '${savingsRate.round()}%',
+                barColor: savingsColor,
+                barValue: savingsRate / 100,
+                captions: ['${settings.formatCurrency(savedAmount)} saved'],
+                // Savings: a higher rate than last month is good.
+                delta: _momDelta(
+                    value: savingsDeltaPp, unit: '%', goodWhenUp: true),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stripCell({
+    required VoidCallback onTap,
+    required String title,
+    required String bigValue,
+    required Color barColor,
+    required double barValue,
+    required List<String> captions,
+    required Widget delta,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title,
+                style: const TextStyle(
+                    color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 8),
+            Text(bigValue,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            for (final c in captions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(c,
+                    style: const TextStyle(color: _muted, fontSize: 11)),
+              ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: barValue.clamp(0.0, 1.0),
+                minHeight: 6,
+                backgroundColor: _bg,
+                valueColor: AlwaysStoppedAnimation<Color>(barColor),
+              ),
+            ),
+            const SizedBox(height: 8),
+            delta,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A "vs last mo: ±N{unit}" line; coloured green/red by whether the change
+  /// is good (direction depends on the metric), grey when ~flat.
+  Widget _momDelta({
+    required double? value,
+    required String unit,
+    required bool goodWhenUp,
+  }) {
+    if (value == null) return const SizedBox.shrink();
+    final up = value >= 0;
+    final flat = value.abs() < 0.5;
+    final good = goodWhenUp ? up : !up;
+    final color = flat ? _muted : (good ? _green : _red);
+    final sign = up ? '+' : '−';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Text('vs last mo: ',
+            style: TextStyle(color: _muted, fontSize: 11)),
+        Text('$sign${value.abs().round()}$unit',
+            style: TextStyle(
+                color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+        if (!flat) ...[
+          const SizedBox(width: 2),
+          Icon(up ? Icons.arrow_upward : Icons.arrow_downward,
+              color: color, size: 12),
+        ],
+      ],
+    );
+  }
+
   Widget _portfolioTile(
       BuildContext context, AppSettingsService settings, portfolio) {
     final balance = portfolio?.summary.totalBalance ?? 0.0;

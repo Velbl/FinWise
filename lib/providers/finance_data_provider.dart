@@ -28,6 +28,7 @@ class FinanceDataProvider with ChangeNotifier {
 
   // Actual Life Expenses
   double? _actualLifeExpenses;
+  double? _lastMonthLifeExpenses; // previous calendar month total (for MoM)
   DateTime? _actualLifeExpensesTimestamp;
 
   // Life Expenses Table
@@ -64,6 +65,7 @@ class FinanceDataProvider with ChangeNotifier {
 
   // Budget Plan Data
   Map<String, dynamic>? _budgetPlanData;
+  Map<String, dynamic>? _previousMonthPlan; // prior month row (for MoM)
   DateTime? _budgetPlanDataTimestamp;
   bool _isLoadingBudgetPlan = false;
 
@@ -79,6 +81,7 @@ class FinanceDataProvider with ChangeNotifier {
   double? get planSavings => _planSavings;
   double? get planLife => _planLife;
   double? get actualLifeExpenses => _actualLifeExpenses;
+  double? get lastMonthLifeExpenses => _lastMonthLifeExpenses;
 
   Map<String, double>? get lifeExpensesTable => _lifeExpensesTable;
   Map<String, DateTime?>? get lifeExpensesTimestamps => _lifeExpensesTimestamps;
@@ -101,6 +104,7 @@ class FinanceDataProvider with ChangeNotifier {
   bool get isLoadingInvestmentHistory => _isLoadingInvestmentHistory;
 
   Map<String, dynamic>? get budgetPlanData => _budgetPlanData;
+  Map<String, dynamic>? get previousMonthPlan => _previousMonthPlan;
   bool get isLoadingBudgetPlan => _isLoadingBudgetPlan;
 
   Map<String, dynamic>? get monthlyUpdateData => _monthlyUpdateData;
@@ -211,6 +215,8 @@ class FinanceDataProvider with ChangeNotifier {
 
     try {
       _actualLifeExpenses = await _sheetsService.fetchActualLifeExpenses();
+      _lastMonthLifeExpenses =
+          await _sheetsService.fetchLastMonthLifeExpenses();
       _actualLifeExpensesTimestamp = DateTime.now();
       notifyListeners();
     } catch (e) {
@@ -406,6 +412,7 @@ class FinanceDataProvider with ChangeNotifier {
       }
 
       _budgetPlanData = planData;
+      _previousMonthPlan = await _sheetsService.fetchPreviousMonthPlan();
       _budgetPlanDataTimestamp = DateTime.now();
     } catch (e) {
       debugPrint('Error loading budget plan: $e');
@@ -507,6 +514,7 @@ class FinanceDataProvider with ChangeNotifier {
     _planLife = null;
     _planLifeTimestamp = null;
     _actualLifeExpenses = null;
+    _lastMonthLifeExpenses = null;
     _actualLifeExpensesTimestamp = null;
     _lifeExpensesTable = null;
     _lifeExpensesTableTimestamp = null;
@@ -520,6 +528,7 @@ class FinanceDataProvider with ChangeNotifier {
     _investmentHistory = null;
     _investmentHistoryTimestamp = null;
     _budgetPlanData = null;
+    _previousMonthPlan = null;
     _budgetPlanDataTimestamp = null;
     _monthlyUpdateData = null;
     _monthlyUpdateDataTimestamp = null;

@@ -77,6 +77,26 @@ class SpendingService {
     return asDouble(value.first.first) ?? 0.0;
   }
 
+  /// Total spending logged in the previous calendar month (the sheet's
+  /// `This Month` total only covers the current month), used for the Home
+  /// dashboard's month-over-month comparison.
+  Future<double?> fetchLastMonthLifeExpenses() async {
+    final entries = await _entries();
+    if (entries == null) return null;
+
+    final now = DateTime.now();
+    final lastMonth = DateTime(now.year, now.month - 1, 1);
+    var total = 0.0;
+    for (final row in entries) {
+      final date = asDate(cellAt(row, _colDate));
+      if (date == null) continue;
+      if (date.year == lastMonth.year && date.month == lastMonth.month) {
+        total += asDouble(cellAt(row, _colAmount)) ?? 0;
+      }
+    }
+    return total;
+  }
+
   Future<List<Map<String, dynamic>>?> fetchLifeExpensesTable() async {
     final latestDates = <String, DateTime>{};
     final totals = await _currentMonthByCategory(latestDates);

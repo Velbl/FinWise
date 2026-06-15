@@ -69,6 +69,20 @@ class BudgetService {
     };
   }
 
+  /// The previous month's plan (second-to-last row) for the Home dashboard's
+  /// month-over-month deltas. Null when there's only one month of data.
+  Future<Map<String, dynamic>?> fetchPreviousMonthPlan() async {
+    final data = await _dataRows();
+    if (data == null || data.length < 2) return null;
+    final row = data[data.length - 2];
+    double? v(int col) => asDouble(cellAt(row, col));
+    return {
+      'savingsPercent': v(_colSavingsPct),
+      'investmentsPercent': v(_colInvestPct),
+      'life': v(_colVariable),
+    };
+  }
+
   /// Write the percent inputs for the current month. The amount arguments
   /// are accepted for interface compatibility but ignored — amounts are
   /// formulas in the v3 sheet.
