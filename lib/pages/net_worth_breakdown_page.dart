@@ -143,7 +143,8 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                     child: PieChart(
                       PieChartData(
                         pieTouchData: PieTouchData(
-                          touchCallback: (FlTouchEvent event, pieTouchResponse) {
+                          touchCallback:
+                              (FlTouchEvent event, pieTouchResponse) {
                             setState(() {
                               if (!event.isInterestedForInteractions ||
                                   pieTouchResponse == null ||
@@ -151,7 +152,8 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                                 _touchedIndex = -1;
                                 return;
                               }
-                              _touchedIndex = pieTouchResponse.touchedSection!.touchedSectionIndex;
+                              _touchedIndex = pieTouchResponse
+                                  .touchedSection!.touchedSectionIndex;
                             });
                           },
                         ),
@@ -372,7 +374,8 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                   Text(
                     _formatNumber(value),
                     style: TextStyle(
-                      color: isSelected ? Colors.white : const Color(0xFF9CA3AF),
+                      color:
+                          isSelected ? Colors.white : const Color(0xFF9CA3AF),
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),

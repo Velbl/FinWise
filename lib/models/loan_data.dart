@@ -2,22 +2,22 @@ import 'dart:math';
 
 /// Strategy for applying extra payments
 enum PaymentStrategy {
-  reduceTerm,    // Keep payment same, reduce loan term
+  reduceTerm, // Keep payment same, reduce loan term
   reducePayment, // Reduce monthly payment, keep term same
 }
 
 /// Type of interest rate for the loan
 enum InterestRateType {
-  fixed,      // Fixed interest rate for entire term
-  variable,   // Variable interest rate for entire term
-  combined,   // Combination of fixed and variable rates
+  fixed, // Fixed interest rate for entire term
+  variable, // Variable interest rate for entire term
+  combined, // Combination of fixed and variable rates
 }
 
 /// Configuration for combined interest rate (fixed + variable periods)
 class CombinedInterestRateConfig {
   final double fixedRate;
   final double variableRate;
-  final int fixedPeriodMonths;  // Number of months at fixed rate
+  final int fixedPeriodMonths; // Number of months at fixed rate
 
   CombinedInterestRateConfig({
     required this.fixedRate,
@@ -201,7 +201,8 @@ class LoanCalculator {
 
     while (remainingBalance > 0.01 && month <= termMonths * 2) {
       // Get interest rate for this month (supports combined rates)
-      final currentAnnualRate = combinedRateConfig?.getRateForMonth(month) ?? annualInterestRate;
+      final currentAnnualRate =
+          combinedRateConfig?.getRateForMonth(month) ?? annualInterestRate;
       final monthlyRate = currentAnnualRate / 100 / 12;
 
       // Interest for this month
@@ -253,7 +254,9 @@ class LoanCalculator {
       ));
 
       // If strategy is reduce payment, recalculate payment for remaining term
-      if (strategy == PaymentStrategy.reducePayment && remainingBalance > 0.01 && oneTimePayment > 0) {
+      if (strategy == PaymentStrategy.reducePayment &&
+          remainingBalance > 0.01 &&
+          oneTimePayment > 0) {
         final remainingMonths = termMonths - month;
         if (remainingMonths > 0) {
           currentMonthlyPayment = calculateMonthlyPayment(
@@ -358,19 +361,23 @@ class LoanComparison {
   LoanScenario get acceleratedScenario => reduceTermScenario;
 
   double get reduceTermInterestSavings {
-    return standardScenario.totalInterestPaid - reduceTermScenario.totalInterestPaid;
+    return standardScenario.totalInterestPaid -
+        reduceTermScenario.totalInterestPaid;
   }
 
   int get reduceTermTimeSaved {
-    return standardScenario.actualTermMonths - reduceTermScenario.actualTermMonths;
+    return standardScenario.actualTermMonths -
+        reduceTermScenario.actualTermMonths;
   }
 
   double get reducePaymentInterestSavings {
-    return standardScenario.totalInterestPaid - reducePaymentScenario.totalInterestPaid;
+    return standardScenario.totalInterestPaid -
+        reducePaymentScenario.totalInterestPaid;
   }
 
   int get reducePaymentTimeSaved {
-    return standardScenario.actualTermMonths - reducePaymentScenario.actualTermMonths;
+    return standardScenario.actualTermMonths -
+        reducePaymentScenario.actualTermMonths;
   }
 
   // Legacy getters for backward compatibility

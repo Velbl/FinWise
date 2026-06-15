@@ -24,6 +24,7 @@ class PortfolioPage extends StatefulWidget {
 class _PortfolioPageState extends State<PortfolioPage> {
   final FinanceRepository _sheetsService = FinanceRepository();
   PortfolioData? _portfolioData;
+  double _investedThisMonth = 0.0;
   bool _isLoading = true;
   String? _errorMessage;
   TimePeriod _selectedPeriod = TimePeriod.sixMonths;
@@ -62,10 +63,13 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
     try {
       final portfolioData = await _sheetsService.fetchPortfolioInvestments();
+      final investedThisMonth =
+          await _sheetsService.fetchContributionsThisMonth();
 
       if (portfolioData != null) {
         setState(() {
           _portfolioData = portfolioData;
+          _investedThisMonth = investedThisMonth;
           _isLoading = false;
         });
       } else {
@@ -99,146 +103,346 @@ class _PortfolioPageState extends State<PortfolioPage> {
     return settings.currency.symbol;
   }
 
+  /// Add a holding and record the position you already hold, precisely. With
+  /// a ticker: validated symbol + (units & price | total & units) + optional
+  /// commission seeds an opening ledger lot. Without a ticker (manual asset):
+  /// current value + cost basis.
   void _showAddInvestmentDialog() {
-    final nameController = TextEditingController();
-    final balanceController = TextEditingController();
+    final nameCtrl = TextEditingController();
+    final tickerCtrl = TextEditingController();
+    final unitsCtrl = TextEditingController();
+    final priceCtrl = TextEditingController();
+    final totalCtrl = TextEditingController();
+    final commissionCtrl = TextEditingController();
+    final valueCtrl = TextEditingController(); // manual: current value
+    final costCtrl = TextEditingController(); // manual: cost basis
+    var date = DateTime.now();
+    var byUnitsPrice = true;
+    var busy = false;
+    String? error;
+
+    double? parse(TextEditingController c) =>
+        double.tryParse(c.text.trim().replaceAll(',', '.'));
+    String two(int n) => n.toString().padLeft(2, '0');
+
+    InputDecoration deco(String label, {String? hint, String? prefix}) =>
+        InputDecoration(
+          labelText: label,
+          hintText: hint,
+          hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+          labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+          prefixText: prefix,
+          prefixStyle: const TextStyle(color: _portfolioColor),
+          enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: _portfolioColor)),
+          focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: _portfolioColor, width: 2)),
+        );
 
     showDialog(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: _cardColor,
-          title: const Text(
-            'Add Investment',
-            style: TextStyle(color: Colors.white),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Investment Name',
-                    hintText: 'e.g., S&P 500, BYD, BMW',
-                    hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: _portfolioColor),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: _portfolioColor, width: 2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: balanceController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: 'Current Balance',
-                    hintText: 'Current value of investment',
-                    hintStyle:
-                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    prefixText: '${_getCurrencySymbol()} ',
-                    prefixStyle: const TextStyle(color: _portfolioColor),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: _portfolioColor),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: _portfolioColor, width: 2),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
-              ),
-            ),
-            TextButton(
-              onPressed: () async {
-                final name = nameController.text.trim();
-                final balance = double.tryParse(balanceController.text.trim());
+        builder: (context, setDialogState) {
+          final sym = _getCurrencySymbol();
+          final hasTicker = tickerCtrl.text.trim().isNotEmpty;
 
-                if (name.isNotEmpty && balance != null && balance >= 0) {
-                  Navigator.pop(context);
+          Widget modeChip(String label, bool value) => InkWell(
+                onTap: () => setDialogState(() => byUnitsPrice = value),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: byUnitsPrice == value
+                        ? _portfolioColor.withValues(alpha: 0.2)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: byUnitsPrice == value
+                            ? _portfolioColor
+                            : _cardColor),
+                  ),
+                  child: Text(label,
+                      style: TextStyle(
+                          color: byUnitsPrice == value
+                              ? _portfolioColor
+                              : const Color(0xFF9CA3AF),
+                          fontSize: 12)),
+                ),
+              );
 
-                  // Show loading
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Row(
-                          children: [
-                            SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            ),
-                            SizedBox(width: 12),
-                            Text('Adding investment...'),
-                          ],
+          return AlertDialog(
+            backgroundColor: _cardColor,
+            title: const Text('Add Investment',
+                style: TextStyle(color: Colors.white)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    style: const TextStyle(color: Colors.white),
+                    decoration: deco('Investment Name', hint: 'e.g., S&P 500'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: tickerCtrl,
+                    style: const TextStyle(color: Colors.white),
+                    decoration:
+                        deco('Ticker (optional)', hint: 'e.g., NASDAQ:VOO'),
+                    onChanged: (_) => setDialogState(() {}),
+                  ),
+                  const SizedBox(height: 12),
+                  // Date row.
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: date,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                        builder: (context, child) => Theme(
+                          data: Theme.of(context).copyWith(
+                            colorScheme: const ColorScheme.dark(
+                                primary: _portfolioColor, surface: _cardColor),
+                          ),
+                          child: child!,
                         ),
-                        backgroundColor: _portfolioColor,
-                        duration: Duration(seconds: 30),
+                      );
+                      if (picked != null) setDialogState(() => date = picked);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.calendar_today,
+                              color: _portfolioColor, size: 16),
+                          const SizedBox(width: 8),
+                          Text(
+                            'As of: ${date.year}-${two(date.month)}-${two(date.day)}',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ],
                       ),
-                    );
-                  }
-
-                  final newInvestment = PortfolioInvestment(
-                    name: name,
-                    balance: balance,
-                  );
-
-                  final success =
-                      await _sheetsService.addInvestment(newInvestment);
-
-                  if (success && mounted) {
-                    final provider = context.read<FinanceDataProvider>();
-                    provider.invalidatePortfolio();
-                    await _loadPortfolioData();
-
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Investment added successfully'),
-                        backgroundColor: _portfolioColor,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  if (hasTicker) ...[
+                    Row(children: [
+                      modeChip('Units & price', true),
+                      const SizedBox(width: 8),
+                      modeChip('Total & units', false),
+                    ]),
+                    const SizedBox(height: 8),
+                    if (byUnitsPrice) ...[
+                      TextField(
+                        controller: unitsCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Units held'),
                       ),
-                    );
-                  } else if (mounted) {
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to add investment'),
-                        backgroundColor: Color(0xFFFF6B6B),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: priceCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration:
+                            deco('Average price per unit', prefix: '$sym '),
                       ),
-                    );
-                  }
-                }
-              },
-              child: const Text(
-                'Add',
-                style: TextStyle(color: _portfolioColor),
+                    ] else ...[
+                      TextField(
+                        controller: totalCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Total cost (net)', prefix: '$sym '),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: unitsCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Units held'),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: commissionCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration:
+                          deco('Commission / fees (optional)', prefix: '$sym '),
+                    ),
+                  ] else ...[
+                    TextField(
+                      controller: valueCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: deco('Current value', prefix: '$sym '),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: costCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: deco('Amount invested (cost basis)',
+                          hint: 'defaults to current value', prefix: '$sym '),
+                    ),
+                  ],
+                  if (error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(error!,
+                        style: const TextStyle(
+                            color: Color(0xFFFF6B6B), fontSize: 12)),
+                  ],
+                ],
               ),
             ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: busy ? null : () => Navigator.pop(context),
+                child: const Text('Cancel',
+                    style: TextStyle(color: Color(0xFF9CA3AF))),
+              ),
+              TextButton(
+                onPressed: busy
+                    ? null
+                    : () async {
+                        final name = nameCtrl.text.trim();
+                        final ticker = tickerCtrl.text.trim();
+                        if (name.isEmpty) {
+                          setDialogState(() => error = 'Enter a name.');
+                          return;
+                        }
+                        setDialogState(() {
+                          busy = true;
+                          error = null;
+                        });
+                        final ok = await _createHolding(
+                          name: name,
+                          ticker: ticker,
+                          date: date,
+                          byUnitsPrice: byUnitsPrice,
+                          units: parse(unitsCtrl),
+                          price: parse(priceCtrl),
+                          total: parse(totalCtrl),
+                          commission: parse(commissionCtrl) ?? 0,
+                          manualValue: parse(valueCtrl),
+                          manualCost: parse(costCtrl),
+                        );
+                        if (ok == null) {
+                          setDialogState(() {
+                            busy = false;
+                            error = ticker.isNotEmpty
+                                ? 'Could not price "$ticker", or missing '
+                                    'units/price. Check the entry.'
+                                : 'Enter a current value.';
+                          });
+                          return;
+                        }
+                        if (!mounted) return;
+                        Navigator.pop(context);
+                      },
+                child: busy
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor:
+                                AlwaysStoppedAnimation<Color>(_portfolioColor)),
+                      )
+                    : const Text('Add',
+                        style: TextStyle(color: _portfolioColor)),
+              ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  /// Creates the holding row + opening ledger lot. Returns null on validation
+  /// failure (bad ticker / missing figures); true on success.
+  Future<bool?> _createHolding({
+    required String name,
+    required String ticker,
+    required DateTime date,
+    required bool byUnitsPrice,
+    double? units,
+    double? price,
+    double? total,
+    required double commission,
+    double? manualValue,
+    double? manualCost,
+  }) async {
+    final settings = AppSettingsService();
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (ticker.isNotEmpty) {
+      final livePrice = await _sheetsService.resolveTickerPrice(ticker);
+      if (livePrice == null) return null;
+      double? u;
+      double? netDisplay;
+      if (byUnitsPrice) {
+        if (units != null && units > 0 && price != null && price > 0) {
+          u = units;
+          netDisplay = units * price;
+        }
+      } else {
+        if (total != null && total > 0 && units != null && units > 0) {
+          u = units;
+          netDisplay = total;
+        }
+      }
+      if (u == null || netDisplay == null) return null;
+
+      final created = await _sheetsService.addInvestment(
+          PortfolioInvestment(name: name, balance: 0, ticker: ticker));
+      if (!created) return false;
+      final netEur = settings.convertToEur(netDisplay);
+      final commissionEur = settings.convertToEur(commission);
+      await _sheetsService.appendLedgerEntry(
+        holding: name,
+        amountEur: netEur + commissionEur,
+        units: u,
+        price: u != 0 ? netEur / u : 0,
+        commission: commissionEur,
+        date: date,
+      );
+    } else {
+      if (manualValue == null || manualValue < 0) return null;
+      final valueEur = settings.convertToEur(manualValue);
+      final costEur = settings.convertToEur(manualCost ?? manualValue);
+      final created = await _sheetsService
+          .addInvestment(PortfolioInvestment(name: name, balance: valueEur));
+      if (!created) return false;
+      if (costEur > 0) {
+        await _sheetsService.appendLedgerEntry(
+          holding: name,
+          amountEur: costEur,
+          units: 0,
+          date: date,
+        );
+      }
+    }
+
+    if (mounted) {
+      final provider = context.read<FinanceDataProvider>();
+      provider.invalidatePortfolio();
+      await _loadPortfolioData();
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Investment added'),
+        backgroundColor: _portfolioColor,
+      ));
+    }
+    return true;
   }
 
   void _showEditInvestmentDialog(PortfolioInvestment investment) {
@@ -461,320 +665,315 @@ class _PortfolioPageState extends State<PortfolioPage> {
     );
   }
 
-  void _showAddToInvestmentDialog(PortfolioInvestment investment) {
-    final amountController = TextEditingController();
+  /// Record a buy (or sell, [isBuy] = false) with the exact figures a broker
+  /// statement gives — date, units, and either price/unit or total. The other
+  /// of price/total is computed. Stored to the ledger as a signed Amount +
+  /// Units row, so price/unit is recoverable for tax reporting.
+  void _showTransactionDialog(PortfolioInvestment investment,
+      {required bool isBuy}) {
+    final accent = isBuy ? _portfolioColor : const Color(0xFFFF6B6B);
+    final manual = !investment.hasTicker;
+    var date = DateTime.now();
+    var byUnitsPrice = true; // true: units × price/unit; false: total ÷ units
+    final unitsCtrl = TextEditingController();
+    final priceCtrl = TextEditingController(
+      text: (investment.livePrice != null && investment.livePrice! > 0)
+          ? investment.livePrice!.toStringAsFixed(2)
+          : '',
+    );
+    final totalCtrl = TextEditingController();
+    final commissionCtrl = TextEditingController();
+    String? error;
+
+    double? parse(TextEditingController c) =>
+        double.tryParse(c.text.trim().replaceAll(',', '.'));
+
+    InputDecoration deco(String label, {String? prefix, String? suffix}) =>
+        InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+          prefixText: prefix,
+          prefixStyle: TextStyle(color: accent),
+          suffixText: suffix,
+          suffixStyle: TextStyle(color: accent),
+          enabledBorder:
+              UnderlineInputBorder(borderSide: BorderSide(color: accent)),
+          focusedBorder: UnderlineInputBorder(
+              borderSide: BorderSide(color: accent, width: 2)),
+        );
 
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: _cardColor,
-        title: const Text(
-          'Add to Investment',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _backgroundColor,
-                  borderRadius: BorderRadius.circular(8),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) {
+          final units = parse(unitsCtrl);
+          final price = parse(priceCtrl);
+          final total = parse(totalCtrl);
+          final sym = _getCurrencySymbol();
+          // Derived figure shown back to the user.
+          String derived = '';
+          if (!manual) {
+            if (byUnitsPrice && units != null && price != null) {
+              derived = 'Total: ${_formatCurrency(units * price)}';
+            } else if (!byUnitsPrice &&
+                total != null &&
+                units != null &&
+                units != 0) {
+              derived = 'Price/unit: $sym${(total / units).toStringAsFixed(4)}';
+            }
+          }
+
+          Widget modeChip(String label, bool value) => InkWell(
+                onTap: () => setDialogState(() => byUnitsPrice = value),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: byUnitsPrice == value
+                        ? accent.withValues(alpha: 0.2)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                        color: byUnitsPrice == value ? accent : _cardColor),
+                  ),
+                  child: Text(label,
+                      style: TextStyle(
+                          color: byUnitsPrice == value
+                              ? accent
+                              : const Color(0xFF9CA3AF),
+                          fontSize: 12)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      investment.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+              );
+
+          return AlertDialog(
+            backgroundColor: _cardColor,
+            title: Text(
+                isBuy ? 'Buy ${investment.name}' : 'Sell ${investment.name}',
+                style: const TextStyle(color: Colors.white)),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Date row.
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: date,
+                        firstDate: DateTime(2000),
+                        lastDate: DateTime.now(),
+                        builder: (context, child) => Theme(
+                          data: Theme.of(context).copyWith(
+                            colorScheme: ColorScheme.dark(
+                                primary: accent, surface: _cardColor),
+                          ),
+                          child: child!,
+                        ),
+                      );
+                      if (picked != null) setDialogState(() => date = picked);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Row(
+                        children: [
+                          Icon(Icons.calendar_today, color: accent, size: 16),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Date: ${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Current Balance: ${_formatCurrency(investment.balance)}',
-                      style: const TextStyle(
-                          color: Color(0xFF9CA3AF), fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: amountController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                autofocus: true,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Amount to Add',
-                  hintText: 'Enter amount',
-                  hintStyle:
-                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                  prefixText: '${_getCurrencySymbol()} ',
-                  prefixStyle: const TextStyle(color: _portfolioColor),
-                  enabledBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: _portfolioColor),
                   ),
-                  focusedBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: _portfolioColor, width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              final settings = AppSettingsService();
-              final amount = double.tryParse(
-                  amountController.text.trim().replaceAll(',', '.'));
-
-              if (amount != null && amount > 0) {
-                final amountInEur = settings.convertToEur(amount);
-                final newBalance = investment.balance + amountInEur;
-
-                Navigator.pop(context);
-
-                // Show saving indicator
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Row(
+                  const SizedBox(height: 8),
+                  if (manual)
+                    TextField(
+                      controller: totalCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: deco('Amount', prefix: '$sym '),
+                    )
+                  else ...[
+                    Row(
                       children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Text('Updating investment...'),
+                        modeChip('Units & price', true),
+                        const SizedBox(width: 8),
+                        modeChip('Total & units', false),
                       ],
                     ),
-                    backgroundColor: _portfolioColor,
-                    duration: Duration(seconds: 30),
-                  ),
-                );
-
-                final updatedInvestment = PortfolioInvestment(
-                  name: investment.name,
-                  balance: newBalance,
-                );
-
-                final success = await _sheetsService.updateInvestment(
-                  investment.name,
-                  updatedInvestment,
-                );
-
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  if (success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                            'Added ${_formatCurrency(amountInEur)} to ${investment.name}'),
-                        backgroundColor: _portfolioColor,
+                    const SizedBox(height: 8),
+                    if (byUnitsPrice) ...[
+                      TextField(
+                        controller: unitsCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Number of units'),
+                        onChanged: (_) => setDialogState(() {}),
                       ),
-                    );
-                    _loadPortfolioData();
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to update investment'),
-                        backgroundColor: Color(0xFFFF6B6B),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: priceCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Price per unit', prefix: '$sym '),
+                        onChanged: (_) => setDialogState(() {}),
                       ),
-                    );
-                  }
-                }
-              }
-            },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: _portfolioColor),
+                    ] else ...[
+                      TextField(
+                        controller: totalCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Total amount', prefix: '$sym '),
+                        onChanged: (_) => setDialogState(() {}),
+                      ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: unitsCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
+                        style: const TextStyle(color: Colors.white),
+                        decoration: deco('Number of units'),
+                        onChanged: (_) => setDialogState(() {}),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: commissionCtrl,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration:
+                          deco('Commission / fees (optional)', prefix: '$sym '),
+                      onChanged: (_) => setDialogState(() {}),
+                    ),
+                    if (derived.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Text(derived,
+                          style: TextStyle(color: accent, fontSize: 12)),
+                    ],
+                  ],
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(error!,
+                        style: const TextStyle(
+                            color: Color(0xFFFF6B6B), fontSize: 12)),
+                  ],
+                ],
+              ),
             ),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel',
+                    style: TextStyle(color: Color(0xFF9CA3AF))),
+              ),
+              TextButton(
+                onPressed: () {
+                  double? finalUnits;
+                  double? finalTotal;
+                  if (manual) {
+                    finalUnits = 0;
+                    finalTotal = total;
+                  } else if (byUnitsPrice) {
+                    if (units != null && price != null) {
+                      finalUnits = units;
+                      finalTotal = units * price;
+                    }
+                  } else {
+                    if (total != null && units != null && units != 0) {
+                      finalUnits = units;
+                      finalTotal = total;
+                    }
+                  }
+                  if (finalTotal == null ||
+                      finalTotal <= 0 ||
+                      finalUnits == null ||
+                      (!manual && finalUnits <= 0)) {
+                    setDialogState(() => error =
+                        'Enter the units and price (or total) for this trade.');
+                    return;
+                  }
+                  Navigator.pop(context);
+                  _submitTransaction(investment,
+                      date: date,
+                      units: finalUnits,
+                      netDisplay: finalTotal,
+                      commissionDisplay: parse(commissionCtrl) ?? 0,
+                      isBuy: isBuy);
+                },
+                child: Text(isBuy ? 'Buy' : 'Sell',
+                    style: TextStyle(color: accent)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
 
-  void _showRemoveFromInvestmentDialog(PortfolioInvestment investment) {
-    final amountController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: _cardColor,
-        title: const Text(
-          'Remove from Investment',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: _backgroundColor,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      investment.name,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Current Balance: ${_formatCurrency(investment.balance)}',
-                      style: const TextStyle(
-                          color: Color(0xFF9CA3AF), fontSize: 14),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                controller: amountController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                autofocus: true,
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Amount to Remove',
-                  hintText: 'Enter amount',
-                  hintStyle:
-                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                  prefixText: '${_getCurrencySymbol()} ',
-                  prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-                  enabledBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                  ),
-                  focusedBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              final settings = AppSettingsService();
-              final amount = double.tryParse(
-                  amountController.text.trim().replaceAll(',', '.'));
-
-              if (amount != null && amount > 0) {
-                final amountInEur = settings.convertToEur(amount);
-
-                // Prevent removing more than current balance
-                if (amountInEur > investment.balance) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Cannot remove more than current balance'),
-                      backgroundColor: Color(0xFFFF6B6B),
-                    ),
-                  );
-                  return;
-                }
-
-                final newBalance = investment.balance - amountInEur;
-
-                Navigator.pop(context);
-
-                // Show saving indicator
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Text('Updating investment...'),
-                      ],
-                    ),
-                    backgroundColor: Color(0xFFFF6B6B),
-                    duration: Duration(seconds: 30),
-                  ),
-                );
-
-                final updatedInvestment = PortfolioInvestment(
-                  name: investment.name,
-                  balance: newBalance,
-                );
-
-                final success = await _sheetsService.updateInvestment(
-                  investment.name,
-                  updatedInvestment,
-                );
-
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  if (success) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                            'Removed ${_formatCurrency(amountInEur)} from ${investment.name}'),
-                        backgroundColor: const Color(0xFFFF6B6B),
-                      ),
-                    );
-                    _loadPortfolioData();
-                  } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to update investment'),
-                        backgroundColor: Color(0xFFFF6B6B),
-                      ),
-                    );
-                  }
-                }
-              }
-            },
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
-            ),
-          ),
-        ],
-      ),
-    );
+  Future<void> _submitTransaction(
+    PortfolioInvestment investment, {
+    required DateTime date,
+    required double units,
+    required double netDisplay, // units × price, before commission
+    required double commissionDisplay,
+    required bool isBuy,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(
+      content: Text(isBuy ? 'Recording purchase…' : 'Recording sale…'),
+      backgroundColor: isBuy ? _portfolioColor : const Color(0xFFFF6B6B),
+      duration: const Duration(seconds: 30),
+    ));
+    try {
+      final settings = AppSettingsService();
+      final netEur = settings.convertToEur(netDisplay);
+      final commissionEur = settings.convertToEur(commissionDisplay);
+      final priceEur = units != 0 ? netEur / units : 0.0;
+      // Buy: cash out = net + commission (cost basis). Sell: cash in =
+      // net − commission (proceeds), stored negative to reduce the position.
+      final amountEur =
+          isBuy ? netEur + commissionEur : -(netEur - commissionEur);
+      final ok = await _sheetsService.appendLedgerEntry(
+        holding: investment.name,
+        amountEur: amountEur,
+        units: isBuy ? units : -units,
+        price: priceEur,
+        commission: commissionEur,
+        date: date,
+      );
+      if (!mounted) return;
+      messenger.hideCurrentSnackBar();
+      if (!ok) {
+        messenger.showSnackBar(const SnackBar(
+          content: Text('Failed to record — is the sheet upgraded?'),
+          backgroundColor: Color(0xFFFF6B6B),
+        ));
+        return;
+      }
+      final provider = context.read<FinanceDataProvider>();
+      provider.invalidatePortfolio();
+      await _loadPortfolioData();
+      messenger.showSnackBar(SnackBar(
+        content: Text(isBuy
+            ? 'Bought ${units}u of ${investment.name}'
+            : 'Sold ${units}u of ${investment.name}'),
+        backgroundColor: _portfolioColor,
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(
+        content: Text('Failed: $e'),
+        backgroundColor: const Color(0xFFFF6B6B),
+      ));
+    }
   }
 
   Widget _buildLoadingScreen() {
@@ -963,6 +1162,29 @@ class _PortfolioPageState extends State<PortfolioPage> {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+          ),
+          // Contributions logged this calendar month — the idempotency cue so
+          // the user always knows whether they've already invested.
+          const SizedBox(height: 16),
+          Container(height: 1, color: Colors.white.withValues(alpha: 0.1)),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.event_available,
+                  color: _portfolioColor, size: 16),
+              const SizedBox(width: 8),
+              Text(
+                _investedThisMonth.abs() < 0.005
+                    ? 'No contributions yet this month'
+                    : 'Invested this month: ${_formatCurrency(_investedThisMonth)}',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ],
@@ -1483,16 +1705,16 @@ class _PortfolioPageState extends State<PortfolioPage> {
               action(
                 icon: Icons.add,
                 color: _portfolioColor,
-                label: 'Add to position',
-                subtitle: 'Record a contribution to this holding',
-                onTap: () => _showAddToInvestmentDialog(investment),
+                label: 'Buy / add to position',
+                subtitle: 'Record a purchase (date, units, price)',
+                onTap: () => _showTransactionDialog(investment, isBuy: true),
               ),
               action(
                 icon: Icons.remove,
                 color: const Color(0xFFFF6B6B),
-                label: 'Remove from position',
-                subtitle: 'Record a withdrawal from this holding',
-                onTap: () => _showRemoveFromInvestmentDialog(investment),
+                label: 'Sell / withdraw',
+                subtitle: 'Record a sale (date, units, price)',
+                onTap: () => _showTransactionDialog(investment, isBuy: false),
               ),
               action(
                 icon: Icons.edit,

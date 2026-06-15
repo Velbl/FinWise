@@ -4,10 +4,24 @@ class PortfolioInvestment {
   final String name; // e.g., "S&P", "BYD", "BMW"
   final double balance; // Current balance of this investment
 
+  /// Optional pricing/cost-basis fields (v2026.3): present when read from the
+  /// sheet, used by the contribution flow. A non-empty [ticker] means the
+  /// holding is live-priced (GOOGLEFINANCE) and contributions buy [units].
+  final String? ticker;
+  final double invested; // cost basis, = SUMIF(Contributions amount)
+  final double units; // = SUMIF(Contributions units)
+  final double? livePrice; // GOOGLEFINANCE price, null for manual holdings
+
   PortfolioInvestment({
     required this.name,
     required this.balance,
+    this.ticker,
+    this.invested = 0.0,
+    this.units = 0.0,
+    this.livePrice,
   });
+
+  bool get hasTicker => ticker != null && ticker!.trim().isNotEmpty;
 
   /// Parse from Google Sheets row
   /// Expected format: [Name, Balance, ...]
@@ -24,7 +38,12 @@ class PortfolioInvestment {
     // Parse balance (remove currency symbols and commas)
     double balance = 0.0;
     if (row.length > 1) {
-      final balanceStr = row[1].toString().replaceAll('€', '').replaceAll(',', '').replaceAll(' ', '').trim();
+      final balanceStr = row[1]
+          .toString()
+          .replaceAll('€', '')
+          .replaceAll(',', '')
+          .replaceAll(' ', '')
+          .trim();
       balance = double.tryParse(balanceStr) ?? 0.0;
     }
 
@@ -38,10 +57,18 @@ class PortfolioInvestment {
   PortfolioInvestment copyWith({
     String? name,
     double? balance,
+    String? ticker,
+    double? invested,
+    double? units,
+    double? livePrice,
   }) {
     return PortfolioInvestment(
       name: name ?? this.name,
       balance: balance ?? this.balance,
+      ticker: ticker ?? this.ticker,
+      invested: invested ?? this.invested,
+      units: units ?? this.units,
+      livePrice: livePrice ?? this.livePrice,
     );
   }
 
@@ -78,19 +105,30 @@ class PortfolioSummary {
 
     // Column C (index 2) - Total Invested
     if (row.length > 2) {
-      final investedStr = row[2].toString().replaceAll('€', '').replaceAll(',', '').replaceAll(' ', '').trim();
+      final investedStr = row[2]
+          .toString()
+          .replaceAll('€', '')
+          .replaceAll(',', '')
+          .replaceAll(' ', '')
+          .trim();
       totalInvested = double.tryParse(investedStr) ?? 0.0;
     }
 
     // Column D (index 3) - Total Balance
     if (row.length > 3) {
-      final balanceStr = row[3].toString().replaceAll('€', '').replaceAll(',', '').replaceAll(' ', '').trim();
+      final balanceStr = row[3]
+          .toString()
+          .replaceAll('€', '')
+          .replaceAll(',', '')
+          .replaceAll(' ', '')
+          .trim();
       totalBalance = double.tryParse(balanceStr) ?? 0.0;
     }
 
     // Column E (index 4) - Profit (percentage)
     if (row.length > 4) {
-      final profitStr = row[4].toString().replaceAll('%', '').replaceAll(',', '.').trim();
+      final profitStr =
+          row[4].toString().replaceAll('%', '').replaceAll(',', '.').trim();
       profitPercent = double.tryParse(profitStr) ?? 0.0;
     }
 
@@ -152,7 +190,8 @@ class PortfolioStock {
       throw Exception('Invalid portfolio row: insufficient columns');
     }
 
-    final balanceStr = row[3].toString().replaceAll('€', '').replaceAll(',', '').trim();
+    final balanceStr =
+        row[3].toString().replaceAll('€', '').replaceAll(',', '').trim();
     final balance = double.tryParse(balanceStr) ?? 0.0;
 
     return PortfolioStock(

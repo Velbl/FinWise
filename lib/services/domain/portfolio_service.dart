@@ -20,7 +20,10 @@ class PortfolioService {
 
   static const int _colName = 0;
   static const int _colTicker = 1;
+  static const int _colUnits = 2;
+  static const int _colLivePrice = 3;
   static const int _colBalance = 4;
+  static const int _colInvested = 5;
 
   Future<List<List<dynamic>>?> _dataRows() async {
     final rows = await _client.read(
@@ -41,6 +44,10 @@ class PortfolioService {
           PortfolioInvestment(
             name: asText(row[_colName]),
             balance: asDouble(cellAt(row, _colBalance)) ?? 0.0,
+            ticker: asText(cellAt(row, _colTicker)),
+            units: asDouble(cellAt(row, _colUnits)) ?? 0.0,
+            livePrice: asDouble(cellAt(row, _colLivePrice)),
+            invested: asDouble(cellAt(row, _colInvested)) ?? 0.0,
           ),
     ];
 
@@ -95,20 +102,33 @@ class PortfolioService {
     return history;
   }
 
+  /// Add a new holding row. Ticker holdings write Name + Ticker and leave
+  /// Balance to its formula (Units×Price, fed by the ledger); manual holdings
+  /// write a literal Balance. Cost basis/units come from contributions, not
+  /// from this call.
   Future<bool> addInvestment(PortfolioInvestment investment) async {
     final loc = await _client.namedRange(SheetSchema.rangePortfolioTable);
     final rows = await _dataRows();
     if (loc == null || rows == null) return false;
 
     final row = loc.firstDataRow1 + rows.length;
-    return _client.writeBatch({
+    final writes = <String, List<List<Object?>>>{
       loc.a1(row1: row, row2: row, col1: _colName, col2: _colName): [
         [investment.name],
       ],
-      loc.a1(row1: row, row2: row, col1: _colBalance, col2: _colBalance): [
+    };
+    if (investment.hasTicker) {
+      writes[loc.a1(row1: row, row2: row, col1: _colTicker, col2: _colTicker)] =
+          [
+        [investment.ticker!.trim()],
+      ];
+    } else {
+      writes[loc.a1(
+          row1: row, row2: row, col1: _colBalance, col2: _colBalance)] = [
         [investment.balance],
-      ],
-    });
+      ];
+    }
+    return _client.writeBatch(writes);
   }
 
   Future<bool> updateInvestment(
@@ -152,5 +172,112 @@ class PortfolioService {
       if (asText(cellAt(rows[i], _colName)) == name) return i;
     }
     return -1;
+  }
+
+  // -------------------------------------------------------------------
+  // Contributions ledger (v2026.3) — append-only; Portfolio Units/Invested
+  // derive from it via SUMIF, so adds are idempotent and auditable.
+  // -------------------------------------------------------------------
+
+  // Ledger columns: A Date, B Holding, C Amount, D Units, E Price, F Commission.
+  static const int _cDate = 0;
+  static const int _cAmount = 2;
+
+  Future<List<List<dynamic>>?> _contributionRows() async {
+    final rows = await _client.read(
+      SheetSchema.rangeContributionsTable,
+      unformatted: true,
+    );
+    if (rows == null) return null; // range missing (un-migrated sheet)
+    return rows.length <= 1 ? <List<dynamic>>[] : rows.skip(1).toList();
+  }
+
+  /// Append one raw ledger entry: Date | Holding | Amount | Units | Price |
+  /// Commission. Amount (total cash incl. commission) and units are signed
+  /// (negative = a sale/withdrawal); price & commission are positive and
+  /// stored for the tax blotter. The caller supplies exact figures.
+  Future<bool> appendLedgerEntry({
+    required String holding,
+    required double amountEur,
+    required double units,
+    double price = 0,
+    double commission = 0,
+    DateTime? date,
+  }) async {
+    final loc = await _client.namedRange(SheetSchema.rangeContributionsTable);
+    final rows = await _contributionRows();
+    if (loc == null || rows == null) return false;
+    final firstFree = loc.startRow + 2 + rows.length;
+    return _client.write(
+      loc.a1(row1: firstFree, row2: firstFree, col1: 0, col2: 5),
+      [
+        [
+          dateOut(date ?? DateTime.now()),
+          holding,
+          amountEur,
+          units,
+          price,
+          commission
+        ],
+      ],
+    );
+  }
+
+  /// Total contributed across all holdings in the current calendar month —
+  /// powers the Home/Portfolio "invested this month" indicator.
+  Future<double> fetchContributionsThisMonth() async {
+    final rows = await _contributionRows();
+    if (rows == null) return 0.0;
+    final now = DateTime.now();
+    var total = 0.0;
+    for (final row in rows) {
+      final date = asDate(cellAt(row, _cDate));
+      if (date == null) continue;
+      if (date.year == now.year && date.month == now.month) {
+        total += asDouble(cellAt(row, _cAmount)) ?? 0.0;
+      }
+    }
+    return total;
+  }
+
+  /// Resolve a GOOGLEFINANCE ticker's live price by probing a scratch cell and
+  /// polling until it resolves (GOOGLEFINANCE evaluates asynchronously).
+  /// Returns the price, or null if the ticker is invalid/unresolvable — which
+  /// doubles as ticker validation for the add-holding flow.
+  Future<double?> resolveTickerPrice(String ticker) async {
+    final t = ticker.trim().replaceAll('"', '');
+    if (t.isEmpty) return null;
+    const probe = "'${SheetSchema.contributions}'!F1";
+
+    if (!await _client.write(probe, [
+      ['=IFERROR(GOOGLEFINANCE("$t","price"),"#NA")'],
+    ])) {
+      return null;
+    }
+
+    double? price;
+    for (var i = 0; i < 6; i++) {
+      final res = await _client.read(probe, unformatted: true);
+      final cell = (res != null && res.isNotEmpty && res.first.isNotEmpty)
+          ? res.first.first
+          : null;
+      if (cell is num) {
+        price = cell.toDouble();
+        break;
+      }
+      final s = cell?.toString() ?? '';
+      if (s == '#NA') break;
+      final parsed = s.isNotEmpty ? double.tryParse(s) : null;
+      if (parsed != null) {
+        price = parsed;
+        break;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+    }
+
+    await _client.write(probe, [
+      [''],
+    ]);
+    return price;
   }
 }

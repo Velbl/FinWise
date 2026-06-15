@@ -63,7 +63,7 @@ lib/
 │   ├── sheets_client.dart          # cached spreadsheet discovery, schema detection,
 │   │                               #   named-range resolution + generic read/write/batch
 │   ├── sheet_schema.dart           # v2026.3 schema contract + LegacySchema constants
-│   ├── template_service.dart       # v2026.3 template generator (13 sheets, named ranges)
+│   ├── template_service.dart       # v2026.3 template generator (14 sheets, named ranges)
 │   ├── migration_service.dart      # one-off v2026.2→v2026.3 migrator: copy into fresh
 │   │                               #   template, verify (counts+totals), then rename only
 │   │                               #   (old file is never modified; rollback = delete new)

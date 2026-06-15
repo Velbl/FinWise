@@ -122,7 +122,8 @@ class CompoundingPlanYear {
       calendarYear: calendarYear ?? this.calendarYear,
       jobDescription: jobDescription ?? this.jobDescription,
       age: age ?? this.age,
-      forecastedAnnualGrossSalary: forecastedAnnualGrossSalary ?? this.forecastedAnnualGrossSalary,
+      forecastedAnnualGrossSalary:
+          forecastedAnnualGrossSalary ?? this.forecastedAnnualGrossSalary,
       monthlyInvestment: monthlyInvestment ?? this.monthlyInvestment,
       annualInvestment: annualInvestment ?? this.annualInvestment,
       inflationRate: inflationRate ?? this.inflationRate,

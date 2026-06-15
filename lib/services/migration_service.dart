@@ -254,10 +254,10 @@ class MigrationService {
               'fixed-expense row(s) dropped — the v3 sheet derives loan '
               'payments via formula.',
         if (portfolio.summary.totalInvested > 0)
-          "Per-investment 'Invested' amounts don't exist in the v2026.2 "
-              'sheet (only the total: '
-              '${portfolio.summary.totalInvested.toStringAsFixed(2)} €). '
-              'Enter them in the Portfolio sheet to restore profit tracking.',
+          "v2026.2 had no per-investment 'Invested' amount (only the total: "
+              '${portfolio.summary.totalInvested.toStringAsFixed(2)} €). It '
+              'was apportioned by balance and seeded across prior months in '
+              'the new Contributions ledger — adjust those rows if needed.',
       ];
 
       // ---- 2. Generate the fresh v3 template (hidden working title). ----
@@ -274,6 +274,7 @@ class MigrationService {
       _buildGoalsWrites(writes, locations, goals);
       _buildLoansWrites(writes, locations, loans);
       _buildPortfolioWrites(writes, locations, portfolio);
+      _buildContributionsWrites(writes, locations, portfolio, netWorth.length);
       _buildProjectionWrites(writes, locations, compPlan, compPerf);
 
       await _retry(() => api.spreadsheets.values.batchUpdate(
@@ -547,25 +548,81 @@ class MigrationService {
           valueRenderOption: 'FORMULA',
         ));
 
+    // Auto rows keep their amount formula + note (col C); legacy user rows
+    // have no description, so column C is left blank.
     final autoRows = <List<Object?>>[];
     for (final row in (existing.values ?? []).skip(1)) {
       if (rowIsEmpty(row)) continue;
       final amount = asText(cellAt(row, 1));
-      if (amount.startsWith('=')) autoRows.add([asText(row[0]), amount]);
+      if (amount.startsWith('=')) {
+        autoRows.add([asText(row[0]), amount, asText(cellAt(row, 2))]);
+      }
     }
 
     final data = <List<Object?>>[
-      for (final entry in userFixed.entries) [entry.key, entry.value],
+      for (final entry in userFixed.entries) [entry.key, entry.value, ''],
       ...autoRows,
     ];
     while (data.length < loc.dataRowCount) {
-      data.add(['', '']);
+      data.add(['', '', '']);
     }
     writes[loc.a1(
         row1: loc.firstDataRow1,
         row2: loc.firstDataRow1 + data.length - 1,
         col1: 0,
-        col2: 1)] = data;
+        col2: 2)] = data;
+  }
+
+  /// Seed the Contributions ledger from the legacy portfolio: each holding's
+  /// cost basis (the portfolio-wide Total Invested apportioned by balance, or
+  /// the balance itself when no invested total exists) spread evenly across
+  /// the prior tracked months. This gives Portfolio Invested/Units a starting
+  /// point (they're SUMIF over this ledger in v2026.3) without inflating the
+  /// current-month "invested this month" indicator.
+  void _buildContributionsWrites(
+    Map<String, List<List<Object?>>> writes,
+    Map<String, NamedRangeLocation> locations,
+    PortfolioData? portfolio,
+    int trackedMonths,
+  ) {
+    final investments = portfolio?.investments ?? [];
+    if (investments.isEmpty) return;
+    final loc = locations[SheetSchema.rangeContributionsTable];
+    if (loc == null) return;
+
+    final totalBalance = investments.fold<double>(0, (s, i) => s + i.balance);
+    final totalInvested = portfolio?.summary.totalInvested ?? 0;
+
+    // Spread over prior whole months (ending last month), bounded so the seed
+    // never overflows the ledger's row capacity.
+    final capByRows = (loc.dataRowCount ~/ investments.length);
+    var months = trackedMonths;
+    if (months < 1) months = 1;
+    if (months > 24) months = 24;
+    if (capByRows >= 1 && months > capByRows) months = capByRows;
+
+    final now = DateTime.now();
+    final rows = <List<Object?>>[];
+    for (final inv in investments) {
+      final basis = (totalInvested > 0 && totalBalance > 0)
+          ? totalInvested * (inv.balance / totalBalance)
+          : inv.balance;
+      if (basis <= 0) continue;
+      final perMonth = basis / months;
+      for (var k = 0; k < months; k++) {
+        // k=0 → last month, going further back; current month stays empty.
+        final d = DateTime(now.year, now.month - 1 - k, 1);
+        // Legacy holdings have no units/price/commission — Amount only.
+        rows.add([dateOut(d), inv.name, perMonth, 0, 0, 0]);
+      }
+    }
+    if (rows.isEmpty) return;
+
+    writes[loc.a1(
+        row1: loc.firstDataRow1,
+        row2: loc.firstDataRow1 + rows.length - 1,
+        col1: 0,
+        col2: 5)] = rows;
   }
 
   void _buildGoalsWrites(

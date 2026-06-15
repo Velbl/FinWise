@@ -31,7 +31,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
   final TextEditingController _assetsController = TextEditingController();
   final TextEditingController _portfolioController = TextEditingController();
   final TextEditingController _lifeExpensesController = TextEditingController();
-  final TextEditingController _fixedExpensesController = TextEditingController();
+  final TextEditingController _fixedExpensesController =
+      TextEditingController();
 
   @override
   void initState() {
@@ -66,15 +67,18 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
         _currentPeriod = cachedData['period'] as String? ?? '';
         _currentSavings = cachedData['savings'] as double? ?? 0.0;
         _currentAssets = cachedData['assets'] as double? ?? 0.0;
-        _currentPortfolio = livePortfolio ?? (cachedData['portfolio'] as double? ?? 0.0);
-        _currentLifeExpenses = liveLifeTotal ?? (cachedData['life'] as double? ?? 0.0);
+        _currentPortfolio =
+            livePortfolio ?? (cachedData['portfolio'] as double? ?? 0.0);
+        _currentLifeExpenses =
+            liveLifeTotal ?? (cachedData['life'] as double? ?? 0.0);
         _currentFixedExpenses = cachedData['expenses'] as double? ?? 0.0;
 
         _savingsController.text = _currentSavings.toStringAsFixed(2);
         _assetsController.text = _currentAssets.toStringAsFixed(2);
         _portfolioController.text = _currentPortfolio.toStringAsFixed(2);
         _lifeExpensesController.text = _currentLifeExpenses.toStringAsFixed(2);
-        _fixedExpensesController.text = _currentFixedExpenses.toStringAsFixed(2);
+        _fixedExpensesController.text =
+            _currentFixedExpenses.toStringAsFixed(2);
 
         _isLoading = false;
       });
@@ -121,15 +125,18 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
         _currentPeriod = networthData['period'] as String? ?? '';
         _currentSavings = networthData['savings'] as double? ?? 0.0;
         _currentAssets = networthData['assets'] as double? ?? 0.0;
-        _currentPortfolio = livePortfolio ?? (networthData['portfolio'] as double? ?? 0.0);
-        _currentLifeExpenses = liveLifeTotal ?? (networthData['life'] as double? ?? 0.0);
+        _currentPortfolio =
+            livePortfolio ?? (networthData['portfolio'] as double? ?? 0.0);
+        _currentLifeExpenses =
+            liveLifeTotal ?? (networthData['life'] as double? ?? 0.0);
         _currentFixedExpenses = networthData['expenses'] as double? ?? 0.0;
 
         _savingsController.text = _currentSavings.toStringAsFixed(2);
         _assetsController.text = _currentAssets.toStringAsFixed(2);
         _portfolioController.text = _currentPortfolio.toStringAsFixed(2);
         _lifeExpensesController.text = _currentLifeExpenses.toStringAsFixed(2);
-        _fixedExpensesController.text = _currentFixedExpenses.toStringAsFixed(2);
+        _fixedExpensesController.text =
+            _currentFixedExpenses.toStringAsFixed(2);
 
         _isLoading = false;
       });
@@ -152,11 +159,15 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
 
     try {
       // Parse input values
-      final savings = double.tryParse(_savingsController.text) ?? _currentSavings;
+      final savings =
+          double.tryParse(_savingsController.text) ?? _currentSavings;
       final assets = double.tryParse(_assetsController.text) ?? _currentAssets;
-      final portfolio = double.tryParse(_portfolioController.text) ?? _currentPortfolio;
-      final lifeExpenses = double.tryParse(_lifeExpensesController.text) ?? _currentLifeExpenses;
-      final fixedExpenses = double.tryParse(_fixedExpensesController.text) ?? _currentFixedExpenses;
+      final portfolio =
+          double.tryParse(_portfolioController.text) ?? _currentPortfolio;
+      final lifeExpenses =
+          double.tryParse(_lifeExpensesController.text) ?? _currentLifeExpenses;
+      final fixedExpenses = double.tryParse(_fixedExpensesController.text) ??
+          _currentFixedExpenses;
 
       // Step 1: Calculate differences (don't update the sheet yet)
       final differences = await _sheetsService.calculateNetworthDifferences(
@@ -181,7 +192,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       final nextMonthPeriod = _calculateNextMonthPeriod(_currentPeriod);
       print('Next month period calculated: $nextMonthPeriod');
 
-      final addRowSuccess = await _sheetsService.addNewMonthColumn(nextMonthPeriod);
+      final addRowSuccess =
+          await _sheetsService.addNewMonthColumn(nextMonthPeriod);
 
       if (!addRowSuccess) {
         setState(() {
@@ -194,7 +206,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       // Step 3: Freeze previous month with manual adjustments visible
       // For edited columns: =original+difference (e.g., =5000+300)
       // For non-edited columns: just the value (e.g., 5000)
-      final clearSuccess = await _sheetsService.clearNetworthReferences(differences);
+      final clearSuccess =
+          await _sheetsService.clearNetworthReferences(differences);
 
       if (!clearSuccess) {
         setState(() {
@@ -499,11 +512,13 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
               prefixStyle: TextStyle(color: color, fontSize: 16),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                borderSide:
+                    BorderSide(color: Colors.white.withValues(alpha: 0.2)),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
+                borderSide:
+                    BorderSide(color: Colors.white.withValues(alpha: 0.2)),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -530,7 +545,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          disabledBackgroundColor: const Color(0xFF4ECDC4).withValues(alpha: 0.5),
+          disabledBackgroundColor:
+              const Color(0xFF4ECDC4).withValues(alpha: 0.5),
         ),
         child: _isProcessing
             ? const SizedBox(

@@ -40,7 +40,8 @@ class NetworthData {
     if (value == null || value.toString().isEmpty) return 0.0;
 
     // Remove currency symbols and spaces
-    final cleanValue = value.toString()
+    final cleanValue = value
+        .toString()
         .replaceAll('€', '')
         .replaceAll(',', '')
         .replaceAll(' ', '')

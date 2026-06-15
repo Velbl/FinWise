@@ -32,8 +32,28 @@ class FixedExpensesService {
     return expenses;
   }
 
+  /// Optional per-row notes (column C), keyed by category. Empty notes are
+  /// omitted. Returns null only when the table can't be read.
+  Future<Map<String, String>?> fetchFixedExpenseDescriptions() async {
+    final rows = await _client.read(
+      SheetSchema.rangeFixedExpensesTable,
+      unformatted: true,
+    );
+    if (rows == null || rows.isEmpty) return null;
+
+    final notes = <String, String>{};
+    for (final row in rows.skip(1)) {
+      if (rowIsEmpty(row)) continue;
+      final desc = asText(cellAt(row, 2));
+      if (desc.isNotEmpty) notes[asText(row[0])] = desc;
+    }
+    return notes;
+  }
+
   Future<bool> updateFixedExpensesInFinances(
-      Map<String, double> expenses) async {
+    Map<String, double> expenses, {
+    Map<String, String>? descriptions,
+  }) async {
     final loc = await _client.namedRange(SheetSchema.rangeFixedExpensesTable);
     if (loc == null) return false;
 
@@ -49,18 +69,20 @@ class FixedExpensesService {
       if (rowIsEmpty(row)) continue;
       final amount = asText(cellAt(row, 1));
       if (amount.startsWith('=')) {
-        autoRows.add([asText(row[0]), amount]);
+        // Preserve the auto row's existing note (column C), if any.
+        autoRows.add([asText(row[0]), amount, asText(cellAt(row, 2))]);
       }
     }
     final autoNames = autoRows.map((row) => row[0]).toSet();
 
     final data = <List<Object?>>[
       for (final entry in expenses.entries)
-        if (!autoNames.contains(entry.key)) [entry.key, entry.value],
+        if (!autoNames.contains(entry.key))
+          [entry.key, entry.value, descriptions?[entry.key] ?? ''],
       ...autoRows,
     ];
     while (data.length < loc.dataRowCount) {
-      data.add(['', '']);
+      data.add(['', '', '']);
     }
 
     return _client.write(
@@ -68,7 +90,7 @@ class FixedExpensesService {
         row1: loc.firstDataRow1,
         row2: loc.firstDataRow1 + data.length - 1,
         col1: 0,
-        col2: 1,
+        col2: 2,
       ),
       data,
     );

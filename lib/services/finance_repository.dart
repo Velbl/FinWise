@@ -159,8 +159,15 @@ class FinanceRepository {
   Future<Map<String, double>?> fetchFixedExpensesFromFinances() =>
       _fixedExpenses.fetchFixedExpensesFromFinances();
 
-  Future<bool> updateFixedExpensesInFinances(Map<String, double> expenses) =>
-      _fixedExpenses.updateFixedExpensesInFinances(expenses);
+  Future<Map<String, String>?> fetchFixedExpenseDescriptions() =>
+      _fixedExpenses.fetchFixedExpenseDescriptions();
+
+  Future<bool> updateFixedExpensesInFinances(
+    Map<String, double> expenses, {
+    Map<String, String>? descriptions,
+  }) =>
+      _fixedExpenses.updateFixedExpensesInFinances(expenses,
+          descriptions: descriptions);
 
   Future<bool> deleteFixedExpenseRow(String name) =>
       _fixedExpenses.deleteFixedExpenseRow(name);
@@ -215,6 +222,29 @@ class FinanceRepository {
 
   Future<bool> deleteInvestment(PortfolioInvestment investment) =>
       _portfolio.deleteInvestment(investment);
+
+  Future<bool> appendLedgerEntry({
+    required String holding,
+    required double amountEur,
+    required double units,
+    double price = 0,
+    double commission = 0,
+    DateTime? date,
+  }) =>
+      _portfolio.appendLedgerEntry(
+        holding: holding,
+        amountEur: amountEur,
+        units: units,
+        price: price,
+        commission: commission,
+        date: date,
+      );
+
+  Future<double> fetchContributionsThisMonth() =>
+      _portfolio.fetchContributionsThisMonth();
+
+  Future<double?> resolveTickerPrice(String ticker) =>
+      _portfolio.resolveTickerPrice(ticker);
 
   // -------------------------------------------------------------------
   // Performance — entirely formula-driven in v2026.3 (rows activate as Net

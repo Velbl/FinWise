@@ -117,17 +117,20 @@ class _AnalyticsChartState extends State<AnalyticsChart>
               touchTooltipData: LineTouchTooltipData(
                 tooltipBgColor: const Color(0xFF1E2432),
                 tooltipRoundedRadius: 12,
-                tooltipPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                tooltipPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 tooltipMargin: 8,
                 getTooltipItems: (List<LineBarSpot> touchedBarSpots) {
                   return touchedBarSpots.map((barSpot) {
                     final index = barSpot.x.toInt();
-                    final amount = barSpot.y / _animation.value; // Get original value
+                    final amount =
+                        barSpot.y / _animation.value; // Get original value
                     final period = index < widget.data.length
                         ? widget.data[index].label ?? ''
                         : '';
                     final hideValues = AppSettingsService().hideValues;
-                    final displayValue = hideValues ? '****' : _formatEuro(amount);
+                    final displayValue =
+                        hideValues ? '****' : _formatEuro(amount);
 
                     return LineTooltipItem(
                       displayValue,
@@ -151,7 +154,8 @@ class _AnalyticsChartState extends State<AnalyticsChart>
                   }).toList();
                 },
               ),
-              touchCallback: (FlTouchEvent event, LineTouchResponse? touchResponse) {
+              touchCallback:
+                  (FlTouchEvent event, LineTouchResponse? touchResponse) {
                 if (widget.onTouchCallback != null) {
                   if (touchResponse != null &&
                       touchResponse.lineBarSpots != null &&

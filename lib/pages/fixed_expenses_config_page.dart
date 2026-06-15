@@ -33,6 +33,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   final Map<String, double> _expenses = {};
+  final Map<String, String> _descriptions = {};
   bool _isLoading = true;
   String? _errorMessage;
   bool _hasChanges = false;
@@ -131,6 +132,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       setState(() {
         _expenses.clear();
         _expenses.addAll(cachedExpenses);
+        _descriptions
+          ..clear()
+          ..addAll(provider.fixedExpenseDescriptions ?? const {});
         _isLoading = false;
         _hasChanges = false;
       });
@@ -156,6 +160,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         setState(() {
           _expenses.clear();
           _expenses.addAll(expenses);
+          _descriptions
+            ..clear()
+            ..addAll(provider.fixedExpenseDescriptions ?? const {});
           _isLoading = false;
           _hasChanges = false;
         });
@@ -207,8 +214,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
 
     // Save in background without blocking UI
     try {
-      final success =
-          await _sheetsService.updateFixedExpensesInFinances(_expenses);
+      final success = await _sheetsService.updateFixedExpensesInFinances(
+          _expenses,
+          descriptions: _descriptions);
 
       if (success) {
         // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
@@ -291,6 +299,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   void _addExpense() {
     var category = '';
     final amountController = TextEditingController();
+    final descriptionController = TextEditingController();
 
     showDialog(
       context: context,
@@ -327,6 +336,21 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: descriptionController,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                ),
+              ),
+            ),
           ],
         ),
         actions: [
@@ -346,9 +370,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 // Convert from selected currency to EUR
                 final settings = AppSettingsService();
                 final amountInEur = settings.convertToEur(amount);
+                final desc = descriptionController.text.trim();
 
                 setState(() {
                   _expenses[trimmed] = amountInEur;
+                  if (desc.isEmpty) {
+                    _descriptions.remove(trimmed);
+                  } else {
+                    _descriptions[trimmed] = desc;
+                  }
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -367,6 +397,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   void _editExpense(String category, double amount) {
     var newName = category;
     final amountController = TextEditingController();
+    final descriptionController =
+        TextEditingController(text: _descriptions[category] ?? '');
 
     // Convert from EUR to selected currency for display
     final settings = AppSettingsService();
@@ -408,6 +440,21 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: descriptionController,
+              style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                enabledBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+                ),
+                focusedBorder: UnderlineInputBorder(
+                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                ),
+              ),
+            ),
           ],
         ),
         actions: [
@@ -426,13 +473,20 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               if (trimmed.isNotEmpty && newAmount != null && newAmount > 0) {
                 // Convert from selected currency to EUR
                 final amountInEur = settings.convertToEur(newAmount);
+                final desc = descriptionController.text.trim();
 
                 setState(() {
                   // Remove old entry if name changed
                   if (trimmed != category) {
                     _expenses.remove(category);
+                    _descriptions.remove(category);
                   }
                   _expenses[trimmed] = amountInEur;
+                  if (desc.isEmpty) {
+                    _descriptions.remove(trimmed);
+                  } else {
+                    _descriptions[trimmed] = desc;
+                  }
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -477,6 +531,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               final backupExpenses = Map<String, double>.from(_expenses);
               setState(() {
                 _expenses.remove(category);
+                _descriptions.remove(category);
                 _hasChanges =
                     false; // Mark as no changes since we're saving immediately
               });
@@ -513,7 +568,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 if (!deleteOk) {
                   // Fallback: full rewrite without the deleted entry
                   final batchOk = await _sheetsService
-                      .updateFixedExpensesInFinances(_expenses);
+                      .updateFixedExpensesInFinances(_expenses,
+                          descriptions: _descriptions);
                   if (!batchOk) throw Exception('Failed to delete expense');
                 }
 
@@ -941,13 +997,38 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                                   fontWeight: FontWeight.w500,
                                                 ),
                                               ),
-                                              subtitle: Text(
-                                                _formatNumber(amount),
-                                                style: const TextStyle(
-                                                  color: Color(0xFF4ECDC4),
-                                                  fontSize: 18,
-                                                  fontWeight: FontWeight.w600,
-                                                ),
+                                              subtitle: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    _formatNumber(amount),
+                                                    style: const TextStyle(
+                                                      color: Color(0xFF4ECDC4),
+                                                      fontSize: 18,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                  if ((_descriptions[
+                                                              category] ??
+                                                          '')
+                                                      .isNotEmpty)
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                              top: 2),
+                                                      child: Text(
+                                                        _descriptions[
+                                                            category]!,
+                                                        style: const TextStyle(
+                                                          color:
+                                                              Color(0xFF9CA3AF),
+                                                          fontSize: 12,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                ],
                                               ),
                                               trailing: Row(
                                                 mainAxisSize: MainAxisSize.min,

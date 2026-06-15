@@ -77,7 +77,8 @@ class GoogleSheetsService {
     required String sheetName,
     required int sourceRowNum,
     required List<int> destRowNums,
-    required List<int> formulaColumns, // 0-based column indices that contain formulas
+    required List<int>
+        formulaColumns, // 0-based column indices that contain formulas
   }) async {
     if (destRowNums.isEmpty || formulaColumns.isEmpty) return;
 
@@ -95,7 +96,8 @@ class GoogleSheetsService {
       // Fetch formulas from source row
       final startCol = colIndexToLetter(formulaColumns.first);
       final endCol = colIndexToLetter(formulaColumns.last);
-      final sourceRange = '$sheetName!$startCol$sourceRowNum:$endCol$sourceRowNum';
+      final sourceRange =
+          '$sheetName!$startCol$sourceRowNum:$endCol$sourceRowNum';
 
       final sourceFormulas = await _fetchFormulasFromRow(
         spreadsheetId: spreadsheetId,
@@ -124,11 +126,14 @@ class GoogleSheetsService {
 
             // Only process if it's a formula
             if (sourceFormula.startsWith('=')) {
-              final newFormula = _incrementFormulaRowReferences(sourceFormula, rowOffset);
+              final newFormula =
+                  _incrementFormulaRowReferences(sourceFormula, rowOffset);
 
               batchData.add(sheets.ValueRange.fromJson({
                 'range': '$sheetName!$colLetter$destRowNum',
-                'values': [[newFormula]],
+                'values': [
+                  [newFormula]
+                ],
               }));
             }
           }
@@ -381,7 +386,9 @@ class GoogleSheetsService {
 
       final sheetsApi = sheets.SheetsApi(client);
       final valueRange = sheets.ValueRange(
-        values: [[value]],
+        values: [
+          [value]
+        ],
       );
 
       await sheetsApi.spreadsheets.values.update(
@@ -581,7 +588,8 @@ class GoogleSheetsService {
         final amountValue = row[1];
 
         // Skip empty rows or header rows
-        if (name == null || name.isEmpty || name.toLowerCase() == 'total:') continue;
+        if (name == null || name.isEmpty || name.toLowerCase() == 'total:')
+          continue;
 
         // Parse amount
         final amount = amountValue is num
@@ -602,7 +610,8 @@ class GoogleSheetsService {
               final serial = double.tryParse(ts);
               if (serial != null && serial > 1000) {
                 final ms = ((serial - 25569) * 86400000).round();
-                lastUpdated = DateTime.fromMillisecondsSinceEpoch(ms).toIso8601String();
+                lastUpdated =
+                    DateTime.fromMillisecondsSinceEpoch(ms).toIso8601String();
               }
             }
           }
@@ -674,7 +683,9 @@ class GoogleSheetsService {
         // Find the last non-empty row
         for (int i = 0; i < checkResponse.values!.length; i++) {
           final row = checkResponse.values![i];
-          if (row.isNotEmpty && row[0] != null && row[0].toString().trim().isNotEmpty) {
+          if (row.isNotEmpty &&
+              row[0] != null &&
+              row[0].toString().trim().isNotEmpty) {
             lastRow = i + 2; // +2 because we start from row 2
           }
         }
@@ -692,7 +703,9 @@ class GoogleSheetsService {
           data: [
             sheets.ValueRange.fromJson({
               'range': '$sheetName!J$newRow:K$newRow',
-              'values': [[name, amount]],
+              'values': [
+                [name, amount]
+              ],
             }),
           ],
         ),
@@ -704,7 +717,9 @@ class GoogleSheetsService {
           data: [
             sheets.ValueRange.fromJson({
               'range': '$sheetName!N$newRow',
-              'values': [[now]],
+              'values': [
+                [now]
+              ],
             }),
           ],
         ),
@@ -931,7 +946,8 @@ class GoogleSheetsService {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) return false;
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null || metadata.sheets == null) return false;
 
       final financesSheet = metadata.sheets!.firstWhere(
@@ -955,7 +971,8 @@ class GoogleSheetsService {
       int rowIndex = -1; // 0-based sheet row index
       for (int i = 0; i < rows.length; i++) {
         if (rows[i].isNotEmpty && rows[i][0].toString().trim() == name) {
-          rowIndex = i + 1; // +1 because we start fetching from row 2 (index 1 in sheet)
+          rowIndex = i +
+              1; // +1 because we start fetching from row 2 (index 1 in sheet)
           break;
         }
       }
@@ -1003,7 +1020,8 @@ class GoogleSheetsService {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) return false;
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null || metadata.sheets == null) return false;
 
       final financesSheet = metadata.sheets!.firstWhere(
@@ -1081,7 +1099,9 @@ class GoogleSheetsService {
       final timestampRange = '$sheetName!M2';
       final timestampValueRange = sheets.ValueRange(
         range: timestampRange,
-        values: [[timestamp]],
+        values: [
+          [timestamp]
+        ],
       );
 
       await sheetsApi.spreadsheets.values.update(
@@ -1138,7 +1158,8 @@ class GoogleSheetsService {
 
       // Fetch Fixed Expenses table data (columns O=Name, P=Amount, Q2=Total)
       // Pre-configured expenses in O2:P10, user-added from O11 onwards
-      final range = '$sheetName!O2:P100'; // Fetch rows 2-100 (both pre-configured and user-added)
+      final range =
+          '$sheetName!O2:P100'; // Fetch rows 2-100 (both pre-configured and user-added)
 
       final response = await sheetsApi.spreadsheets.values.get(
         spreadsheet.id!,
@@ -1160,7 +1181,10 @@ class GoogleSheetsService {
         final amountValue = row[1];
 
         // Skip empty rows or header rows or Total row
-        if (name == null || name.isEmpty || name.toLowerCase() == 'total:' || name.toLowerCase() == 'name:') continue;
+        if (name == null ||
+            name.isEmpty ||
+            name.toLowerCase() == 'total:' ||
+            name.toLowerCase() == 'name:') continue;
 
         // Parse amount
         final amount = amountValue is num
@@ -1185,7 +1209,8 @@ class GoogleSheetsService {
   /// Takes a map of expense name to amount
   /// Ensure a "Loan: {name}" entry exists in Fixed Expenses with the given monthly payment.
   /// Creates it if absent, updates if the amount changed. Silently skips on failure.
-  Future<void> addOrUpdateLoanFixedExpense(String loanName, double monthlyPaymentEur) async {
+  Future<void> addOrUpdateLoanFixedExpense(
+      String loanName, double monthlyPaymentEur) async {
     try {
       final current = await fetchFixedExpensesFromFinances() ?? {};
       final key = 'Loan: $loanName';
@@ -1216,7 +1241,8 @@ class GoogleSheetsService {
     }
   }
 
-  Future<bool> updateFixedExpensesInFinances(Map<String, double> expenses) async {
+  Future<bool> updateFixedExpensesInFinances(
+      Map<String, double> expenses) async {
     try {
       // Get authenticated client
       final client = await GoogleAuthService().getAuthenticatedClient();
@@ -1281,7 +1307,9 @@ class GoogleSheetsService {
           // Update SUM formula
           sheets.ValueRange.fromJson({
             'range': '$sheetName!Q2',
-            'values': [[sumFormula]],
+            'values': [
+              [sumFormula]
+            ],
           }),
         ],
       );
@@ -1291,7 +1319,8 @@ class GoogleSheetsService {
         spreadsheet.id!,
       );
 
-      print('Batch updated ${expenses.length} fixed expenses + formula in ONE API call');
+      print(
+          'Batch updated ${expenses.length} fixed expenses + formula in ONE API call');
       return true;
     } catch (error) {
       print('Error updating fixed expenses in Finances sheet: $error');
@@ -1438,7 +1467,8 @@ class GoogleSheetsService {
       // Note: There might be "Life%" column, so we need exact match for "Life" only
       int lifeColumnIndex = -1;
       for (int j = 0; j < data[headerRowIndex].length; j++) {
-        final headerValue = data[headerRowIndex][j].toString().trim().toLowerCase();
+        final headerValue =
+            data[headerRowIndex][j].toString().trim().toLowerCase();
         // Match "Life" or "Life:" (case-insensitive), but not "Life%" or other variants
         if (headerValue == 'life' || headerValue == 'life:') {
           lifeColumnIndex = j;
@@ -1447,7 +1477,8 @@ class GoogleSheetsService {
       }
 
       if (lifeColumnIndex == -1) {
-        print('Life column not found in Plan table header. Header: ${data[headerRowIndex]}');
+        print(
+            'Life column not found in Plan table header. Header: ${data[headerRowIndex]}');
         return null;
       }
 
@@ -1473,7 +1504,8 @@ class GoogleSheetsService {
 
       // Get the Life value from the last row
       if (lifeColumnIndex >= data[lastRowIndex].length) {
-        print('Life column index $lifeColumnIndex is out of bounds for row $lastRowIndex');
+        print(
+            'Life column index $lifeColumnIndex is out of bounds for row $lastRowIndex');
         return null;
       }
 
@@ -1481,7 +1513,11 @@ class GoogleSheetsService {
       print('Life value from Plan sheet: $lifeValue');
 
       // Remove €, €, commas, and any whitespace before parsing
-      final cleanValue = lifeValue.replaceAll('€', '').replaceAll('€', '').replaceAll(',', '').trim();
+      final cleanValue = lifeValue
+          .replaceAll('€', '')
+          .replaceAll('€', '')
+          .replaceAll(',', '')
+          .trim();
       print('Cleaned Life value: $cleanValue');
       return double.tryParse(cleanValue);
     } catch (error) {
@@ -1553,7 +1589,8 @@ class GoogleSheetsService {
                 }
               }
 
-              if (isLifeExpensesTable || i < 10) { // Assume it's near the top
+              if (isLifeExpensesTable || i < 10) {
+                // Assume it's near the top
                 lifeExpensesHeaderIndex = i;
                 break;
               }
@@ -1571,7 +1608,8 @@ class GoogleSheetsService {
       // Find the "Total" column index
       int totalColumnIndex = -1;
       for (int j = 0; j < data[lifeExpensesHeaderIndex].length; j++) {
-        final cellValue = data[lifeExpensesHeaderIndex][j].toString().toLowerCase().trim();
+        final cellValue =
+            data[lifeExpensesHeaderIndex][j].toString().toLowerCase().trim();
         if (cellValue == 'total' || cellValue == 'total:') {
           totalColumnIndex = j;
           break;
@@ -1583,13 +1621,15 @@ class GoogleSheetsService {
         return null;
       }
 
-      print('Found Total column at index $totalColumnIndex in row $lifeExpensesHeaderIndex');
+      print(
+          'Found Total column at index $totalColumnIndex in row $lifeExpensesHeaderIndex');
 
       // Get the value from the row right after the header (should be the total)
       // Typically Life Expenses table has: Header row, then Total row
       int totalRowIndex = lifeExpensesHeaderIndex + 1;
 
-      if (totalRowIndex >= data.length || totalColumnIndex >= data[totalRowIndex].length) {
+      if (totalRowIndex >= data.length ||
+          totalColumnIndex >= data[totalRowIndex].length) {
         print('Total value row out of bounds');
         return null;
       }
@@ -1598,7 +1638,11 @@ class GoogleSheetsService {
       print('Actual Life expenses total: $totalValue');
 
       // Remove €, €, commas, and any whitespace before parsing
-      final cleanValue = totalValue.replaceAll('€', '').replaceAll('€', '').replaceAll(',', '').trim();
+      final cleanValue = totalValue
+          .replaceAll('€', '')
+          .replaceAll('€', '')
+          .replaceAll(',', '')
+          .trim();
       print('Cleaned actual Life value: $cleanValue');
       return double.tryParse(cleanValue);
     } catch (error) {
@@ -1617,7 +1661,8 @@ class GoogleSheetsService {
         return null;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null || metadata.sheets == null) {
         print('Unable to get spreadsheet metadata');
         return null;
@@ -1653,8 +1698,10 @@ class GoogleSheetsService {
             headerIndex = i;
             // Also verify Investment column header
             if (data[i].length > investmentColIndex) {
-              final investmentHeader = data[i][investmentColIndex].toString().toLowerCase().trim();
-              print('Found Performance header at row $i, Investment column header: "$investmentHeader"');
+              final investmentHeader =
+                  data[i][investmentColIndex].toString().toLowerCase().trim();
+              print(
+                  'Found Performance header at row $i, Investment column header: "$investmentHeader"');
             }
             break;
           }
@@ -1835,13 +1882,15 @@ class GoogleSheetsService {
           // Search each cell in the row for "Name" header
           for (int j = 0; j < data[i].length; j++) {
             final cellValue = data[i][j].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
 
             if (cellWithoutColon == 'name') {
               // Verify this is Portfolio table by checking next column for "Balance"
               if (j + 1 < data[i].length) {
                 final nextCell = data[i][j + 1].toString().toLowerCase().trim();
-                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                final nextCellWithoutColon =
+                    nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
                 if (nextCellWithoutColon == 'balance') {
                   portfolioRowIndex = i;
                   portfolioColIndex = j;
@@ -1860,7 +1909,8 @@ class GoogleSheetsService {
         return null;
       }
 
-      print('Portfolio table header at row $portfolioRowIndex, starting column $portfolioColIndex');
+      print(
+          'Portfolio table header at row $portfolioRowIndex, starting column $portfolioColIndex');
 
       // Parse data starting from the row after the header
       final investments = <PortfolioInvestment>[];
@@ -1895,13 +1945,16 @@ class GoogleSheetsService {
           // Extract the relevant columns starting from portfolioColIndex
           // Columns: Name (col+0), Balance (col+1), Total Invested (col+2), Total Balance (col+3), Profit (col+4)
           final portfolioRow = <dynamic>[];
-          for (int c = portfolioColIndex; c < row.length && c < portfolioColIndex + 5; c++) {
+          for (int c = portfolioColIndex;
+              c < row.length && c < portfolioColIndex + 5;
+              c++) {
             portfolioRow.add(row[c]);
           }
 
           final investment = PortfolioInvestment.fromRow(portfolioRow);
           investments.add(investment);
-          print('Parsed investment: ${investment.name} - ${investment.balance}');
+          print(
+              'Parsed investment: ${investment.name} - ${investment.balance}');
 
           // Parse summary from the first data row (summary values are in relative columns 2, 3, 4)
           if (summary == null) {
@@ -1944,12 +1997,14 @@ class GoogleSheetsService {
       if (data[i].isNotEmpty) {
         for (int j = 0; j < data[i].length; j++) {
           final cellValue = data[i][j].toString().toLowerCase().trim();
-          final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+          final cellWithoutColon =
+              cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
 
           if (cellWithoutColon == 'name') {
             if (j + 1 < data[i].length) {
               final nextCell = data[i][j + 1].toString().toLowerCase().trim();
-              final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+              final nextCellWithoutColon =
+                  nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
               if (nextCellWithoutColon == 'balance') {
                 return {'rowIndex': i, 'colIndex': j};
               }
@@ -1981,8 +2036,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -1996,7 +2054,8 @@ class GoogleSheetsService {
       final sheetName = financesSheet.properties?.title ?? 'Finances';
 
       // Fetch current data to find Portfolio table boundaries
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -2010,13 +2069,15 @@ class GoogleSheetsService {
         if (data[i].isNotEmpty) {
           for (int j = 0; j < data[i].length; j++) {
             final cellValue = data[i][j].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
 
             if (cellWithoutColon == 'name') {
               // Verify this is Portfolio table by checking next column for "Balance"
               if (j + 1 < data[i].length) {
                 final nextCell = data[i][j + 1].toString().toLowerCase().trim();
-                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                final nextCellWithoutColon =
+                    nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
                 if (nextCellWithoutColon == 'balance') {
                   portfolioHeaderRow = i;
                   portfolioColIndex = j;
@@ -2068,14 +2129,17 @@ class GoogleSheetsService {
       // Write columns at Portfolio table position (Name, Balance)
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[investment.name, investment.balance]],
+          'values': [
+            [investment.name, investment.balance]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!$colLetter$newRowNum:$colLetter2$newRowNum',
         valueInputOption: 'USER_ENTERED',
       );
 
-      print('Investment added successfully at row $newRowNum, columns $colLetter-$colLetter2');
+      print(
+          'Investment added successfully at row $newRowNum, columns $colLetter-$colLetter2');
       return true;
     } catch (error) {
       print('Error adding investment: $error');
@@ -2084,7 +2148,8 @@ class GoogleSheetsService {
   }
 
   /// Update an existing investment in the Portfolio table
-  Future<bool> updateInvestment(String oldName, PortfolioInvestment updatedInvestment) async {
+  Future<bool> updateInvestment(
+      String oldName, PortfolioInvestment updatedInvestment) async {
     try {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) {
@@ -2092,8 +2157,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -2107,7 +2175,8 @@ class GoogleSheetsService {
       final sheetName = financesSheet.properties?.title ?? 'Finances';
 
       // Fetch current data
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -2121,13 +2190,15 @@ class GoogleSheetsService {
         if (data[i].isNotEmpty) {
           for (int j = 0; j < data[i].length; j++) {
             final cellValue = data[i][j].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
 
             if (cellWithoutColon == 'name') {
               // Verify this is Portfolio table by checking next column for "Balance"
               if (j + 1 < data[i].length) {
                 final nextCell = data[i][j + 1].toString().toLowerCase().trim();
-                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                final nextCellWithoutColon =
+                    nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
                 if (nextCellWithoutColon == 'balance') {
                   portfolioHeaderRow = i;
                   portfolioColIndex = j;
@@ -2185,7 +2256,9 @@ class GoogleSheetsService {
       // Update the investment data at the correct column position
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[updatedInvestment.name, updatedInvestment.balance]],
+          'values': [
+            [updatedInvestment.name, updatedInvestment.balance]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!$colLetter$rowNum:$colLetter2$rowNum',
@@ -2210,8 +2283,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -2225,7 +2301,8 @@ class GoogleSheetsService {
       final sheetName = financesSheet.properties?.title ?? 'Finances';
 
       // Fetch current data
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -2239,13 +2316,15 @@ class GoogleSheetsService {
         if (data[i].isNotEmpty) {
           for (int j = 0; j < data[i].length; j++) {
             final cellValue = data[i][j].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
 
             if (cellWithoutColon == 'name') {
               // Verify this is Portfolio table by checking next column for "Balance"
               if (j + 1 < data[i].length) {
                 final nextCell = data[i][j + 1].toString().toLowerCase().trim();
-                final nextCellWithoutColon = nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
+                final nextCellWithoutColon =
+                    nextCell.replaceAll(RegExp(r'[:：∶]'), '').trim();
                 if (nextCellWithoutColon == 'balance') {
                   portfolioHeaderRow = i;
                   portfolioColIndex = j;
@@ -2307,7 +2386,8 @@ class GoogleSheetsService {
         '$sheetName!$colLetter$rowNum:$colLetter2$rowNum',
       );
 
-      print('Investment "${investment.name}" deleted successfully from row $rowNum');
+      print(
+          'Investment "${investment.name}" deleted successfully from row $rowNum');
       return true;
     } catch (error) {
       print('Error deleting investment: $error');
@@ -2410,7 +2490,8 @@ class GoogleSheetsService {
           final cleanValue = value.replaceAll(RegExp(r'[€$,%\s]'), '');
           final parsed = double.tryParse(cleanValue);
           if (parsed != null) {
-            print('Found value for $columnKey at index $index: $value -> $parsed');
+            print(
+                'Found value for $columnKey at index $index: $value -> $parsed');
             return parsed;
           }
         }
@@ -2450,7 +2531,8 @@ class GoogleSheetsService {
     required double savings,
     required double investmentsPercent,
     required double investments,
-    Map<String, dynamic>? planStructure, // Optional: pass cached structure to avoid refetch
+    Map<String, dynamic>?
+        planStructure, // Optional: pass cached structure to avoid refetch
   }) async {
     try {
       // Use provided structure or fetch if not available
@@ -2485,7 +2567,9 @@ class GoogleSheetsService {
           final range = '$sheetName!$colLetter${rowIndex + 1}';
           updates.add(sheets.ValueRange(
             range: range,
-            values: [[value]],
+            values: [
+              [value]
+            ],
           ));
         }
       }
@@ -2566,7 +2650,9 @@ class GoogleSheetsService {
         spreadsheetId: spreadsheet.id!,
       );
 
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return null;
       }
@@ -2638,7 +2724,7 @@ class GoogleSheetsService {
           // Parse the value (remove currency symbols, commas, etc.)
           final cleanedValue = valueStr
               .replaceAll(RegExp(r'[€$,\s]'), '')
-              .replaceAll('.', '')  // Remove thousand separators
+              .replaceAll('.', '') // Remove thousand separators
               .replaceAll(',', '.'); // Replace comma decimal with dot
 
           final amount = double.tryParse(cleanedValue);
@@ -2674,7 +2760,9 @@ class GoogleSheetsService {
         spreadsheetId: spreadsheet.id!,
       );
 
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -2726,9 +2814,12 @@ class GoogleSheetsService {
         final category = data[i][0].toString().trim().toLowerCase();
 
         // Check if this is a new section header
-        if (category == 'life' || category == 'total' ||
-            category == 'period' || category == 'incomes' ||
-            category == 'savings' || category == 'investments') {
+        if (category == 'life' ||
+            category == 'total' ||
+            category == 'period' ||
+            category == 'incomes' ||
+            category == 'savings' ||
+            category == 'investments') {
           expensesEndRow = i;
           break;
         }
@@ -2749,7 +2840,8 @@ class GoogleSheetsService {
 
       // Clear existing expenses data if any
       if (rowsToClear > 0) {
-        final clearRange = '$sheetName!A${expensesHeaderRow + 2}:B${expensesEndRow}';
+        final clearRange =
+            '$sheetName!A${expensesHeaderRow + 2}:B${expensesEndRow}';
 
         await sheetsApi.spreadsheets.values.clear(
           sheets.ClearValuesRequest(),
@@ -2764,7 +2856,8 @@ class GoogleSheetsService {
           return [entry.key, entry.value];
         }).toList();
 
-        final writeRange = '$sheetName!A${expensesHeaderRow + 2}:B${expensesHeaderRow + 1 + expenses.length}';
+        final writeRange =
+            '$sheetName!A${expensesHeaderRow + 2}:B${expensesHeaderRow + 1 + expenses.length}';
 
         await sheetsApi.spreadsheets.values.update(
           sheets.ValueRange(values: values),
@@ -2787,7 +2880,8 @@ class GoogleSheetsService {
 
   /// Recalculate the total expenses in the Plan table
   /// This updates the "expenses:" column in the current month row
-  Future<void> _recalculateExpensesInPlan(String spreadsheetId, String sheetName) async {
+  Future<void> _recalculateExpensesInPlan(
+      String spreadsheetId, String sheetName) async {
     try {
       // Fetch fixed expenses
       final fixedExpenses = await fetchFixedExpenses();
@@ -2798,7 +2892,8 @@ class GoogleSheetsService {
       }
 
       // Calculate total
-      final total = fixedExpenses.values.fold(0.0, (sum, amount) => sum + amount);
+      final total =
+          fixedExpenses.values.fold(0.0, (sum, amount) => sum + amount);
 
       // Find the current month row in the Plan table and update the expenses column
       final planData = await fetchCurrentMonthPlan();
@@ -2828,7 +2923,8 @@ class GoogleSheetsService {
 
       // Update the expenses value
       final columnLetter = String.fromCharCode(65 + expensesColIndex); // A=65
-      final updateRange = '$sheetName!$columnLetter${rowIndex + 1}'; // +1 for 1-based indexing
+      final updateRange =
+          '$sheetName!$columnLetter${rowIndex + 1}'; // +1 for 1-based indexing
 
       await updateCellValue(
         spreadsheetId: spreadsheetId,
@@ -2859,7 +2955,9 @@ class GoogleSheetsService {
         spreadsheetId: spreadsheet.id!,
       );
 
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return null;
       }
@@ -2902,10 +3000,12 @@ class GoogleSheetsService {
           if (data[i].isNotEmpty) {
             // Normalize: lowercase, trim, remove any type of colon character
             final cellValue = data[i][0].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
             if (cellWithoutColon == 'name') {
               goalsHeaderRow = i;
-              print('Found Goals table header at row $i in Goals sheet (cell value: "$cellValue")');
+              print(
+                  'Found Goals table header at row $i in Goals sheet (cell value: "$cellValue")');
               break;
             }
           }
@@ -2925,8 +3025,10 @@ class GoogleSheetsService {
       }
 
       if (goalsHeaderRow == -1) {
-        print('Goals ${isGoalsSheet ? "table" : "section"} not found. Searched ${data.length} rows.');
-        print('First 10 rows: ${data.take(10).map((row) => row.isNotEmpty ? row[0] : "empty").toList()}');
+        print(
+            'Goals ${isGoalsSheet ? "table" : "section"} not found. Searched ${data.length} rows.');
+        print(
+            'First 10 rows: ${data.take(10).map((row) => row.isNotEmpty ? row[0] : "empty").toList()}');
         return [];
       }
 
@@ -2935,7 +3037,8 @@ class GoogleSheetsService {
       // In Plan sheet: Row goalsHeaderRow = "Goals" section, goalsHeaderRow + 1 = headers, data starts at goalsHeaderRow + 2
       final List<Goal> goals = [];
 
-      final int dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      final int dataStartRow =
+          isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
       print('Reading goals starting from row $dataStartRow');
       print('Sheet has ${data.length} total rows');
 
@@ -2949,7 +3052,8 @@ class GoogleSheetsService {
 
         // Skip rows starting with "Name:" (duplicate header)
         final nameLower = name.toLowerCase();
-        final nameWithoutColon = nameLower.replaceAll(RegExp(r'[:：∶]'), '').trim();
+        final nameWithoutColon =
+            nameLower.replaceAll(RegExp(r'[:：∶]'), '').trim();
         if (nameWithoutColon == 'name') {
           continue;
         }
@@ -2973,43 +3077,65 @@ class GoogleSheetsService {
         // Columns: A=Name, B=Target price, C=Target date, D=Number of months left (calculated),
         //          E=Monthly savings (calculated), F=Amount saved, G=Remaining (calculated), H=Completed % (calculated)
         if (data[i].length >= 3) {
-          final targetPriceStr = data[i].length > 1 ? data[i][1].toString().trim() : '';
-          final targetDateStr = data[i].length > 2 ? data[i][2].toString().trim() : '';
-          final monthsLeftStr = data[i].length > 3 ? data[i][3].toString().trim() : '';
-          final monthlySavingsStr = data[i].length > 4 ? data[i][4].toString().trim() : '';
-          final amountSavedStr = data[i].length > 5 ? data[i][5].toString().trim() : '';
-          final remainingStr = data[i].length > 6 ? data[i][6].toString().trim() : '';
-          final completedStr = data[i].length > 7 ? data[i][7].toString().trim() : '';
+          final targetPriceStr =
+              data[i].length > 1 ? data[i][1].toString().trim() : '';
+          final targetDateStr =
+              data[i].length > 2 ? data[i][2].toString().trim() : '';
+          final monthsLeftStr =
+              data[i].length > 3 ? data[i][3].toString().trim() : '';
+          final monthlySavingsStr =
+              data[i].length > 4 ? data[i][4].toString().trim() : '';
+          final amountSavedStr =
+              data[i].length > 5 ? data[i][5].toString().trim() : '';
+          final remainingStr =
+              data[i].length > 6 ? data[i][6].toString().trim() : '';
+          final completedStr =
+              data[i].length > 7 ? data[i][7].toString().trim() : '';
 
           // Parse amounts
           final targetPrice = double.tryParse(
-                targetPriceStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                targetPriceStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
           final monthlySavings = double.tryParse(
-                monthlySavingsStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                monthlySavingsStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
           final amountSaved = double.tryParse(
-                amountSavedStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                amountSavedStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
           // Parse months left from Excel (calculated column D)
-          final monthsLeft = int.tryParse(monthsLeftStr.replaceAll(RegExp(r'[,\s]'), ''));
+          final monthsLeft =
+              int.tryParse(monthsLeftStr.replaceAll(RegExp(r'[,\s]'), ''));
 
           // Parse remaining amount from Excel (calculated column G)
           final remaining = double.tryParse(
-                remainingStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
-              );
+            remainingStr
+                .replaceAll(RegExp(r'[€$,\s%]'), '')
+                .replaceAll('.', '')
+                .replaceAll(',', '.'),
+          );
 
           // Parse completed percentage from Excel (calculated column H)
           // Handle both decimal (0.75) and percentage (75%) formats
           double? completedPercentage;
           if (completedStr.isNotEmpty) {
-            final cleanedStr = completedStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll(',', '.');
+            final cleanedStr = completedStr
+                .replaceAll(RegExp(r'[€$,\s%]'), '')
+                .replaceAll(',', '.');
             final parsed = double.tryParse(cleanedStr);
             if (parsed != null) {
               // If value is <= 1, it's a decimal (like 0.75 = 75%)
@@ -3024,7 +3150,8 @@ class GoogleSheetsService {
             targetDate = _parseTargetDate(targetDateStr);
           }
 
-          print('Parsed goal from row $i: $name, Target: $targetPrice, Saved: $amountSaved, Monthly: $monthlySavings, MonthsLeft: $monthsLeft, Completed: $completedPercentage%');
+          print(
+              'Parsed goal from row $i: $name, Target: $targetPrice, Saved: $amountSaved, Monthly: $monthlySavings, MonthsLeft: $monthsLeft, Completed: $completedPercentage%');
 
           goals.add(Goal(
             id: '${name}_$i', // Simple ID based on name and row
@@ -3038,11 +3165,13 @@ class GoogleSheetsService {
             remainingFromExcel: remaining,
           ));
         } else {
-          print('Skipping row $i: insufficient columns (${data[i].length} columns)');
+          print(
+              'Skipping row $i: insufficient columns (${data[i].length} columns)');
         }
       }
 
-      print('Fetched ${goals.length} goals: ${goals.map((g) => g.name).toList()}');
+      print(
+          'Fetched ${goals.length} goals: ${goals.map((g) => g.name).toList()}');
       return goals;
     } catch (error) {
       print('Error fetching goals: $error');
@@ -3067,7 +3196,9 @@ class GoogleSheetsService {
         spreadsheetId: spreadsheet.id!,
       );
 
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -3107,7 +3238,8 @@ class GoogleSheetsService {
       if (isGoalsSheet) {
         // In Goals sheet, look for "Name:" column header
         for (int i = 0; i < data.length; i++) {
-          if (data[i].isNotEmpty && data[i][0].toString().toLowerCase().trim() == 'name:') {
+          if (data[i].isNotEmpty &&
+              data[i][0].toString().toLowerCase().trim() == 'name:') {
             goalsHeaderRow = i;
             break;
           }
@@ -3166,7 +3298,8 @@ class GoogleSheetsService {
       // Prepare goals data - ONLY write to non-formula columns
       // Columns: A=Name, B=Target price, C=Target date, D=Months until target (formula), E=Monthly savings (formula), F=Amount saved, G=Remaining (formula), H=Completed % (formula)
       // Only write to A-C and F, skip D, E, G, H which are formulas
-      final dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      final dataStartRow =
+          isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
 
       final batchData = <sheets.ValueRange>[];
 
@@ -3178,7 +3311,8 @@ class GoogleSheetsService {
         // Format deadline as month/day/year if present
         String targetDateStr = '';
         if (goal.deadline != null) {
-          targetDateStr = '${goal.deadline!.month}/${goal.deadline!.day}/${goal.deadline!.year}';
+          targetDateStr =
+              '${goal.deadline!.month}/${goal.deadline!.day}/${goal.deadline!.year}';
         }
 
         // Write columns A-C (Name, Target price, Target date)
@@ -3263,8 +3397,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -3289,7 +3426,8 @@ class GoogleSheetsService {
       }
 
       // Fetch current data to find table boundaries
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -3301,7 +3439,8 @@ class GoogleSheetsService {
         for (int i = 0; i < data.length; i++) {
           if (data[i].isNotEmpty) {
             final cellValue = data[i][0].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
             if (cellWithoutColon == 'name') {
               goalsHeaderRow = i;
               break;
@@ -3326,7 +3465,8 @@ class GoogleSheetsService {
       }
 
       // Find the last row of goals data
-      final int dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      final int dataStartRow =
+          isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
       int lastDataRow = dataStartRow;
       for (int i = dataStartRow; i < data.length; i++) {
         if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
@@ -3335,9 +3475,14 @@ class GoogleSheetsService {
         // Check for section headers if in Plan sheet
         if (!isGoalsSheet) {
           final name = data[i][0].toString().trim().toLowerCase();
-          if (name == 'expenses' || name == 'life' || name == 'total' ||
-              name == 'period' || name == 'incomes' || name == 'savings' ||
-              name == 'investments' || name == 'loans') {
+          if (name == 'expenses' ||
+              name == 'life' ||
+              name == 'total' ||
+              name == 'period' ||
+              name == 'incomes' ||
+              name == 'savings' ||
+              name == 'investments' ||
+              name == 'loans') {
             break;
           }
         }
@@ -3384,20 +3529,28 @@ class GoogleSheetsService {
         sheetName: sheetName,
         sourceRowNum: sourceRowNum,
         destRowNums: [newRowNum],
-        formulaColumns: [3, 4, 6, 7], // D, E, G, H columns (Number of months, Monthly savings, Remaining, Completed)
+        formulaColumns: [
+          3,
+          4,
+          6,
+          7
+        ], // D, E, G, H columns (Number of months, Monthly savings, Remaining, Completed)
       );
 
       // Write the editable data to the new row
       // Columns: A=Name, B=Target price, C=Target date, F=Amount saved
       String targetDateStr = '';
       if (goal.deadline != null) {
-        targetDateStr = '${goal.deadline!.month}/${goal.deadline!.day}/${goal.deadline!.year}';
+        targetDateStr =
+            '${goal.deadline!.month}/${goal.deadline!.day}/${goal.deadline!.year}';
       }
 
       // Write columns A-C (Name, Target price, Target date)
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[goal.name, goal.targetAmount, targetDateStr]],
+          'values': [
+            [goal.name, goal.targetAmount, targetDateStr]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!A$newRowNum:C$newRowNum',
@@ -3407,7 +3560,9 @@ class GoogleSheetsService {
       // Write column F (Amount saved)
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[goal.currentAmount]],
+          'values': [
+            [goal.currentAmount]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!F$newRowNum',
@@ -3431,8 +3586,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -3457,7 +3615,8 @@ class GoogleSheetsService {
       }
 
       // Fetch current data to find the goal row
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -3469,7 +3628,8 @@ class GoogleSheetsService {
         for (int i = 0; i < data.length; i++) {
           if (data[i].isNotEmpty) {
             final cellValue = data[i][0].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
             if (cellWithoutColon == 'name') {
               goalsHeaderRow = i;
               break;
@@ -3494,7 +3654,8 @@ class GoogleSheetsService {
       }
 
       // Find the row with the goal to delete
-      final int dataStartRow = isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
+      final int dataStartRow =
+          isGoalsSheet ? goalsHeaderRow + 1 : goalsHeaderRow + 2;
       int rowToDelete = -1;
 
       for (int i = dataStartRow; i < data.length; i++) {
@@ -3507,9 +3668,14 @@ class GoogleSheetsService {
         // Check for section headers if in Plan sheet
         if (!isGoalsSheet) {
           final name = rowName.toLowerCase();
-          if (name == 'expenses' || name == 'life' || name == 'total' ||
-              name == 'period' || name == 'incomes' || name == 'savings' ||
-              name == 'investments' || name == 'loans') {
+          if (name == 'expenses' ||
+              name == 'life' ||
+              name == 'total' ||
+              name == 'period' ||
+              name == 'incomes' ||
+              name == 'savings' ||
+              name == 'investments' ||
+              name == 'loans') {
             break;
           }
         }
@@ -3563,7 +3729,8 @@ class GoogleSheetsService {
   }
 
   /// Update fixed expenses to include monthly amounts from goals
-  Future<void> _updateFixedExpensesWithGoals(String spreadsheetId, List<Goal> goals) async {
+  Future<void> _updateFixedExpensesWithGoals(
+      String spreadsheetId, List<Goal> goals) async {
     try {
       // Fetch current fixed expenses
       final fixedExpenses = await fetchFixedExpenses() ?? {};
@@ -3744,13 +3911,15 @@ class GoogleSheetsService {
       void calculateDifference(String columnKey, double newValue) {
         final colIndex = columnMap[columnKey];
         if (colIndex == null || colIndex >= values.length) {
-          print('Column $columnKey: index out of bounds or null (colIndex=$colIndex, values.length=${values.length})');
+          print(
+              'Column $columnKey: index out of bounds or null (colIndex=$colIndex, values.length=${values.length})');
           return;
         }
 
         // Read the raw value from spreadsheet
         final rawValue = values[colIndex];
-        print('Column $columnKey (index $colIndex): raw value from spreadsheet = $rawValue (type: ${rawValue.runtimeType})');
+        print(
+            'Column $columnKey (index $colIndex): raw value from spreadsheet = $rawValue (type: ${rawValue.runtimeType})');
 
         final oldValue = double.tryParse(rawValue.toString()) ?? 0.0;
         final difference = newValue - oldValue;
@@ -3761,7 +3930,8 @@ class GoogleSheetsService {
           'new': newValue,
         };
 
-        print('Column $columnKey: original=$oldValue, new=$newValue, diff=$difference');
+        print(
+            'Column $columnKey: original=$oldValue, new=$newValue, diff=$difference');
       }
 
       // Calculate differences for all columns
@@ -3782,7 +3952,8 @@ class GoogleSheetsService {
   /// This is called AFTER adding new row, to freeze the previous month's data
   /// For edited columns: shows =original+difference (e.g., =5000+300)
   /// For non-edited columns: shows just the value (e.g., 5000)
-  Future<bool> clearNetworthReferences(Map<String, Map<String, double>>? differences) async {
+  Future<bool> clearNetworthReferences(
+      Map<String, Map<String, double>>? differences) async {
     try {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) {
@@ -3842,7 +4013,8 @@ class GoogleSheetsService {
       // The previous month row is the second-to-last row
       // Current month is at: networthStartIndex + networthDataList.length
       // Previous month is at: networthStartIndex + networthDataList.length - 1
-      final previousMonthRowIndex = networthStartIndex + networthDataList.length - 1;
+      final previousMonthRowIndex =
+          networthStartIndex + networthDataList.length - 1;
 
       final client = await _authService.getAuthenticatedClient();
       if (client == null) {
@@ -3854,7 +4026,8 @@ class GoogleSheetsService {
 
       // IMPORTANT: Fetch previous month row's formulas and calculated values AFTER new row insertion
       // This ensures we get the RECALCULATED Savings value (which depends on other modified values)
-      final rowRange = '$sheetName!A${previousMonthRowIndex + 1}:H${previousMonthRowIndex + 1}';
+      final rowRange =
+          '$sheetName!A${previousMonthRowIndex + 1}:H${previousMonthRowIndex + 1}';
 
       // Get CURRENT calculated values (after formulas have recalculated)
       final currentValues = await sheetsApi.spreadsheets.values.get(
@@ -3870,8 +4043,10 @@ class GoogleSheetsService {
         valueRenderOption: 'FORMULA',
       );
 
-      if (currentValues.values == null || currentValues.values!.isEmpty ||
-          currentFormulas.values == null || currentFormulas.values!.isEmpty) {
+      if (currentValues.values == null ||
+          currentValues.values!.isEmpty ||
+          currentFormulas.values == null ||
+          currentFormulas.values!.isEmpty) {
         print('No values found in previous month row');
         return false;
       }
@@ -3880,7 +4055,8 @@ class GoogleSheetsService {
       final values = currentValues.values!.first;
       final formulas = currentFormulas.values!.first;
 
-      print('Freezing previous month row ${previousMonthRowIndex + 1} with recalculated values');
+      print(
+          'Freezing previous month row ${previousMonthRowIndex + 1} with recalculated values');
       print('Previous month row values: $values');
       print('Previous month row formulas: $formulas');
 
@@ -3923,7 +4099,8 @@ class GoogleSheetsService {
           if (columnName == 'savings') {
             // Always keep the original formula for Savings (difference goes to Life)
             newValue = formula;
-            print('Column $columnName: kept original formula (difference will be added to Life) -> $newValue');
+            print(
+                'Column $columnName: kept original formula (difference will be added to Life) -> $newValue');
           } else if (columnName == 'networth') {
             // Networth: Keep the original formula, add difference if user modified
             if (differences != null && differences.containsKey(columnName)) {
@@ -3938,7 +4115,8 @@ class GoogleSheetsService {
                 } else {
                   newValue = '$formula$diffInt'; // negative difference
                 }
-                print('Column $columnName: kept formula with adjustment -> $newValue');
+                print(
+                    'Column $columnName: kept formula with adjustment -> $newValue');
               } else {
                 // No adjustment - keep original formula
                 newValue = formula;
@@ -3947,25 +4125,29 @@ class GoogleSheetsService {
             } else {
               // No difference info - keep original formula
               newValue = formula;
-              print('Column $columnName: kept original formula (no diff info) -> $newValue');
+              print(
+                  'Column $columnName: kept original formula (no diff info) -> $newValue');
             }
           } else if (columnName == 'life') {
             // Life Expenses: Add Savings difference here instead of in Savings column
             // When Savings decreases (negative diff), Life Expenses increases (so we SUBTRACT the savings diff)
-            final savingsDiff = (differences != null && differences.containsKey('savings'))
-                ? differences['savings']!['difference']!
-                : 0.0;
-            final lifeDiff = (differences != null && differences.containsKey('life'))
-                ? differences['life']!['difference']!
-                : 0.0;
+            final savingsDiff =
+                (differences != null && differences.containsKey('savings'))
+                    ? differences['savings']!['difference']!
+                    : 0.0;
+            final lifeDiff =
+                (differences != null && differences.containsKey('life'))
+                    ? differences['life']!['difference']!
+                    : 0.0;
 
             // Total difference for Life = its own difference - Savings difference (opposite sign)
             final totalDifference = lifeDiff - savingsDiff;
 
             if (totalDifference != 0) {
-              final origInt = (differences != null && differences.containsKey('life'))
-                  ? differences['life']!['original']!.toInt()
-                  : (double.tryParse(value.toString())?.toInt() ?? 0);
+              final origInt =
+                  (differences != null && differences.containsKey('life'))
+                      ? differences['life']!['original']!.toInt()
+                      : (double.tryParse(value.toString())?.toInt() ?? 0);
               final diffInt = totalDifference.toInt();
 
               if (totalDifference > 0) {
@@ -3973,15 +4155,19 @@ class GoogleSheetsService {
               } else {
                 newValue = '=$origInt$diffInt';
               }
-              print('Column $columnName: value with Life diff ($lifeDiff) + Savings diff ($savingsDiff) = $totalDifference -> $newValue');
+              print(
+                  'Column $columnName: value with Life diff ($lifeDiff) + Savings diff ($savingsDiff) = $totalDifference -> $newValue');
             } else {
-              final valueInt = double.tryParse(value.toString())?.toInt() ?? value;
+              final valueInt =
+                  double.tryParse(value.toString())?.toInt() ?? value;
               newValue = valueInt;
               print('Column $columnName: no adjustment -> $newValue');
             }
           } else {
             // Other columns: Convert to value + difference
-            if (columnName != null && differences != null && differences.containsKey(columnName)) {
+            if (columnName != null &&
+                differences != null &&
+                differences.containsKey(columnName)) {
               final diff = differences[columnName]!;
               final difference = diff['difference']!;
               final originalValue = diff['original']!;
@@ -3995,12 +4181,15 @@ class GoogleSheetsService {
                 if (diffInt > 0) {
                   newValue = '=$origInt+$diffInt';
                 } else {
-                  newValue = '=$origInt$diffInt'; // diffInt is negative, includes the minus sign
+                  newValue =
+                      '=$origInt$diffInt'; // diffInt is negative, includes the minus sign
                 }
-                print('Column $columnName: formula with adjustment -> $newValue');
+                print(
+                    'Column $columnName: formula with adjustment -> $newValue');
               } else {
                 // No significant adjustment (rounds to 0) - just use the calculated value as integer
-                final valueInt = double.tryParse(value.toString())?.toInt() ?? value;
+                final valueInt =
+                    double.tryParse(value.toString())?.toInt() ?? value;
                 newValue = valueInt;
                 print('Column $columnName: no adjustment -> $newValue');
               }
@@ -4013,7 +4202,9 @@ class GoogleSheetsService {
 
           updates.add(sheets.ValueRange(
             range: '$sheetName!$colLetter${previousMonthRowIndex + 1}',
-            values: [[newValue]],
+            values: [
+              [newValue]
+            ],
           ));
         }
       }
@@ -4034,7 +4225,8 @@ class GoogleSheetsService {
         spreadsheet.id!,
       );
 
-      print('Successfully replaced ${updates.length} formulas with values in previous month (row ${previousMonthRowIndex + 1})');
+      print(
+          'Successfully replaced ${updates.length} formulas with values in previous month (row ${previousMonthRowIndex + 1})');
       return true;
     } catch (error) {
       print('Error clearing networth references: $error');
@@ -4088,7 +4280,8 @@ class GoogleSheetsService {
         final newRowIndex = rowIndex + 1; // Row to insert after current month
 
         // Get formulas from current row BEFORE insertion
-        final currentRowRange = '$financesSheetName!A${rowIndex + 1}:H${rowIndex + 1}';
+        final currentRowRange =
+            '$financesSheetName!A${rowIndex + 1}:H${rowIndex + 1}';
         final currentFormulas = await sheetsApi.spreadsheets.values.get(
           spreadsheet.id!,
           currentRowRange,
@@ -4123,7 +4316,8 @@ class GoogleSheetsService {
           spreadsheet.id!,
         );
 
-        print('Inserted new row at index $newRowIndex (row ${newRowIndex + 1})');
+        print(
+            'Inserted new row at index $newRowIndex (row ${newRowIndex + 1})');
 
         // Step 2: Prepare new row data by copying formulas and adjusting row references
         final newRowData = <dynamic>[];
@@ -4149,30 +4343,35 @@ class GoogleSheetsService {
         }
 
         // Step 3: Write the data to the inserted row (WITHOUT period first)
-        final range = '$financesSheetName!B${newRowIndex + 1}:H${newRowIndex + 1}'; // Columns B-H
+        final range =
+            '$financesSheetName!B${newRowIndex + 1}:H${newRowIndex + 1}'; // Columns B-H
         await sheetsApi.spreadsheets.values.update(
-          sheets.ValueRange(values: [newRowData.sublist(1)]), // Skip period column
+          sheets.ValueRange(
+              values: [newRowData.sublist(1)]), // Skip period column
           spreadsheet.id!,
           range,
           valueInputOption: 'USER_ENTERED',
         );
 
         // Step 4: Write the period separately to ensure it's set correctly
-        print('Setting period for new row ${newRowIndex + 1} to: $newMonthPeriod');
+        print(
+            'Setting period for new row ${newRowIndex + 1} to: $newMonthPeriod');
         await updateCellValue(
           spreadsheetId: spreadsheet.id!,
           range: '$financesSheetName!A${newRowIndex + 1}',
           value: newMonthPeriod,
         );
 
-        print('Successfully added new month row ${newRowIndex + 1} with period: $newMonthPeriod');
+        print(
+            'Successfully added new month row ${newRowIndex + 1} with period: $newMonthPeriod');
 
         // Verify the period was set correctly
         final verifyPeriod = await sheetsApi.spreadsheets.values.get(
           spreadsheet.id!,
           '$financesSheetName!A${newRowIndex + 1}',
         );
-        print('Verified period value in cell A${newRowIndex + 1}: ${verifyPeriod.values?.first.first}');
+        print(
+            'Verified period value in cell A${newRowIndex + 1}: ${verifyPeriod.values?.first.first}');
         print('Copied formulas: $newRowData');
 
         // Step 4: Set Life Expenses in new row to reference $L$2
@@ -4198,14 +4397,16 @@ class GoogleSheetsService {
         final newPlanRowIndex = rowIndex + 1;
 
         // Get formulas from current Plan row BEFORE insertion
-        final currentPlanRowRange = '$planSheetName!A${rowIndex + 1}:Z${rowIndex + 1}';
+        final currentPlanRowRange =
+            '$planSheetName!A${rowIndex + 1}:Z${rowIndex + 1}';
         final currentPlanFormulas = await sheetsApi.spreadsheets.values.get(
           spreadsheet.id!,
           currentPlanRowRange,
           valueRenderOption: 'FORMULA',
         );
 
-        if (currentPlanFormulas.values != null && currentPlanFormulas.values!.isNotEmpty) {
+        if (currentPlanFormulas.values != null &&
+            currentPlanFormulas.values!.isNotEmpty) {
           final planFormulas = currentPlanFormulas.values!.first;
 
           // Insert new row in Plan table
@@ -4228,7 +4429,8 @@ class GoogleSheetsService {
             spreadsheet.id!,
           );
 
-          print('Inserted new row in Plan table at index $newPlanRowIndex (row ${newPlanRowIndex + 1})');
+          print(
+              'Inserted new row in Plan table at index $newPlanRowIndex (row ${newPlanRowIndex + 1})');
 
           // Prepare new row data
           final newPlanRowData = <dynamic>[];
@@ -4238,7 +4440,8 @@ class GoogleSheetsService {
             } else {
               final formula = planFormulas[i].toString();
               if (formula.startsWith('=')) {
-                final incrementedFormula = _incrementFormulaReferences(formula, 1);
+                final incrementedFormula =
+                    _incrementFormulaReferences(formula, 1);
                 newPlanRowData.add(incrementedFormula);
               } else if (formula.isNotEmpty) {
                 newPlanRowData.add(formula);
@@ -4249,7 +4452,8 @@ class GoogleSheetsService {
           }
 
           // Write data to inserted row
-          final planRange = '$planSheetName!A${newPlanRowIndex + 1}:${String.fromCharCode(65 + newPlanRowData.length - 1)}${newPlanRowIndex + 1}';
+          final planRange =
+              '$planSheetName!A${newPlanRowIndex + 1}:${String.fromCharCode(65 + newPlanRowData.length - 1)}${newPlanRowIndex + 1}';
           await sheetsApi.spreadsheets.values.update(
             sheets.ValueRange(values: [newPlanRowData]),
             spreadsheet.id!,
@@ -4257,10 +4461,12 @@ class GoogleSheetsService {
             valueInputOption: 'USER_ENTERED',
           );
 
-          print('Successfully added new Plan row ${newPlanRowIndex + 1} with formulas');
+          print(
+              'Successfully added new Plan row ${newPlanRowIndex + 1} with formulas');
 
           // Apply number formatting
-          await _formatPlanRow(spreadsheet.id!, planSheetName, newPlanRowIndex, planData);
+          await _formatPlanRow(
+              spreadsheet.id!, planSheetName, newPlanRowIndex, planData);
         }
       }
 
@@ -4317,7 +4523,8 @@ class GoogleSheetsService {
       if (columnMap == null) return;
 
       // Get the sheet ID
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheetId);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheetId);
       if (metadata == null || metadata.sheets == null) return;
 
       final sheet = metadata.sheets!.firstWhere(
@@ -4413,7 +4620,8 @@ class GoogleSheetsService {
       final sheetsApi = sheets.SheetsApi(client);
 
       // Get the sheet ID
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheetId);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheetId);
       if (metadata == null || metadata.sheets == null) return;
 
       final sheet = metadata.sheets!.firstWhere(
@@ -4528,7 +4736,8 @@ class GoogleSheetsService {
         (sheet) => sheet.properties?.title?.toLowerCase() == 'performance',
         orElse: () => metadata.sheets!.first,
       );
-      final performanceSheetName = performanceSheet.properties?.title ?? 'Performance';
+      final performanceSheetName =
+          performanceSheet.properties?.title ?? 'Performance';
       final performanceSheetId = performanceSheet.properties?.sheetId;
 
       if (performanceSheetId == null) {
@@ -4550,7 +4759,8 @@ class GoogleSheetsService {
       // Find the Performance table header (look for "Period" or first non-empty row)
       int performanceHeaderIndex = -1;
       for (int i = 0; i < data.length; i++) {
-        if (data[i].isNotEmpty && data[i][0].toString().toLowerCase().trim().contains('period')) {
+        if (data[i].isNotEmpty &&
+            data[i][0].toString().toLowerCase().trim().contains('period')) {
           performanceHeaderIndex = i;
           break;
         }
@@ -4573,14 +4783,16 @@ class GoogleSheetsService {
       final newRowIndex = lastPerformanceRow + 1;
 
       // Get formulas from the last Performance row BEFORE insertion
-      final lastRowRange = '$performanceSheetName!A${lastPerformanceRow + 1}:Z${lastPerformanceRow + 1}';
+      final lastRowRange =
+          '$performanceSheetName!A${lastPerformanceRow + 1}:Z${lastPerformanceRow + 1}';
       final lastRowFormulas = await sheetsApi.spreadsheets.values.get(
         spreadsheet.id!,
         lastRowRange,
         valueRenderOption: 'FORMULA',
       );
 
-      if (lastRowFormulas.values != null && lastRowFormulas.values!.isNotEmpty) {
+      if (lastRowFormulas.values != null &&
+          lastRowFormulas.values!.isNotEmpty) {
         final formulas = lastRowFormulas.values!.first;
 
         // Insert new row in Performance table
@@ -4603,7 +4815,8 @@ class GoogleSheetsService {
           spreadsheet.id!,
         );
 
-        print('Inserted new row in Performance sheet at index $newRowIndex (row ${newRowIndex + 1})');
+        print(
+            'Inserted new row in Performance sheet at index $newRowIndex (row ${newRowIndex + 1})');
 
         // Use the passed period parameter (the correctly calculated next month)
         final currentPeriod = newPeriod ?? '';
@@ -4616,7 +4829,8 @@ class GoogleSheetsService {
           } else {
             final formula = formulas[i].toString();
             if (formula.startsWith('=')) {
-              final incrementedFormula = _incrementFormulaReferences(formula, 1);
+              final incrementedFormula =
+                  _incrementFormulaReferences(formula, 1);
               newPerformanceRowData.add(incrementedFormula);
             } else if (formula.isNotEmpty) {
               newPerformanceRowData.add(formula);
@@ -4627,7 +4841,8 @@ class GoogleSheetsService {
         }
 
         // Write data to inserted row
-        final performanceRange = '$performanceSheetName!A${newRowIndex + 1}:${String.fromCharCode(65 + newPerformanceRowData.length - 1)}${newRowIndex + 1}';
+        final performanceRange =
+            '$performanceSheetName!A${newRowIndex + 1}:${String.fromCharCode(65 + newPerformanceRowData.length - 1)}${newRowIndex + 1}';
         await sheetsApi.spreadsheets.values.update(
           sheets.ValueRange(values: [newPerformanceRowData]),
           spreadsheet.id!,
@@ -4635,10 +4850,12 @@ class GoogleSheetsService {
           valueInputOption: 'USER_ENTERED',
         );
 
-        print('Successfully added new Performance row ${newRowIndex + 1} with formulas');
+        print(
+            'Successfully added new Performance row ${newRowIndex + 1} with formulas');
 
         // Apply formatting
-        await _formatPerformanceRow(spreadsheet.id!, performanceSheetName, newRowIndex, performanceHeaderIndex, data);
+        await _formatPerformanceRow(spreadsheet.id!, performanceSheetName,
+            newRowIndex, performanceHeaderIndex, data);
       }
 
       return true;
@@ -4664,7 +4881,9 @@ class GoogleSheetsService {
         spreadsheetId: spreadsheet.id!,
       );
 
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return null;
       }
@@ -4706,10 +4925,12 @@ class GoogleSheetsService {
           if (data[i].isNotEmpty) {
             // Normalize: lowercase, trim, remove any type of colon character
             final cellValue = data[i][0].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
             if (cellWithoutColon == 'name') {
               loansHeaderRow = i;
-              print('Found Loans table header at row $i in Loans sheet (cell value: "$cellValue")');
+              print(
+                  'Found Loans table header at row $i in Loans sheet (cell value: "$cellValue")');
               break;
             }
           }
@@ -4729,8 +4950,10 @@ class GoogleSheetsService {
       }
 
       if (loansHeaderRow == -1) {
-        print('Loans ${isLoansSheet ? "table" : "section"} not found. Searched ${data.length} rows.');
-        print('First 10 rows: ${data.take(10).map((row) => row.isNotEmpty ? row[0] : "empty").toList()}');
+        print(
+            'Loans ${isLoansSheet ? "table" : "section"} not found. Searched ${data.length} rows.');
+        print(
+            'First 10 rows: ${data.take(10).map((row) => row.isNotEmpty ? row[0] : "empty").toList()}');
         return [];
       }
 
@@ -4739,7 +4962,8 @@ class GoogleSheetsService {
       // In Plan sheet: Row loansHeaderRow = "Loans" section, loansHeaderRow + 1 = headers, data starts at loansHeaderRow + 2
       final List<Loan> loans = [];
 
-      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      final int dataStartRow =
+          isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
       print('Reading loans starting from row $dataStartRow');
       print('Sheet has ${data.length} total rows');
 
@@ -4753,7 +4977,8 @@ class GoogleSheetsService {
 
         // Skip rows starting with "Name:" (duplicate header)
         final nameLower = name.toLowerCase();
-        final nameWithoutColon = nameLower.replaceAll(RegExp(r'[:：∶]'), '').trim();
+        final nameWithoutColon =
+            nameLower.replaceAll(RegExp(r'[:：∶]'), '').trim();
         if (nameWithoutColon == 'name') {
           continue;
         }
@@ -4777,18 +5002,29 @@ class GoogleSheetsService {
         // Columns: A=Name, B=Principal amount, C=Target date, D=Number of months left (calculated),
         //          E=Monthly payment (calculated), F=Interest rate, G=Outstanding (calculated), H=Total paid, I=Completed (calculated)
         if (data[i].length >= 3) {
-          final principalStr = data[i].length > 1 ? data[i][1].toString().trim() : '';
-          final targetDateStr = data[i].length > 2 ? data[i][2].toString().trim() : '';
-          final monthsLeftStr = data[i].length > 3 ? data[i][3].toString().trim() : '';
-          final monthlyPaymentStr = data[i].length > 4 ? data[i][4].toString().trim() : '';
-          final rateStr = data[i].length > 5 ? data[i][5].toString().trim() : '';
-          final outstandingStr = data[i].length > 6 ? data[i][6].toString().trim() : '';
-          final totalPaidStr = data[i].length > 7 ? data[i][7].toString().trim() : '';
-          final completedStr = data[i].length > 8 ? data[i][8].toString().trim() : '';
+          final principalStr =
+              data[i].length > 1 ? data[i][1].toString().trim() : '';
+          final targetDateStr =
+              data[i].length > 2 ? data[i][2].toString().trim() : '';
+          final monthsLeftStr =
+              data[i].length > 3 ? data[i][3].toString().trim() : '';
+          final monthlyPaymentStr =
+              data[i].length > 4 ? data[i][4].toString().trim() : '';
+          final rateStr =
+              data[i].length > 5 ? data[i][5].toString().trim() : '';
+          final outstandingStr =
+              data[i].length > 6 ? data[i][6].toString().trim() : '';
+          final totalPaidStr =
+              data[i].length > 7 ? data[i][7].toString().trim() : '';
+          final completedStr =
+              data[i].length > 8 ? data[i][8].toString().trim() : '';
 
           // Parse amounts and numbers
           final principal = double.tryParse(
-                principalStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                principalStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
@@ -4799,25 +5035,37 @@ class GoogleSheetsService {
           }
 
           // Parse months left (calculated column D)
-          final monthsLeft = int.tryParse(monthsLeftStr.replaceAll(RegExp(r'[,\s]'), ''));
+          final monthsLeft =
+              int.tryParse(monthsLeftStr.replaceAll(RegExp(r'[,\s]'), ''));
 
           final monthlyPayment = double.tryParse(
-                monthlyPaymentStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                monthlyPaymentStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
           final rate = double.tryParse(
-                rateStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll(',', '.'),
+                rateStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
           final outstanding = double.tryParse(
-                outstandingStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                outstandingStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
           final totalPaid = double.tryParse(
-                totalPaidStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll('.', '').replaceAll(',', '.'),
+                totalPaidStr
+                    .replaceAll(RegExp(r'[€$,\s%]'), '')
+                    .replaceAll('.', '')
+                    .replaceAll(',', '.'),
               ) ??
               0.0;
 
@@ -4825,7 +5073,9 @@ class GoogleSheetsService {
           // Handle both decimal (0.75) and percentage (75%) formats
           double? completedPercentage;
           if (completedStr.isNotEmpty) {
-            final cleanedStr = completedStr.replaceAll(RegExp(r'[€$,\s%]'), '').replaceAll(',', '.');
+            final cleanedStr = completedStr
+                .replaceAll(RegExp(r'[€$,\s%]'), '')
+                .replaceAll(',', '.');
             final parsed = double.tryParse(cleanedStr);
             if (parsed != null) {
               // If value is <= 1, it's a decimal (like 0.75 = 75%)
@@ -4834,7 +5084,8 @@ class GoogleSheetsService {
             }
           }
 
-          print('Parsed loan from row $i: $name, Principal: $principal, TargetDate: $targetDate, MonthsLeft: $monthsLeft, Monthly: $monthlyPayment, Rate: $rate%, Outstanding: $outstanding, TotalPaid: $totalPaid, Completed: $completedPercentage%');
+          print(
+              'Parsed loan from row $i: $name, Principal: $principal, TargetDate: $targetDate, MonthsLeft: $monthsLeft, Monthly: $monthlyPayment, Rate: $rate%, Outstanding: $outstanding, TotalPaid: $totalPaid, Completed: $completedPercentage%');
 
           loans.add(Loan(
             id: '${name}_$i', // Simple ID based on name and row
@@ -4851,7 +5102,8 @@ class GoogleSheetsService {
         }
       }
 
-      print('Fetched ${loans.length} loans: ${loans.map((l) => l.name).toList()}');
+      print(
+          'Fetched ${loans.length} loans: ${loans.map((l) => l.name).toList()}');
       return loans;
     } catch (error) {
       print('Error fetching loans: $error');
@@ -4876,7 +5128,9 @@ class GoogleSheetsService {
         spreadsheetId: spreadsheet.id!,
       );
 
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -4917,7 +5171,8 @@ class GoogleSheetsService {
         // In Loans sheet, look for "Name:" column header to identify header row
         loansHeaderRow = -1;
         for (int i = 0; i < data.length; i++) {
-          if (data[i].isNotEmpty && data[i][0].toString().toLowerCase().trim() == 'name:') {
+          if (data[i].isNotEmpty &&
+              data[i][0].toString().toLowerCase().trim() == 'name:') {
             loansHeaderRow = i;
             print('Found Loans table header at row $i in Loans sheet');
             break;
@@ -4949,7 +5204,8 @@ class GoogleSheetsService {
       }
 
       // Find where the loans data ends
-      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      final int dataStartRow =
+          isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
       int loansEndRow = dataStartRow;
       for (int i = dataStartRow; i < data.length; i++) {
         if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
@@ -5001,7 +5257,8 @@ class GoogleSheetsService {
         // Format target date as month/day/year if present
         String targetDateStr = '';
         if (loan.targetDate != null) {
-          targetDateStr = '${loan.targetDate!.month}/${loan.targetDate!.day}/${loan.targetDate!.year}';
+          targetDateStr =
+              '${loan.targetDate!.month}/${loan.targetDate!.day}/${loan.targetDate!.year}';
         }
 
         // Write columns A-C (Name, Principal amount, Target date)
@@ -5071,7 +5328,12 @@ class GoogleSheetsService {
           sheetName: sheetName,
           sourceRowNum: sourceRowNum,
           destRowNums: newRowNums,
-          formulaColumns: [3, 4, 6, 8], // D, E, G, I columns (Months left, Monthly Payment, Outstanding, Completed %)
+          formulaColumns: [
+            3,
+            4,
+            6,
+            8
+          ], // D, E, G, I columns (Months left, Monthly Payment, Outstanding, Completed %)
         );
       }
 
@@ -5093,8 +5355,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -5119,7 +5384,8 @@ class GoogleSheetsService {
       }
 
       // Fetch current data to find table boundaries
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -5131,7 +5397,8 @@ class GoogleSheetsService {
         for (int i = 0; i < data.length; i++) {
           if (data[i].isNotEmpty) {
             final cellValue = data[i][0].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
             if (cellWithoutColon == 'name') {
               loansHeaderRow = i;
               break;
@@ -5156,7 +5423,8 @@ class GoogleSheetsService {
       }
 
       // Find the last row of loans data
-      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      final int dataStartRow =
+          isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
       int lastDataRow = dataStartRow;
       for (int i = dataStartRow; i < data.length; i++) {
         if (data[i].isEmpty || data[i][0].toString().trim().isEmpty) {
@@ -5165,8 +5433,14 @@ class GoogleSheetsService {
         // Check for section headers if in Plan sheet
         if (!isLoansSheet) {
           final name = data[i][0].toString().trim().toLowerCase();
-          if (name == 'goals' || name == 'expenses' || name == 'life' || name == 'total' ||
-              name == 'period' || name == 'incomes' || name == 'savings' || name == 'investments') {
+          if (name == 'goals' ||
+              name == 'expenses' ||
+              name == 'life' ||
+              name == 'total' ||
+              name == 'period' ||
+              name == 'incomes' ||
+              name == 'savings' ||
+              name == 'investments') {
             break;
           }
         }
@@ -5213,20 +5487,28 @@ class GoogleSheetsService {
         sheetName: sheetName,
         sourceRowNum: sourceRowNum,
         destRowNums: [newRowNum],
-        formulaColumns: [3, 4, 6, 8], // D, E, G, I columns (Months left, Monthly Payment, Outstanding, Completed %)
+        formulaColumns: [
+          3,
+          4,
+          6,
+          8
+        ], // D, E, G, I columns (Months left, Monthly Payment, Outstanding, Completed %)
       );
 
       // Write the editable data to the new row
       // Columns: A=Name, B=Principal amount, C=Target date, F=Interest rate, H=Total paid
       String targetDateStr = '';
       if (loan.targetDate != null) {
-        targetDateStr = '${loan.targetDate!.month}/${loan.targetDate!.day}/${loan.targetDate!.year}';
+        targetDateStr =
+            '${loan.targetDate!.month}/${loan.targetDate!.day}/${loan.targetDate!.year}';
       }
 
       // Write columns A-C (Name, Principal amount, Target date)
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[loan.name, loan.principalAmount, targetDateStr]],
+          'values': [
+            [loan.name, loan.principalAmount, targetDateStr]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!A$newRowNum:C$newRowNum',
@@ -5236,7 +5518,9 @@ class GoogleSheetsService {
       // Write column F (Interest rate) - Excel expects decimal format (0.05 for 5%)
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[loan.interestRate / 100]],
+          'values': [
+            [loan.interestRate / 100]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!F$newRowNum',
@@ -5246,7 +5530,9 @@ class GoogleSheetsService {
       // Write column H (Total paid)
       await sheetsApi.spreadsheets.values.update(
         sheets.ValueRange.fromJson({
-          'values': [[loan.totalPaymentsMade]],
+          'values': [
+            [loan.totalPaymentsMade]
+          ],
         }),
         spreadsheet.id!,
         '$sheetName!H$newRowNum',
@@ -5270,8 +5556,11 @@ class GoogleSheetsService {
         return false;
       }
 
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
-      if (metadata == null || metadata.sheets == null || metadata.sheets!.isEmpty) {
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      if (metadata == null ||
+          metadata.sheets == null ||
+          metadata.sheets!.isEmpty) {
         print('No sheets found in spreadsheet');
         return false;
       }
@@ -5296,7 +5585,8 @@ class GoogleSheetsService {
       }
 
       // Fetch current data to find the loan row
-      final data = await fetchSheetData(spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
+      final data = await fetchSheetData(
+          spreadsheetId: spreadsheet.id!, range: '$sheetName!A:Z');
       if (data == null || data.isEmpty) {
         print('No data found in $sheetName sheet');
         return false;
@@ -5308,7 +5598,8 @@ class GoogleSheetsService {
         for (int i = 0; i < data.length; i++) {
           if (data[i].isNotEmpty) {
             final cellValue = data[i][0].toString().toLowerCase().trim();
-            final cellWithoutColon = cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
+            final cellWithoutColon =
+                cellValue.replaceAll(RegExp(r'[:：∶]'), '').trim();
             if (cellWithoutColon == 'name') {
               loansHeaderRow = i;
               break;
@@ -5333,7 +5624,8 @@ class GoogleSheetsService {
       }
 
       // Find the row with the loan to delete
-      final int dataStartRow = isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
+      final int dataStartRow =
+          isLoansSheet ? loansHeaderRow + 1 : loansHeaderRow + 2;
       int rowToDelete = -1;
 
       for (int i = dataStartRow; i < data.length; i++) {
@@ -5346,8 +5638,14 @@ class GoogleSheetsService {
         // Check for section headers if in Plan sheet
         if (!isLoansSheet) {
           final name = rowName.toLowerCase();
-          if (name == 'goals' || name == 'expenses' || name == 'life' || name == 'total' ||
-              name == 'period' || name == 'incomes' || name == 'savings' || name == 'investments') {
+          if (name == 'goals' ||
+              name == 'expenses' ||
+              name == 'life' ||
+              name == 'total' ||
+              name == 'period' ||
+              name == 'incomes' ||
+              name == 'savings' ||
+              name == 'investments') {
             break;
           }
         }
@@ -5414,7 +5712,8 @@ class GoogleSheetsService {
       }
 
       // Get sheet metadata to find the correct sheet name
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null || metadata.sheets == null) {
         print('Could not get spreadsheet metadata');
         return [];
@@ -5431,7 +5730,8 @@ class GoogleSheetsService {
 
       final sheetName = planSheet.properties?.title ?? 'Compounding Plan';
       final sheetNameLower = sheetName.toLowerCase();
-      if (sheetNameLower != 'compounding plan' && sheetNameLower != 'compoundingplan') {
+      if (sheetNameLower != 'compounding plan' &&
+          sheetNameLower != 'compoundingplan') {
         print('Compounding Plan sheet not found');
         return [];
       }
@@ -5481,7 +5781,8 @@ class GoogleSheetsService {
 
         try {
           final year = CompoundingPlanYear.fromRow(data[i]);
-          print('  Parsed Plan year ${year.calendarYear}: invested=${year.invested}, principal=${year.principalAmount}, interest=${year.forecastedInterest}');
+          print(
+              '  Parsed Plan year ${year.calendarYear}: invested=${year.invested}, principal=${year.principalAmount}, interest=${year.forecastedInterest}');
           planYears.add(year);
         } catch (e) {
           print('Error parsing CompoundingPlan row $i: $e');
@@ -5497,7 +5798,8 @@ class GoogleSheetsService {
   }
 
   /// Fetch Compounding Performance data from CompoundingPerformance or Compounding Performance sheet
-  Future<List<CompoundingPerformanceYear>?> fetchCompoundingPerformance() async {
+  Future<List<CompoundingPerformanceYear>?>
+      fetchCompoundingPerformance() async {
     try {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) {
@@ -5506,7 +5808,8 @@ class GoogleSheetsService {
       }
 
       // Get sheet metadata to find the correct sheet name
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null || metadata.sheets == null) {
         print('Could not get spreadsheet metadata');
         return [];
@@ -5516,14 +5819,17 @@ class GoogleSheetsService {
       final perfSheet = metadata.sheets!.firstWhere(
         (s) {
           final title = s.properties?.title?.toLowerCase() ?? '';
-          return title == 'compounding performance' || title == 'compoundingperformance';
+          return title == 'compounding performance' ||
+              title == 'compoundingperformance';
         },
         orElse: () => metadata.sheets!.first,
       );
 
-      final sheetName = perfSheet.properties?.title ?? 'Compounding Performance';
+      final sheetName =
+          perfSheet.properties?.title ?? 'Compounding Performance';
       final sheetNameLower = sheetName.toLowerCase();
-      if (sheetNameLower != 'compounding performance' && sheetNameLower != 'compoundingperformance') {
+      if (sheetNameLower != 'compounding performance' &&
+          sheetNameLower != 'compoundingperformance') {
         print('Compounding Performance sheet not found');
         return [];
       }
@@ -5573,7 +5879,8 @@ class GoogleSheetsService {
 
         try {
           final year = CompoundingPerformanceYear.fromRow(data[i]);
-          print('  Parsed Perf year ${year.calendarYear} (${year.yearLabel}): invested=${year.totalInvested}, principal=${year.totalPrincipalAmount}, interest=${year.totalInterestReal}');
+          print(
+              '  Parsed Perf year ${year.calendarYear} (${year.yearLabel}): invested=${year.totalInvested}, principal=${year.totalPrincipalAmount}, interest=${year.totalInterestReal}');
           perfYears.add(year);
         } catch (e) {
           print('Error parsing CompoundingPerformance row $i: $e');
@@ -5589,7 +5896,8 @@ class GoogleSheetsService {
   }
 
   /// Update Compounding Plan with new data (replaces all rows)
-  Future<bool> updateCompoundingPlan(List<CompoundingPlanYear> planYears) async {
+  Future<bool> updateCompoundingPlan(
+      List<CompoundingPlanYear> planYears) async {
     try {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) {
@@ -5606,7 +5914,8 @@ class GoogleSheetsService {
       final sheetsApi = sheets.SheetsApi(client);
 
       // Get sheet metadata to find sheet ID
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null) return false;
 
       // Find sheet - try both "Compounding Plan" (with space) and "CompoundingPlan" (without space)
@@ -5620,7 +5929,8 @@ class GoogleSheetsService {
 
       final sheetName = planSheet?.properties?.title ?? '';
       final sheetNameLower = sheetName.toLowerCase();
-      if (sheetNameLower != 'compounding plan' && sheetNameLower != 'compoundingplan') {
+      if (sheetNameLower != 'compounding plan' &&
+          sheetNameLower != 'compoundingplan') {
         print('Compounding Plan sheet not found');
         return false;
       }
@@ -5692,7 +6002,8 @@ class GoogleSheetsService {
   }
 
   /// Add a performance year to CompoundingPerformance sheet
-  Future<bool> addCompoundingPerformanceYear(CompoundingPerformanceYear year) async {
+  Future<bool> addCompoundingPerformanceYear(
+      CompoundingPerformanceYear year) async {
     try {
       final spreadsheet = await findSpreadsheetByName('FinWise');
       if (spreadsheet == null) {
@@ -5709,21 +6020,24 @@ class GoogleSheetsService {
       final sheetsApi = sheets.SheetsApi(client);
 
       // Get sheet metadata
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null) return false;
 
       // Find sheet - try both "Compounding Performance" (with space) and "CompoundingPerformance" (without space)
       final perfSheet = metadata.sheets?.firstWhere(
         (s) {
           final title = s.properties?.title?.toLowerCase() ?? '';
-          return title == 'compounding performance' || title == 'compoundingperformance';
+          return title == 'compounding performance' ||
+              title == 'compoundingperformance';
         },
         orElse: () => metadata.sheets!.first,
       );
 
       final sheetName = perfSheet?.properties?.title ?? '';
       final sheetNameLower = sheetName.toLowerCase();
-      if (sheetNameLower != 'compounding performance' && sheetNameLower != 'compoundingperformance') {
+      if (sheetNameLower != 'compounding performance' &&
+          sheetNameLower != 'compoundingperformance') {
         print('Compounding Performance sheet not found');
         return false;
       }
@@ -5742,10 +6056,12 @@ class GoogleSheetsService {
       if (existingData != null) {
         for (int i = 0; i < existingData.length; i++) {
           if (existingData[i].isNotEmpty) {
-            final firstCell = existingData[i][0].toString().toLowerCase().trim();
+            final firstCell =
+                existingData[i][0].toString().toLowerCase().trim();
             if (firstCell == 'year') {
               headerRow = i;
-            } else if (headerRow > 0 && existingData[i][0].toString().trim().isNotEmpty) {
+            } else if (headerRow > 0 &&
+                existingData[i][0].toString().trim().isNotEmpty) {
               lastDataRow = i;
             }
           }
@@ -5808,21 +6124,24 @@ class GoogleSheetsService {
       final sheetsApi = sheets.SheetsApi(client);
 
       // Get sheet metadata
-      final metadata = await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
+      final metadata =
+          await getSpreadsheetMetadata(spreadsheetId: spreadsheet.id!);
       if (metadata == null) return false;
 
       // Find sheet - try both "Compounding Performance" (with space) and "CompoundingPerformance" (without space)
       final perfSheet = metadata.sheets?.firstWhere(
         (s) {
           final title = s.properties?.title?.toLowerCase() ?? '';
-          return title == 'compounding performance' || title == 'compoundingperformance';
+          return title == 'compounding performance' ||
+              title == 'compoundingperformance';
         },
         orElse: () => metadata.sheets!.first,
       );
 
       final sheetName = perfSheet?.properties?.title ?? '';
       final sheetNameLower = sheetName.toLowerCase();
-      if (sheetNameLower != 'compounding performance' && sheetNameLower != 'compoundingperformance') {
+      if (sheetNameLower != 'compounding performance' &&
+          sheetNameLower != 'compoundingperformance') {
         print('Compounding Performance sheet not found');
         return false;
       }

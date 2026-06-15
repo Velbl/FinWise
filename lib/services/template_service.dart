@@ -30,6 +30,7 @@ class TemplateService {
   static const int goalRows = 30;
   static const int loanRows = 20;
   static const int portfolioRows = 40;
+  static const int contributionRows = 300;
   static const int performanceRows = 100;
   static const int projectionRows = 50;
 
@@ -37,7 +38,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.3.0';
+  static const String templateVersion = '2026.5.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -233,11 +234,13 @@ class TemplateService {
         sheet(SheetSchema.loans, 8, tab: purple, rows: loanRows + 10, cols: 11),
         sheet(SheetSchema.portfolio, 9,
             tab: green, rows: portfolioRows + 10, cols: 14),
-        sheet(SheetSchema.performance, 10,
+        sheet(SheetSchema.contributions, 10,
+            tab: green, rows: contributionRows + 10, cols: 6),
+        sheet(SheetSchema.performance, 11,
             tab: blue, rows: performanceRows + 10, cols: 18),
-        sheet(SheetSchema.projection, 11,
+        sheet(SheetSchema.projection, 12,
             tab: green, rows: projectionRows + 10, cols: 18),
-        sheet(SheetSchema.appMeta, 12, rows: 20, cols: 4, hidden: true),
+        sheet(SheetSchema.appMeta, 13, rows: 20, cols: 4, hidden: true),
       ],
     );
   }
@@ -396,7 +399,14 @@ class TemplateService {
   List<sheets.ValueRange> _portfolioValues() {
     const sheet = SheetSchema.portfolio;
     const last = portfolioRows + 1;
+    const c = SheetSchema.contributions;
     return [
+      // Units & Invested derive from the Contributions ledger (SUMIF by the
+      // holding's Name), so the app only ever appends ledger rows.
+      _formulaColumn(sheet, 2, portfolioRows,
+          (r) => _guarded(r, "SUMIF('$c'!\$B:\$B,A$r,'$c'!\$D:\$D)")),
+      _formulaColumn(sheet, 5, portfolioRows,
+          (r) => _guarded(r, "SUMIF('$c'!\$B:\$B,A$r,'$c'!\$C:\$C)")),
       _formulaColumn(sheet, 3, portfolioRows,
           (r) => _guarded(r, 'IF(B$r="","",GOOGLEFINANCE(B$r,"price"))')),
       // Balance defaults to Units*Price for ticker rows; users overwrite
@@ -1020,6 +1030,207 @@ class TemplateService {
     return true;
   }
 
+  /// In-place upgrade of an ALREADY-v2026.3 sheet to the contributions model
+  /// (template 2026.4.0): adds the Contributions ledger sheet + named range,
+  /// widens Fixed Expenses to include the Description column, and switches
+  /// Portfolio Units/Invested to SUMIF-over-the-ledger formulas. Seeds the
+  /// ledger from the sheet's existing per-holding Units/Invested (spread over
+  /// prior months) so nothing zeroes out. Idempotent: if Contributions already
+  /// exists it re-asserts the formulas/header without re-seeding.
+  Future<bool> upgradeActiveSheetToContributions() async {
+    final client = await _authService.getAuthenticatedClient();
+    if (client == null) return false;
+    final spreadsheetId = await SheetsClient().activeSpreadsheetId();
+    if (spreadsheetId == null) return false;
+    final api = sheets.SheetsApi(client);
+
+    final meta = await api.spreadsheets.get(
+      spreadsheetId,
+      $fields: 'sheets(properties(sheetId,title)),'
+          'namedRanges(namedRangeId,name,range)',
+    );
+    final sheetsList = meta.sheets ?? <sheets.Sheet>[];
+    final ids = <String, int>{
+      for (final s in sheetsList)
+        if (s.properties?.title != null && s.properties?.sheetId != null)
+          s.properties!.title!: s.properties!.sheetId!,
+    };
+    // Must look like a v2026.3 sheet.
+    if (!ids.containsKey(SheetSchema.portfolio) ||
+        !ids.containsKey(SheetSchema.fixedExpenses)) {
+      return false;
+    }
+    final contributionsExists = ids.containsKey(SheetSchema.contributions);
+
+    // Read existing per-holding Units (C) / Invested (F) before they become
+    // formulas, to seed the ledger (only when creating the sheet fresh).
+    final seedRows = <List<Object?>>[];
+    if (!contributionsExists) {
+      final pf = await api.spreadsheets.values.get(
+        spreadsheetId,
+        SheetSchema.rangePortfolioTable,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+      double cell(List<dynamic> row, int i) {
+        if (i >= row.length) return 0.0;
+        final v = row[i];
+        if (v is num) return v.toDouble();
+        return double.tryParse(v.toString().replaceAll(',', '.')) ?? 0.0;
+      }
+
+      // Spread over the number of tracked Net Worth months (bounded).
+      var months = 12;
+      final nw = await api.spreadsheets.values.get(
+        spreadsheetId,
+        SheetSchema.rangeNetWorthTable,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+      final nwCount = (nw.values ?? [])
+          .skip(1)
+          .where((r) => r.isNotEmpty && r[0].toString().trim().isNotEmpty)
+          .length;
+      if (nwCount >= 1) months = nwCount;
+      if (months > 24) months = 24;
+
+      final now = DateTime.now();
+      String two(int n) => n.toString().padLeft(2, '0');
+      for (final row in (pf.values ?? []).skip(1)) {
+        if (row.isEmpty || row[0].toString().trim().isEmpty) continue;
+        final name = row[0].toString().trim();
+        final units = cell(row, 2);
+        final invested = cell(row, 5);
+        if (invested <= 0 && units <= 0) continue;
+        // Average price per unit (cost basis already excludes commission here).
+        final avgPrice = units > 0 ? invested / units : 0.0;
+        for (var k = 0; k < months; k++) {
+          final d = DateTime(now.year, now.month - 1 - k, 1);
+          seedRows.add([
+            '${d.year}-${two(d.month)}-${two(d.day)}',
+            name,
+            invested / months,
+            units / months,
+            avgPrice,
+            0,
+          ]);
+        }
+      }
+    }
+
+    // ---- Structural changes (add sheet, named ranges). ----
+    final structural = <sheets.Request>[];
+    if (!contributionsExists) {
+      final newSheetId = (ids.values.isEmpty
+              ? 0
+              : ids.values.reduce((a, b) => a > b ? a : b)) +
+          1;
+      structural.add(sheets.Request(
+        addSheet: sheets.AddSheetRequest(
+          properties: sheets.SheetProperties(
+            sheetId: newSheetId,
+            title: SheetSchema.contributions,
+            tabColor: _hex('2ECC71'),
+            gridProperties: sheets.GridProperties(
+                rowCount: contributionRows + 10, columnCount: 6),
+          ),
+        ),
+      ));
+      structural.add(sheets.Request(
+        addNamedRange: sheets.AddNamedRangeRequest(
+          namedRange: sheets.NamedRange(
+            name: SheetSchema.rangeContributionsTable,
+            range: _range(newSheetId,
+                r1: 1, r2: contributionRows + 1, c1: 0, c2: 5),
+          ),
+        ),
+      ));
+    } else {
+      // Already upgraded to the A:D ledger — widen it to A:F (Price,
+      // Commission) so the new blotter columns are covered.
+      final cNamed = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
+        (nr) => nr.name == SheetSchema.rangeContributionsTable,
+        orElse: sheets.NamedRange.new,
+      );
+      if (cNamed.namedRangeId != null &&
+          (cNamed.range?.endColumnIndex ?? 0) < 6) {
+        structural.add(sheets.Request(
+          updateNamedRange: sheets.UpdateNamedRangeRequest(
+            namedRange: sheets.NamedRange(
+              namedRangeId: cNamed.namedRangeId,
+              name: SheetSchema.rangeContributionsTable,
+              range: sheets.GridRange(
+                sheetId: cNamed.range!.sheetId,
+                startRowIndex: cNamed.range!.startRowIndex,
+                endRowIndex: cNamed.range!.endRowIndex,
+                startColumnIndex: 0,
+                endColumnIndex: 6,
+              ),
+            ),
+            fields: 'range',
+          ),
+        ));
+      }
+    }
+    // Widen FixedExpenses_Table to include the Description column (A:C).
+    final feNamed = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
+      (nr) => nr.name == SheetSchema.rangeFixedExpensesTable,
+      orElse: sheets.NamedRange.new,
+    );
+    if (feNamed.namedRangeId != null &&
+        (feNamed.range?.endColumnIndex ?? 0) < 3) {
+      structural.add(sheets.Request(
+        updateNamedRange: sheets.UpdateNamedRangeRequest(
+          namedRange: sheets.NamedRange(
+            namedRangeId: feNamed.namedRangeId,
+            name: SheetSchema.rangeFixedExpensesTable,
+            range: sheets.GridRange(
+              sheetId: feNamed.range!.sheetId,
+              startRowIndex: feNamed.range!.startRowIndex,
+              endRowIndex: feNamed.range!.endRowIndex,
+              startColumnIndex: 0,
+              endColumnIndex: 3,
+            ),
+          ),
+          fields: 'range',
+        ),
+      ));
+    }
+    if (structural.isNotEmpty) {
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(requests: structural),
+        spreadsheetId,
+      );
+    }
+
+    // ---- Value writes (formulas, headers, ledger seed). ----
+    final c = SheetSchema.contributions;
+    final values = <sheets.ValueRange>[
+      // Portfolio Units (C) & Invested (F) → ledger SUMIF (leave D/E/G/H).
+      _formulaColumn(SheetSchema.portfolio, 2, portfolioRows,
+          (r) => _guarded(r, "SUMIF('$c'!\$B:\$B,A$r,'$c'!\$D:\$D)")),
+      _formulaColumn(SheetSchema.portfolio, 5, portfolioRows,
+          (r) => _guarded(r, "SUMIF('$c'!\$B:\$B,A$r,'$c'!\$C:\$C)")),
+      // Fixed Expenses Description header.
+      sheets.ValueRange(
+          range: "'${SheetSchema.fixedExpenses}'!C1",
+          values: const [
+            ['Description']
+          ]),
+      // Ledger header (incl. the Price/Commission blotter columns).
+      sheets.ValueRange(range: "'$c'!A1", values: const [
+        ['Date', 'Holding', 'Amount', 'Units', 'Price', 'Commission']
+      ]),
+    ];
+    if (seedRows.isNotEmpty) {
+      values.add(sheets.ValueRange(range: "'$c'!A2", values: seedRows));
+    }
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'USER_ENTERED', data: values),
+      spreadsheetId,
+    );
+    return true;
+  }
+
   /// Spending-by-category helper block (Spending Log H:I) feeding the
   /// dashboard pie chart. Categories mirror the Settings list, so user
   /// edits there flow through automatically.
@@ -1235,6 +1446,8 @@ class TemplateService {
         return loanRows;
       case SheetSchema.portfolio:
         return portfolioRows;
+      case SheetSchema.contributions:
+        return contributionRows;
       case SheetSchema.performance:
         return performanceRows;
       case SheetSchema.projection:

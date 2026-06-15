@@ -5,8 +5,8 @@ import 'package:fin_wise/services/sheet_schema.dart';
 void main() {
   group('SheetSchema integrity', () {
     test('tab order and sheet map agree', () {
-      expect(SheetSchema.sheetOrder, hasLength(13));
-      expect(SheetSchema.sheetOrder.toSet(), hasLength(13));
+      expect(SheetSchema.sheetOrder, hasLength(14));
+      expect(SheetSchema.sheetOrder.toSet(), hasLength(14));
       expect(SheetSchema.sheets.keys.toSet(), SheetSchema.sheetOrder.toSet());
 
       for (final entry in SheetSchema.sheets.entries) {

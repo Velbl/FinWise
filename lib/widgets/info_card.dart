@@ -214,7 +214,8 @@ class GoalProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     // If progress >= 1.0, goal is met (green), otherwise red
     final isGoalMet = progress >= 1.0;
-    final progressColor = isGoalMet ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final progressColor =
+        isGoalMet ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
     final displayProgress = progress.clamp(0.0, 1.0);
 
     return Center(
@@ -615,12 +616,14 @@ class PortfolioCard extends StatelessWidget {
     // Calculate profit amount
     final profitAmount = (totalBalance ?? 0) - (totalInvested ?? 0);
     // Net Worth green for positive, Life expenses red for negative (for profit indicator)
-    final profitColor = isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
+    final profitColor =
+        isPositive ? const Color(0xFF4ECDC4) : const Color(0xFFFF6B6B);
     // Purple for the trendline (matching app theme)
     const portfolioLineColor = Color(0xFFB084CC);
 
     // Check if we have enough history data for sparkline
-    final hasHistory = portfolioHistory != null && portfolioHistory!.length >= 2;
+    final hasHistory =
+        portfolioHistory != null && portfolioHistory!.length >= 2;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,

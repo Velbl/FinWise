@@ -258,6 +258,42 @@ class SettingsButton extends StatelessWidget {
               ),
             ),
           ),
+        // Dev-only: upgrade an already-v2026.3 sheet to the contributions
+        // model (adds Contributions sheet, widens Fixed Expenses, switches
+        // Portfolio Units/Invested to ledger formulas, seeds the ledger).
+        if (kDebugMode)
+          PopupMenuItem<String>(
+            enabled: false,
+            child: InkWell(
+              onTap: () {
+                Navigator.pop(context);
+                _upgradeContributions(context);
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 8,
+                  horizontal: 12,
+                ),
+                child: const Row(
+                  children: [
+                    Icon(
+                      Icons.upgrade,
+                      color: Color(0xFFFFB84D),
+                      size: 20,
+                    ),
+                    SizedBox(width: 12),
+                    Text(
+                      'Upgrade sheet to contributions (dev)',
+                      style: TextStyle(
+                        color: Color(0xFFFFB84D),
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         // Dev-only: migrate the live v2026.2 sheet to v2026.3 (Phase 3).
         if (kDebugMode)
           PopupMenuItem<String>(
@@ -357,6 +393,41 @@ class SettingsButton extends StatelessWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Rewriting the formula failed: $e'),
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 8),
+        ),
+      );
+    }
+  }
+
+  Future<void> _upgradeContributions(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(
+      const SnackBar(
+        content:
+            Text('Upgrading sheet: adding Contributions ledger & seeding…'),
+        duration: Duration(seconds: 40),
+      ),
+    );
+
+    try {
+      final ok = await TemplateService().upgradeActiveSheetToContributions();
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(ok
+              ? 'Sheet upgraded — Contributions ledger added and seeded. '
+                  'Pull to refresh the app.'
+              : 'Could not upgrade (is the active sheet v2026.3?).'),
+          backgroundColor: ok ? const Color(0xFF4ECDC4) : Colors.red,
+          duration: const Duration(seconds: 6),
+        ),
+      );
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Upgrade failed: $e'),
           backgroundColor: Colors.red,
           duration: const Duration(seconds: 8),
         ),

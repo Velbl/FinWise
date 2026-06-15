@@ -3,12 +3,14 @@ class Loan {
   final String name;
   final double principalAmount;
   final DateTime? targetDate; // Target date for loan payoff
-  final int? monthsLeft; // From Excel "Number of months left" column (calculated)
+  final int?
+      monthsLeft; // From Excel "Number of months left" column (calculated)
   final double monthlyPayment; // From Excel (calculated)
   final double interestRate; // Editable
   final double outstandingBalance; // From Excel (calculated)
   final double totalPaymentsMade; // Editable - main column user updates monthly
-  final double? completedFromExcel; // From Excel "Completed" column (percentage)
+  final double?
+      completedFromExcel; // From Excel "Completed" column (percentage)
 
   Loan({
     required this.id,
@@ -48,7 +50,8 @@ class Loan {
     final now = DateTime.now();
     if (targetDate!.isBefore(now)) return 0;
 
-    int months = (targetDate!.year - now.year) * 12 + (targetDate!.month - now.month);
+    int months =
+        (targetDate!.year - now.year) * 12 + (targetDate!.month - now.month);
     if (targetDate!.day < now.day) {
       months--;
     }
@@ -60,13 +63,17 @@ class Loan {
       id: map['id'] as String,
       name: map['name'] as String,
       principalAmount: (map['principalAmount'] as num).toDouble(),
-      targetDate: map['targetDate'] != null ? DateTime.parse(map['targetDate'] as String) : null,
+      targetDate: map['targetDate'] != null
+          ? DateTime.parse(map['targetDate'] as String)
+          : null,
       monthsLeft: map['monthsLeft'] as int?,
       monthlyPayment: (map['monthlyPayment'] as num).toDouble(),
       interestRate: (map['interestRate'] as num).toDouble(),
       outstandingBalance: (map['outstandingBalance'] as num).toDouble(),
       totalPaymentsMade: (map['totalPaymentsMade'] as num).toDouble(),
-      completedFromExcel: map['completedFromExcel'] != null ? (map['completedFromExcel'] as num).toDouble() : null,
+      completedFromExcel: map['completedFromExcel'] != null
+          ? (map['completedFromExcel'] as num).toDouble()
+          : null,
     );
   }
 

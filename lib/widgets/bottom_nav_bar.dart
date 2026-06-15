@@ -92,7 +92,8 @@ class _NavBarItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected ? const Color(0xFF4ECDC4) : Colors.white.withOpacity(0.4);
+    final color =
+        isSelected ? const Color(0xFF4ECDC4) : Colors.white.withOpacity(0.4);
 
     // Center tab with circle background
     if (isCenter && isSelected) {

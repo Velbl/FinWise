@@ -17,7 +17,8 @@ class GoogleDriveService {
       print('DEBUG: Getting authenticated client...');
       final client = await _authService.getAuthenticatedClient();
       if (client == null) {
-        print('ERROR: Authentication client is null - user may not be signed in');
+        print(
+            'ERROR: Authentication client is null - user may not be signed in');
         throw Exception('Not authenticated. Please sign in first.');
       }
 
@@ -26,7 +27,8 @@ class GoogleDriveService {
 
       // Search for existing folder
       print('DEBUG: Searching for existing Loan Offers folder...');
-      final query = "name='Loan Offers' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+      final query =
+          "name='Loan Offers' and mimeType='application/vnd.google-apps.folder' and trashed=false";
       final fileList = await driveApi.files.list(
         q: query,
         spaces: 'drive',
@@ -60,7 +62,8 @@ class GoogleDriveService {
     required String fileName,
   }) async {
     try {
-      print('DEBUG: Starting Excel upload for $fileName (${fileBytes.length} bytes)');
+      print(
+          'DEBUG: Starting Excel upload for $fileName (${fileBytes.length} bytes)');
       final client = await _authService.getAuthenticatedClient();
       if (client == null) {
         throw Exception('Not authenticated');
@@ -80,7 +83,8 @@ class GoogleDriveService {
       final fileMetadata = drive.File()
         ..name = fileName
         ..parents = [folderId]
-        ..mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        ..mimeType =
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
       // Upload file
       print('DEBUG: Starting upload...');

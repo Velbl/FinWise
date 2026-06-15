@@ -106,6 +106,7 @@ class SheetSchema {
   static const String goals = 'Goals';
   static const String loans = 'Loans';
   static const String portfolio = 'Portfolio';
+  static const String contributions = 'Contributions';
   static const String performance = 'Performance';
   static const String projection = 'Projection';
   static const String appMeta = '_App';
@@ -122,6 +123,7 @@ class SheetSchema {
     goals,
     loans,
     portfolio,
+    contributions,
     performance,
     projection,
     appMeta,
@@ -140,6 +142,7 @@ class SheetSchema {
   static const String rangeLoansTable = 'Loans_Table';
   static const String rangePortfolioTable = 'Portfolio_Table';
   static const String rangePortfolioTotals = 'Portfolio_Totals';
+  static const String rangeContributionsTable = 'Contributions_Table';
   static const String rangePerformanceTable = 'Performance_Table';
   static const String rangeProjectionTable = 'Projection_Table';
   static const String rangeSettingsCurrency = 'Settings_Currency';
@@ -209,6 +212,7 @@ class SheetSchema {
     columns: [
       ColumnSpec(0, 'Category', CellRole.input, CellFormat.text),
       ColumnSpec(1, 'Monthly Amount', CellRole.input, CellFormat.currency),
+      ColumnSpec(2, 'Description', CellRole.input, CellFormat.text),
     ],
   );
 
@@ -281,15 +285,41 @@ class SheetSchema {
     columns: [
       ColumnSpec(0, 'Name', CellRole.input, CellFormat.text),
       ColumnSpec(1, 'Ticker', CellRole.input, CellFormat.text),
-      ColumnSpec(2, 'Units', CellRole.input, CellFormat.number),
+      // Units & Invested are derived from the append-only Contributions
+      // ledger (SUMIF by holding name) — the app never writes them directly,
+      // which is what makes contributions idempotent.
+      ColumnSpec(2, 'Units', CellRole.formula, CellFormat.number,
+          formulaTemplate:
+              "=IF(A{row}=\"\",\"\",SUMIF('Contributions'!\$B:\$B,A{row},'Contributions'!\$D:\$D))"),
       ColumnSpec(3, 'Live Price', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=IF(B{row}="","",GOOGLEFINANCE(B{row},"price"))'),
       ColumnSpec(4, 'Balance', CellRole.input, CellFormat.currency),
-      ColumnSpec(5, 'Invested', CellRole.input, CellFormat.currency),
+      ColumnSpec(5, 'Invested', CellRole.formula, CellFormat.currency,
+          formulaTemplate:
+              "=IF(A{row}=\"\",\"\",SUMIF('Contributions'!\$B:\$B,A{row},'Contributions'!\$C:\$C))"),
       ColumnSpec(6, 'Profit', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=E{row}-F{row}'),
       ColumnSpec(7, 'Profit %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=IF(F{row}>0,(E{row}-F{row})/F{row}*100,0)'),
+    ],
+  );
+
+  /// Contributions: append-only ledger of money put into (or taken out of)
+  /// each holding. Drives Portfolio Units/Invested via SUMIF, so contributions
+  /// are auditable and idempotent. Units are signed (negative = a sale).
+  static const TableSpec contributionsTable = TableSpec(
+    namedRange: rangeContributionsTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Date', CellRole.input, CellFormat.date),
+      ColumnSpec(1, 'Holding', CellRole.input, CellFormat.text),
+      // Amount = total cash flow incl. commission (signed; negative = sale),
+      // so Portfolio.Invested = SUMIF(Amount) matches a broker's cost basis.
+      ColumnSpec(2, 'Amount', CellRole.input, CellFormat.currency),
+      ColumnSpec(3, 'Units', CellRole.input, CellFormat.number),
+      ColumnSpec(4, 'Price', CellRole.input, CellFormat.currency),
+      ColumnSpec(5, 'Commission', CellRole.input, CellFormat.currency),
     ],
   );
 
@@ -408,6 +438,8 @@ class SheetSchema {
     goals: SheetSpec(title: goals, tables: [goalsTable]),
     loans: SheetSpec(title: loans, tables: [loansTable]),
     portfolio: SheetSpec(title: portfolio, tables: [portfolioTable]),
+    contributions:
+        SheetSpec(title: contributions, tables: [contributionsTable]),
     performance: SheetSpec(title: performance, tables: [performanceTable]),
     projection: SheetSpec(title: projection, tables: [projectionTable]),
     appMeta: SheetSpec(title: appMeta, hidden: true, tables: [appMetaTable]),

@@ -24,13 +24,18 @@ class Goal {
   /// Use Excel's completed percentage if available, otherwise calculate
   double get progress => completedPercentage != null
       ? (completedPercentage! / 100).clamp(0.0, 1.0)
-      : (targetAmount > 0 ? (currentAmount / targetAmount).clamp(0.0, 1.0) : 0.0);
+      : (targetAmount > 0
+          ? (currentAmount / targetAmount).clamp(0.0, 1.0)
+          : 0.0);
 
   /// Use Excel's remaining amount if available, otherwise calculate
-  double get remainingAmount => remainingFromExcel ?? (targetAmount - currentAmount).clamp(0.0, double.infinity);
+  double get remainingAmount =>
+      remainingFromExcel ??
+      (targetAmount - currentAmount).clamp(0.0, double.infinity);
 
   /// Use Excel's completed percentage if available, otherwise calculate
-  int get progressPercentage => completedPercentage?.round() ?? (progress * 100).round();
+  int get progressPercentage =>
+      completedPercentage?.round() ?? (progress * 100).round();
 
   /// Use Excel's months left if available, otherwise calculate
   int get monthsUntilTarget {
@@ -42,7 +47,8 @@ class Goal {
     if (deadline!.isBefore(now)) return 0;
 
     // Calculate difference in months
-    int months = (deadline!.year - now.year) * 12 + (deadline!.month - now.month);
+    int months =
+        (deadline!.year - now.year) * 12 + (deadline!.month - now.month);
 
     // If we haven't reached the day of the month yet, don't count the current month
     if (deadline!.day < now.day) {
@@ -59,7 +65,9 @@ class Goal {
       targetAmount: map['targetAmount'] as double,
       currentAmount: map['currentAmount'] as double,
       monthlyAmount: map['monthlyAmount'] as double,
-      deadline: map['deadline'] != null ? DateTime.parse(map['deadline'] as String) : null,
+      deadline: map['deadline'] != null
+          ? DateTime.parse(map['deadline'] as String)
+          : null,
       monthsLeft: map['monthsLeft'] as int?,
       completedPercentage: map['completedPercentage'] as double?,
       remainingFromExcel: map['remainingFromExcel'] as double?,

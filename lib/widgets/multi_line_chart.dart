@@ -232,7 +232,8 @@ class _MultiLineChartState extends State<MultiLineChart>
               touchTooltipData: LineTouchTooltipData(
                 tooltipBgColor: const Color(0xFF1E2432),
                 tooltipRoundedRadius: 12,
-                tooltipPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                tooltipPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 tooltipMargin: 8,
                 getTooltipItems: (List<LineBarSpot> touchedBarSpots) {
                   if (touchedBarSpots.isEmpty) return [];
@@ -243,7 +244,8 @@ class _MultiLineChartState extends State<MultiLineChart>
                   final data = widget.data[index];
                   final period = data.period;
                   final hideValues = AppSettingsService().hideValues;
-                  final netWorthValue = hideValues ? '****' : _formatEuro(data.networth);
+                  final netWorthValue =
+                      hideValues ? '****' : _formatEuro(data.networth);
 
                   // Return tooltip items for all touched spots (one per line)
                   return touchedBarSpots.map((spot) {
@@ -277,7 +279,8 @@ class _MultiLineChartState extends State<MultiLineChart>
                   }).toList();
                 },
               ),
-              touchCallback: (FlTouchEvent event, LineTouchResponse? touchResponse) {
+              touchCallback:
+                  (FlTouchEvent event, LineTouchResponse? touchResponse) {
                 if (touchResponse != null &&
                     touchResponse.lineBarSpots != null &&
                     touchResponse.lineBarSpots!.isNotEmpty) {

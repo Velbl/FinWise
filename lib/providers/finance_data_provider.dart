@@ -40,6 +40,7 @@ class FinanceDataProvider with ChangeNotifier {
 
   // Fixed Expenses
   Map<String, double>? _fixedExpenses;
+  Map<String, String>? _fixedExpenseDescriptions;
   DateTime? _fixedExpensesTimestamp;
   bool _isLoadingFixedExpenses = false;
 
@@ -89,6 +90,8 @@ class FinanceDataProvider with ChangeNotifier {
   bool get isLoadingLifeExpenses => _isLoadingLifeExpenses;
 
   Map<String, double>? get fixedExpenses => _fixedExpenses;
+  Map<String, String>? get fixedExpenseDescriptions =>
+      _fixedExpenseDescriptions;
   bool get isLoadingFixedExpenses => _isLoadingFixedExpenses;
 
   List<Goal>? get goals => _goals;
@@ -282,6 +285,8 @@ class FinanceDataProvider with ChangeNotifier {
     try {
       final result = await _sheetsService.fetchFixedExpensesFromFinances();
       _fixedExpenses = result;
+      _fixedExpenseDescriptions =
+          await _sheetsService.fetchFixedExpenseDescriptions();
       _fixedExpensesTimestamp = DateTime.now();
     } catch (e) {
       debugPrint('Error loading fixed expenses: $e');
@@ -520,6 +525,7 @@ class FinanceDataProvider with ChangeNotifier {
     _lifeExpensesTableTimestamp = null;
     _lifeExpensesLastModified = null;
     _fixedExpenses = null;
+    _fixedExpenseDescriptions = null;
     _fixedExpensesTimestamp = null;
     _goals = null;
     _goalsTimestamp = null;
