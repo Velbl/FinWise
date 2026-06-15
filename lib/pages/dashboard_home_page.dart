@@ -152,14 +152,17 @@ class DashboardHomePage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _portfolioTile(context, settings, portfolio)),
-              const SizedBox(width: 12),
-              Expanded(
-                  child:
-                      _mixTile(context, settings, hasNw ? nw.last : null, nw)),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _portfolioTile(context, settings, portfolio)),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: _mixTile(
+                        context, settings, hasNw ? nw.last : null, nw)),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           Row(

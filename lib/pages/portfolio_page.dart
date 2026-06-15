@@ -1342,6 +1342,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
   Widget _buildInvestmentCard(PortfolioInvestment investment) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: _cardColor,
         borderRadius: BorderRadius.circular(12),
@@ -1350,120 +1351,167 @@ class _PortfolioPageState extends State<PortfolioPage> {
           width: 1,
         ),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header row with name and balance
-            Row(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _showInvestmentActionsSheet(investment),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: _portfolioColor.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      investment.name.isNotEmpty
-                          ? investment.name[0].toUpperCase()
-                          : '?',
-                      style: const TextStyle(
-                        color: _portfolioColor,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
+                // Header row with name and balance
+                Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: _portfolioColor.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Center(
+                        child: Text(
+                          investment.name.isNotEmpty
+                              ? investment.name[0].toUpperCase()
+                              : '?',
+                          style: const TextStyle(
+                            color: _portfolioColor,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            investment.name,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _formatCurrency(investment.balance),
+                            style: const TextStyle(
+                              color: _portfolioColor,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right,
+                        color: Colors.white38, size: 22),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Single entry point for managing one position: edit, contribute to, draw
+  /// down, or delete. Replaces the per-card edit/delete icons and Add/Remove
+  /// buttons with one tap target for a consistent app-wide CRUD pattern.
+  void _showInvestmentActionsSheet(PortfolioInvestment investment) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _cardColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        Widget action({
+          required IconData icon,
+          required Color color,
+          required String label,
+          required String subtitle,
+          required VoidCallback onTap,
+        }) {
+          return ListTile(
+            leading: Icon(icon, color: color),
+            title: Text(label, style: const TextStyle(color: Colors.white)),
+            subtitle: Text(subtitle,
+                style: const TextStyle(color: Colors.white54, fontSize: 12)),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              onTap();
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
                         investment.name,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _formatCurrency(investment.balance),
-                        style: const TextStyle(
-                          color: _portfolioColor,
                           fontSize: 18,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit, color: Colors.white54, size: 20),
-                  onPressed: () => _showEditInvestmentDialog(investment),
-                  tooltip: 'Edit name',
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      color: Color(0xFFFF6B6B), size: 20),
-                  onPressed: () => _showDeleteConfirmationDialog(investment),
-                  tooltip: 'Delete',
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            // Add/Remove buttons row
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 36,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _showAddToInvestmentDialog(investment),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _portfolioColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      icon: const Icon(Icons.add, size: 18),
-                      label: const Text('Add', style: TextStyle(fontSize: 13)),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SizedBox(
-                    height: 36,
-                    child: ElevatedButton.icon(
-                      onPressed: () =>
-                          _showRemoveFromInvestmentDialog(investment),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF6B6B),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                    Text(
+                      _formatCurrency(investment.balance),
+                      style: const TextStyle(
+                        color: _portfolioColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
                       ),
-                      icon: const Icon(Icons.remove, size: 18),
-                      label:
-                          const Text('Remove', style: TextStyle(fontSize: 13)),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ],
-        ),
-      ),
+              ),
+              const Divider(color: Colors.white12, height: 1),
+              action(
+                icon: Icons.add,
+                color: _portfolioColor,
+                label: 'Add to position',
+                subtitle: 'Record a contribution to this holding',
+                onTap: () => _showAddToInvestmentDialog(investment),
+              ),
+              action(
+                icon: Icons.remove,
+                color: const Color(0xFFFF6B6B),
+                label: 'Remove from position',
+                subtitle: 'Record a withdrawal from this holding',
+                onTap: () => _showRemoveFromInvestmentDialog(investment),
+              ),
+              action(
+                icon: Icons.edit,
+                color: Colors.white70,
+                label: 'Edit name',
+                subtitle: 'Rename this holding',
+                onTap: () => _showEditInvestmentDialog(investment),
+              ),
+              action(
+                icon: Icons.delete_outline,
+                color: const Color(0xFFFF6B6B),
+                label: 'Delete',
+                subtitle: 'Remove this holding from the sheet',
+                onTap: () => _showDeleteConfirmationDialog(investment),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

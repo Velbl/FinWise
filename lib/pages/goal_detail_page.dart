@@ -33,7 +33,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
     _goal = widget.goal;
   }
 
-  Future<void> _saveGoals(List<Goal> updatedGoals, {String? successMessage}) async {
+  Future<void> _saveGoals(List<Goal> updatedGoals,
+      {String? successMessage}) async {
     setState(() {
       _isSaving = true;
     });
@@ -90,7 +91,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       text: settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2),
     );
     final dateController = TextEditingController(
-      text: _goal.deadline != null ? '${_goal.deadline!.month}/${_goal.deadline!.day}/${_goal.deadline!.year}' : '',
+      text: _goal.deadline != null
+          ? '${_goal.deadline!.month}/${_goal.deadline!.day}/${_goal.deadline!.year}'
+          : '',
     );
     final currentController = TextEditingController(
       text: settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2),
@@ -121,22 +124,28 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                     children: [
                       Text(
                         'Monthly Savings: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.monthlyAmount).toStringAsFixed(2)}',
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Remaining: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.remainingAmount).toStringAsFixed(2)}',
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Months Left: ${_goal.monthsUntilTarget}',
-                        style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Progress: ${_goal.progressPercentage}%',
-                        style: const TextStyle(color: Color(0xFF4ECDC4), fontSize: 14, fontWeight: FontWeight.w600),
+                        style: const TextStyle(
+                            color: Color(0xFF4ECDC4),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600),
                       ),
                     ],
                   ),
@@ -152,14 +161,16 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: targetController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Target Price',
@@ -170,7 +181,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                 ),
@@ -182,18 +194,21 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   decoration: const InputDecoration(
                     labelText: 'Target Date',
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon: Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
+                    suffixIcon:
+                        Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                   onTap: () async {
                     final date = await showDatePicker(
                       context: context,
-                      initialDate: selectedDate ?? DateTime.now().add(const Duration(days: 365)),
+                      initialDate: selectedDate ??
+                          DateTime.now().add(const Duration(days: 365)),
                       firstDate: DateTime.now(),
                       lastDate: DateTime.now().add(const Duration(days: 3650)),
                       builder: (context, child) {
@@ -211,7 +226,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                     if (date != null) {
                       setDialogState(() {
                         selectedDate = date;
-                        dateController.text = '${date.month}/${date.day}/${date.year}';
+                        dateController.text =
+                            '${date.month}/${date.day}/${date.year}';
                       });
                     }
                   },
@@ -219,12 +235,14 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 const SizedBox(height: 16),
                 TextField(
                   controller: currentController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
                     labelText: 'Amount Saved',
                     hintText: 'How much have you saved? (update monthly)',
-                    hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    hintStyle:
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -232,7 +250,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
                   ),
                 ),
@@ -253,7 +272,11 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 final target = double.tryParse(targetController.text.trim());
                 final current = double.tryParse(currentController.text.trim());
 
-                if (name.isNotEmpty && target != null && target > 0 && current != null && current >= 0) {
+                if (name.isNotEmpty &&
+                    target != null &&
+                    target > 0 &&
+                    current != null &&
+                    current >= 0) {
                   final targetInEur = settings.convertToEur(target);
                   final currentInEur = settings.convertToEur(current);
 
@@ -317,17 +340,22 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   children: [
                     Text(
                       'Current Amount Saved: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Target: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Remaining: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.remainingAmount).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF4ECDC4), fontSize: 14, fontWeight: FontWeight.w600),
+                      style: const TextStyle(
+                          color: Color(0xFF4ECDC4),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -335,13 +363,15 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'Amount to Add',
                   hintText: 'Enter your monthly savings',
-                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  hintStyle:
+                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -424,12 +454,14 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   children: [
                     Text(
                       'Current Amount Saved: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       'Target: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2)}',
-                      style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                   ],
                 ),
@@ -437,13 +469,15 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
               const SizedBox(height: 24),
               TextField(
                 controller: amountController,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: 'Amount to Remove',
                   hintText: 'Enter amount to subtract',
-                  hintStyle: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                  hintStyle:
+                      const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
@@ -472,7 +506,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
 
               if (amount != null && amount > 0) {
                 final amountInEur = settings.convertToEur(amount);
-                final newTotal = (_goal.currentAmount - amountInEur).clamp(0.0, double.infinity);
+                final newTotal = (_goal.currentAmount - amountInEur)
+                    .clamp(0.0, double.infinity);
 
                 setState(() {
                   _goal = _goal.copyWith(currentAmount: newTotal);
@@ -486,7 +521,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 }).toList();
 
                 Navigator.pop(context);
-                await _saveGoals(updatedGoals, successMessage: 'Savings removed successfully');
+                await _saveGoals(updatedGoals,
+                    successMessage: 'Savings removed successfully');
               }
             },
             child: const Text(
@@ -542,7 +578,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateGoals();
 
-                  Navigator.pop(context, true); // Return to list with refresh flag
+                  Navigator.pop(
+                      context, true); // Return to list with refresh flag
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
@@ -610,8 +647,13 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            actions: const [
-              SettingsButton(),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.more_vert, color: Colors.white),
+                tooltip: 'Manage',
+                onPressed: _showGoalActionsSheet,
+              ),
+              const SettingsButton(),
             ],
           ),
           body: _isSaving
@@ -704,87 +746,92 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                           ],
                         ),
                       ],
-
-                      const SizedBox(height: 32),
-
-                      // Primary Actions - Add and Remove Savings
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _showAddSavingsDialog,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF4ECDC4),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(Icons.add, size: 22),
-                              label: const Text(
-                                'Add',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _showRemoveSavingsDialog,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF6B6B),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(Icons.remove, size: 22),
-                              label: const Text(
-                                'Remove',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Secondary Actions - Edit and Delete
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _showEditGoalDialog,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF9CA3AF),
-                                side: const BorderSide(color: Color(0xFF9CA3AF)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                              ),
-                              icon: const Icon(Icons.edit, size: 20),
-                              label: const Text('Edit'),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _deleteGoal,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFFF6B6B),
-                                side: const BorderSide(color: Color(0xFFFF6B6B)),
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                              ),
-                              icon: const Icon(Icons.delete, size: 20),
-                              label: const Text('Delete'),
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
+        );
+      },
+    );
+  }
+
+  /// Single entry point for managing this goal, mirroring the Portfolio
+  /// actions sheet: add/withdraw savings, edit, or delete.
+  void _showGoalActionsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1E2432),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        Widget action({
+          required IconData icon,
+          required Color color,
+          required String label,
+          required String subtitle,
+          required VoidCallback onTap,
+        }) {
+          return ListTile(
+            leading: Icon(icon, color: color),
+            title: Text(label, style: const TextStyle(color: Colors.white)),
+            subtitle: Text(subtitle,
+                style: const TextStyle(color: Colors.white54, fontSize: 12)),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              onTap();
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _goal.name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const Divider(color: Colors.white12, height: 1),
+              action(
+                icon: Icons.add,
+                color: const Color(0xFF4ECDC4),
+                label: 'Add savings',
+                subtitle: 'Record progress toward this goal',
+                onTap: _showAddSavingsDialog,
+              ),
+              action(
+                icon: Icons.remove,
+                color: const Color(0xFFFF6B6B),
+                label: 'Remove savings',
+                subtitle: 'Reverse savings on this goal',
+                onTap: _showRemoveSavingsDialog,
+              ),
+              action(
+                icon: Icons.edit,
+                color: Colors.white70,
+                label: 'Edit',
+                subtitle: 'Change name, target or date',
+                onTap: _showEditGoalDialog,
+              ),
+              action(
+                icon: Icons.delete_outline,
+                color: const Color(0xFFFF6B6B),
+                label: 'Delete',
+                subtitle: 'Remove this goal from the sheet',
+                onTap: _deleteGoal,
+              ),
+            ],
+          ),
         );
       },
     );

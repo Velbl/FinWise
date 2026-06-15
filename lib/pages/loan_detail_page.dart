@@ -6,6 +6,7 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
+import '../utils/month_date.dart';
 import '../widgets/loan_what_if_card.dart';
 import '../widgets/settings_button.dart';
 
@@ -91,10 +92,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     final principalController = TextEditingController(
       text: settings.convertFromEur(_loan.principalAmount).toStringAsFixed(2),
     );
-    final dateController = TextEditingController(
-      text: _loan.targetDate != null
-          ? '${_loan.targetDate!.month}/${_loan.targetDate!.day}/${_loan.targetDate!.year}'
-          : '',
+    final monthsController = TextEditingController(
+      text: _loan.targetDate != null ? '${_loan.monthsUntilTarget}' : '',
     );
     final rateController = TextEditingController(
       text: _loan.interestRate.toStringAsFixed(2),
@@ -192,14 +191,17 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 ),
                 const SizedBox(height: 16),
                 TextField(
-                  controller: dateController,
-                  readOnly: true,
+                  controller: monthsController,
+                  keyboardType: TextInputType.number,
                   style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
-                    labelText: 'Target Date',
+                    labelText: 'Months left to pay off',
+                    hintText: 'e.g., 18',
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon:
-                        Icon(Icons.calendar_today, color: Color(0xFF9B59B6)),
+                    suffixText: 'months',
+                    suffixStyle: TextStyle(color: Color(0xFF9B59B6)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
@@ -208,35 +210,29 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
-                  onTap: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate: selectedDate ??
-                          DateTime.now().add(const Duration(days: 365)),
-                      firstDate: DateTime.now(),
-                      lastDate:
-                          DateTime.now().add(const Duration(days: 3650 * 3)),
-                      builder: (context, child) {
-                        return Theme(
-                          data: Theme.of(context).copyWith(
-                            colorScheme: const ColorScheme.dark(
-                              primary: Color(0xFF9B59B6),
-                              surface: Color(0xFF1E2432),
-                            ),
-                          ),
-                          child: child!,
-                        );
-                      },
-                    );
-                    if (date != null) {
-                      setDialogState(() {
-                        selectedDate = date;
-                        dateController.text =
-                            '${date.month}/${date.day}/${date.year}';
-                      });
-                    }
+                  onChanged: (value) {
+                    final months = int.tryParse(value.trim());
+                    setDialogState(() {
+                      selectedDate = (months != null && months > 0)
+                          ? dateFromMonths(months)
+                          : null;
+                    });
                   },
                 ),
+                if (selectedDate != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Payoff target: ${monthYearLabel(selectedDate!)}',
+                        style: const TextStyle(
+                          color: Color(0xFF9CA3AF),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: rateController,
@@ -681,8 +677,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            actions: const [
-              SettingsButton(),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.more_vert, color: Colors.white),
+                tooltip: 'Manage',
+                onPressed: _showLoanActionsSheet,
+              ),
+              const SettingsButton(),
             ],
           ),
           body: _isSaving
@@ -810,95 +811,92 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
 
                       // What-if: model extra monthly payments on this loan.
                       LoanWhatIfCard(loan: _loan),
-
-                      const SizedBox(height: 32),
-
-                      // Primary Actions - Add and Remove Payment
-                      Row(
-                        children: [
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _showAddPaymentDialog,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF9B59B6),
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(Icons.add, size: 22),
-                              label: const Text(
-                                'Add',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: _showRemovePaymentDialog,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF6B6B),
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 14),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                              icon: const Icon(Icons.remove, size: 22),
-                              label: const Text(
-                                'Remove',
-                                style: TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w600),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // Secondary Actions - Edit and Delete
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _showEditLoanDialog,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF9CA3AF),
-                                side:
-                                    const BorderSide(color: Color(0xFF9CA3AF)),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                              ),
-                              icon: const Icon(Icons.edit, size: 20),
-                              label: const Text('Edit'),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _deleteLoan,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFFFF6B6B),
-                                side:
-                                    const BorderSide(color: Color(0xFFFF6B6B)),
-                                padding:
-                                    const EdgeInsets.symmetric(vertical: 12),
-                              ),
-                              icon: const Icon(Icons.delete, size: 20),
-                              label: const Text('Delete'),
-                            ),
-                          ),
-                        ],
-                      ),
                     ],
                   ),
                 ),
+        );
+      },
+    );
+  }
+
+  /// Single entry point for managing this loan, mirroring the Portfolio
+  /// actions sheet: record/withdraw a payment, edit, or delete.
+  void _showLoanActionsSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF1E2432),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) {
+        Widget action({
+          required IconData icon,
+          required Color color,
+          required String label,
+          required String subtitle,
+          required VoidCallback onTap,
+        }) {
+          return ListTile(
+            leading: Icon(icon, color: color),
+            title: Text(label, style: const TextStyle(color: Colors.white)),
+            subtitle: Text(subtitle,
+                style: const TextStyle(color: Colors.white54, fontSize: 12)),
+            onTap: () {
+              Navigator.pop(sheetContext);
+              onTap();
+            },
+          );
+        }
+
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _loan.name,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const Divider(color: Colors.white12, height: 1),
+              action(
+                icon: Icons.add,
+                color: const Color(0xFF9B59B6),
+                label: 'Add payment',
+                subtitle: 'Record a payment toward this loan',
+                onTap: _showAddPaymentDialog,
+              ),
+              action(
+                icon: Icons.remove,
+                color: const Color(0xFFFF6B6B),
+                label: 'Remove payment',
+                subtitle: 'Reverse a payment on this loan',
+                onTap: _showRemovePaymentDialog,
+              ),
+              action(
+                icon: Icons.edit,
+                color: Colors.white70,
+                label: 'Edit',
+                subtitle: 'Change name, principal, rate or term',
+                onTap: _showEditLoanDialog,
+              ),
+              action(
+                icon: Icons.delete_outline,
+                color: const Color(0xFFFF6B6B),
+                label: 'Delete',
+                subtitle: 'Remove this loan from the sheet',
+                onTap: _deleteLoan,
+              ),
+            ],
+          ),
         );
       },
     );

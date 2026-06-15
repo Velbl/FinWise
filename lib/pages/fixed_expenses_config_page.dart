@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
@@ -37,6 +38,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   bool _hasChanges = false;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
+  /// Existing expense categories from the sheet's Settings list, offered as
+  /// type-ahead suggestions in the Add/Edit field (free text still allowed).
+  List<String> _categories = const [];
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +49,78 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
     });
+    _sheetsService.fetchSpendingCategories().then((categories) {
+      if (mounted) setState(() => _categories = categories);
+    });
+  }
+
+  /// A type-ahead category field seeded from [_categories] but accepting any
+  /// free-text value, used by both the Add and Edit dialogs.
+  Widget _categoryAutocomplete({
+    required String label,
+    required String initialValue,
+    required ValueChanged<String> onChanged,
+  }) {
+    return Autocomplete<String>(
+      initialValue: TextEditingValue(text: initialValue),
+      optionsBuilder: (textValue) {
+        final query = textValue.text.trim().toLowerCase();
+        if (query.isEmpty) return _categories;
+        return _categories
+            .where((c) => c.toLowerCase().contains(query))
+            .toList();
+      },
+      onSelected: onChanged,
+      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        return TextField(
+          controller: controller,
+          focusNode: focusNode,
+          style: const TextStyle(color: Colors.white),
+          onChanged: onChanged,
+          decoration: InputDecoration(
+            labelText: label,
+            labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+            enabledBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+            ),
+            focusedBorder: const UnderlineInputBorder(
+              borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+            ),
+          ),
+        );
+      },
+      optionsViewBuilder: (context, onSelected, options) {
+        return Align(
+          alignment: Alignment.topLeft,
+          child: Material(
+            color: const Color(0xFF1E2432),
+            elevation: 4,
+            borderRadius: BorderRadius.circular(8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 200, maxWidth: 260),
+              child: ListView(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                children: [
+                  for (final option in options)
+                    InkWell(
+                      onTap: () => onSelected(option),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        child: Text(
+                          option,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void _loadFromProvider() {
@@ -212,7 +289,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   }
 
   void _addExpense() {
-    final categoryController = TextEditingController();
+    var category = '';
     final amountController = TextEditingController();
 
     showDialog(
@@ -226,19 +303,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: categoryController,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Category (e.g., Rent, Bills)',
-                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-                ),
-                focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-                ),
-              ),
+            _categoryAutocomplete(
+              label: 'Category (e.g., Rent, Bills)',
+              initialValue: '',
+              onChanged: (value) => category = value,
             ),
             const SizedBox(height: 16),
             TextField(
@@ -271,16 +339,16 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           ),
           TextButton(
             onPressed: () {
-              final category = categoryController.text.trim();
+              final trimmed = category.trim();
               final amount = double.tryParse(amountController.text.trim());
 
-              if (category.isNotEmpty && amount != null && amount > 0) {
+              if (trimmed.isNotEmpty && amount != null && amount > 0) {
                 // Convert from selected currency to EUR
                 final settings = AppSettingsService();
                 final amountInEur = settings.convertToEur(amount);
 
                 setState(() {
-                  _expenses[category] = amountInEur;
+                  _expenses[trimmed] = amountInEur;
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -297,11 +365,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   }
 
   void _editExpense(String category, double amount) {
-    final nameController = TextEditingController();
+    var newName = category;
     final amountController = TextEditingController();
-
-    // Set initial values
-    nameController.text = category;
 
     // Convert from EUR to selected currency for display
     final settings = AppSettingsService();
@@ -319,19 +384,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
-              controller: nameController,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-                ),
-                focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-                ),
-              ),
+            _categoryAutocomplete(
+              label: 'Name',
+              initialValue: category,
+              onChanged: (value) => newName = value,
             ),
             const SizedBox(height: 16),
             TextField(
@@ -364,19 +420,19 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           ),
           TextButton(
             onPressed: () {
-              final newName = nameController.text.trim();
+              final trimmed = newName.trim();
               final newAmount = double.tryParse(amountController.text.trim());
 
-              if (newName.isNotEmpty && newAmount != null && newAmount > 0) {
+              if (trimmed.isNotEmpty && newAmount != null && newAmount > 0) {
                 // Convert from selected currency to EUR
                 final amountInEur = settings.convertToEur(newAmount);
 
                 setState(() {
                   // Remove old entry if name changed
-                  if (newName != category) {
+                  if (trimmed != category) {
                     _expenses.remove(category);
                   }
-                  _expenses[newName] = amountInEur;
+                  _expenses[trimmed] = amountInEur;
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
@@ -763,12 +819,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           children: [
             if (widget.embedded && _hasChanges)
               UnsavedChangesBanner(onSave: _saveExpenses),
-            if (!_isLoading && _errorMessage == null)
+            if (!_isLoading && _errorMessage == null) ...[
               DomainSummaryHeader(
                 totalLabel: 'Total',
                 total: _expenses.values.fold<double>(0.0, (sum, v) => sum + v),
                 accent: const Color(0xFF4ECDC4),
               ),
+              // Ranked breakdown of fixed expenses by category
+              CategoryBarChart(data: _expenses),
+            ],
             Expanded(
               child: ListenableBuilder(
                 listenable: AppSettingsService(),

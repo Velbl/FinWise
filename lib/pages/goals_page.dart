@@ -4,6 +4,7 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/goal.dart';
+import '../utils/month_date.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
 import 'goal_detail_page.dart';
@@ -173,6 +174,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
     final nameController = TextEditingController();
     final targetController = TextEditingController();
     final dateController = TextEditingController();
+    final monthsController = TextEditingController();
     DateTime? selectedDate;
 
     showDialog(
@@ -270,6 +272,39 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                       },
                     );
                     if (date != null) {
+                      setDialogState(() {
+                        selectedDate = date;
+                        dateController.text =
+                            '${date.month}/${date.day}/${date.year}';
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: monthsController,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
+                    labelText: 'Or set by number of months',
+                    hintText: 'e.g., 12 fills the date 1 year out',
+                    hintStyle:
+                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                    suffixText: 'months',
+                    suffixStyle: TextStyle(color: Color(0xFF4ECDC4)),
+                    enabledBorder: UnderlineInputBorder(
+                      borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+                    ),
+                    focusedBorder: UnderlineInputBorder(
+                      borderSide:
+                          BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    final months = int.tryParse(value.trim());
+                    if (months != null && months > 0) {
+                      final date = dateFromMonths(months);
                       setDialogState(() {
                         selectedDate = date;
                         dateController.text =

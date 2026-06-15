@@ -5,6 +5,7 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
+import '../utils/month_date.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
 import 'loan_detail_page.dart';
@@ -173,7 +174,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   void _addLoan() {
     final nameController = TextEditingController();
     final principalController = TextEditingController();
-    final dateController = TextEditingController();
+    final monthsController = TextEditingController();
     final rateController = TextEditingController();
     DateTime? selectedDate;
 
@@ -233,17 +234,17 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                 ),
                 const SizedBox(height: 16),
                 TextField(
-                  controller: dateController,
-                  readOnly: true,
+                  controller: monthsController,
+                  keyboardType: TextInputType.number,
                   style: const TextStyle(color: Colors.white),
                   decoration: const InputDecoration(
-                    labelText: 'Target Date',
-                    hintText: 'When do you plan to pay off the loan?',
+                    labelText: 'Number of months to pay off',
+                    hintText: 'e.g., 24 for a 2-year plan',
                     hintStyle:
                         TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon:
-                        Icon(Icons.calendar_today, color: Color(0xFF9B59B6)),
+                    suffixText: 'months',
+                    suffixStyle: TextStyle(color: Color(0xFF9B59B6)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF9B59B6)),
                     ),
@@ -252,35 +253,29 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                           BorderSide(color: Color(0xFF9B59B6), width: 2),
                     ),
                   ),
-                  onTap: () async {
-                    final date = await showDatePicker(
-                      context: context,
-                      initialDate:
-                          DateTime.now().add(const Duration(days: 365)),
-                      firstDate: DateTime.now(),
-                      lastDate: DateTime.now()
-                          .add(const Duration(days: 3650 * 3)), // 30 years
-                      builder: (context, child) {
-                        return Theme(
-                          data: Theme.of(context).copyWith(
-                            colorScheme: const ColorScheme.dark(
-                              primary: Color(0xFF9B59B6),
-                              surface: Color(0xFF1E2432),
-                            ),
-                          ),
-                          child: child!,
-                        );
-                      },
-                    );
-                    if (date != null) {
-                      setDialogState(() {
-                        selectedDate = date;
-                        dateController.text =
-                            '${date.month}/${date.day}/${date.year}';
-                      });
-                    }
+                  onChanged: (value) {
+                    final months = int.tryParse(value.trim());
+                    setDialogState(() {
+                      selectedDate = (months != null && months > 0)
+                          ? dateFromMonths(months)
+                          : null;
+                    });
                   },
                 ),
+                if (selectedDate != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Payoff target: ${monthYearLabel(selectedDate!)}',
+                        style: const TextStyle(
+                          color: Color(0xFF9CA3AF),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: rateController,

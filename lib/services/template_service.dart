@@ -1117,11 +1117,26 @@ class TemplateService {
     const nwLast = netWorthRows + 1;
     const projLast = projectionRows + 1;
     const categoriesLast = 17; // defaultSpendingCategories.length + 1
+    const categoryCount = categoriesLast - 1; // data points (rows 2..17)
 
     // Reference palette.
     final green = _hex('1D9E75');
-    final purple = _hex('7F77DD');
     final orange = _hex('E8593C');
+
+    // App palette (matches the mobile app so the sheet and app read alike).
+    final savingsBlue = _hex('4A9FFF');
+    final portfolioPurple = _hex('B084CC');
+    final assetsOrange = _hex('FF8C42');
+    // Category palette mirrors CategoryBarChart in the app.
+    final categoryPalette = [
+      _hex('4ECDC4'), // mint
+      _hex('4A9FFF'), // blue
+      _hex('B084CC'), // purple
+      _hex('FF8C42'), // orange
+      _hex('FFD93D'), // yellow
+      _hex('FF6B6B'), // red
+      _hex('6BCB77'), // green
+    ];
 
     return [
       chart(
@@ -1134,12 +1149,15 @@ class TemplateService {
           'Savings · Portfolio · Assets',
           column(nwId, 0, nwLast),
           [
-            series(column(nwId, 2, nwLast), color: green), // Savings
-            series(column(nwId, 3, nwLast), color: purple), // Portfolio
-            series(column(nwId, 4, nwLast), color: orange), // Assets
+            series(column(nwId, 2, nwLast), color: savingsBlue), // Savings
+            series(column(nwId, 3, nwLast),
+                color: portfolioPurple), // Portfolio
+            series(column(nwId, 4, nwLast), color: assetsOrange), // Assets
           ],
-          type: 'AREA',
-          stacked: 'STACKED',
+          // LINE (un-stacked) so each series shows its own trend; a STACKED
+          // area makes Portfolio/Assets cumulative and they appear to track
+          // Savings even when their real values differ.
+          type: 'LINE',
         ),
         slot: 1,
       ),
@@ -1148,10 +1166,23 @@ class TemplateService {
         basic(
           "This month's spending",
           column(logId, 7, categoriesLast),
-          // Horizontal BAR: the value series must target the BOTTOM axis.
+          // Horizontal BAR: the value series targets the BOTTOM axis. One
+          // series can't take a column of colors, so each category bar gets a
+          // per-point styleOverride cycling the app's category palette.
           [
-            series(column(logId, 8, categoriesLast),
-                color: green, axis: 'BOTTOM_AXIS')
+            sheets.BasicChartSeries(
+              series: data(column(logId, 8, categoriesLast)),
+              targetAxis: 'BOTTOM_AXIS',
+              colorStyle: sheets.ColorStyle(rgbColor: categoryPalette.first),
+              styleOverrides: [
+                for (var i = 0; i < categoryCount; i++)
+                  sheets.BasicSeriesDataPointStyleOverride(
+                    index: i,
+                    colorStyle: sheets.ColorStyle(
+                        rgbColor: categoryPalette[i % categoryPalette.length]),
+                  ),
+              ],
+            ),
           ],
           type: 'BAR',
         ),

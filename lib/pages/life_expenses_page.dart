@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
@@ -1049,6 +1050,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                   accent: const Color(0xFFFF6B6B),
                                   lastModified: _lastModified,
                                 ),
+                                // Ranked spending-by-category breakdown
+                                CategoryBarChart(data: _expenses),
                                 // Expenses list
                                 Expanded(
                                   child: _expenses.isEmpty
