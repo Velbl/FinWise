@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../l10n/app_localizations.dart';
 import '../models/loan.dart';
 import '../utils/month_date.dart';
 import '../widgets/detail_action_bar.dart';
@@ -659,6 +660,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     return ListenableBuilder(
       listenable: AppSettingsService(),
       builder: (context, child) {
+        final t = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: const Color(0xFF14161F),
           appBar: AppBar(
@@ -686,26 +688,26 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   primary: [
                     DetailAction(
                       icon: Icons.add,
-                      label: 'Add',
+                      label: t.commonAdd,
                       color: const Color(0xFF9B59B6),
                       onTap: _showAddPaymentDialog,
                     ),
                     DetailAction(
                       icon: Icons.remove,
-                      label: 'Remove',
+                      label: t.commonRemove,
                       color: const Color(0xFFFF6B6B),
                       onTap: _showRemovePaymentDialog,
                     ),
                     DetailAction(
                       icon: Icons.edit,
-                      label: 'Edit',
+                      label: t.commonEdit,
                       color: Colors.white70,
                       onTap: _showEditLoanDialog,
                     ),
                   ],
                   destructive: DetailAction(
                     icon: Icons.delete_outline,
-                    label: 'Delete loan',
+                    label: t.loanDeleteAction,
                     color: const Color(0xFFFF6B6B),
                     onTap: _deleteLoan,
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/spending_entry.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
@@ -86,12 +87,18 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _sortTile('Newest first', _EntrySort.newest),
-            _sortTile('Oldest first', _EntrySort.oldest),
-            _sortTile('Amount (High to Low)', _EntrySort.amountDesc),
-            _sortTile('Amount (Low to High)', _EntrySort.amountAsc),
-            _sortTile('Description (A-Z)', _EntrySort.nameAsc),
-            _sortTile('Description (Z-A)', _EntrySort.nameDesc),
+            _sortTile(AppLocalizations.of(context).sortNewest,
+                _EntrySort.newest),
+            _sortTile(AppLocalizations.of(context).sortOldest,
+                _EntrySort.oldest),
+            _sortTile(AppLocalizations.of(context).sortAmountDesc,
+                _EntrySort.amountDesc),
+            _sortTile(AppLocalizations.of(context).sortAmountAsc,
+                _EntrySort.amountAsc),
+            _sortTile(AppLocalizations.of(context).sortDescAsc,
+                _EntrySort.nameAsc),
+            _sortTile(AppLocalizations.of(context).sortDescDesc,
+                _EntrySort.nameDesc),
           ],
         ),
       ),
@@ -129,7 +136,7 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
             actions: [
               IconButton(
                 icon: const Icon(Icons.sort),
-                tooltip: 'Sort',
+                tooltip: AppLocalizations.of(context).commonSort,
                 onPressed: _showSortSheet,
               ),
               const SettingsButton(),
@@ -149,8 +156,7 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('${items.length} '
-                        '${items.length == 1 ? 'entry' : 'entries'}',
+                    Text(AppLocalizations.of(context).catEntryCount(items.length),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 13)),
                     Text(
@@ -166,9 +172,10 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
               ),
               Expanded(
                 child: items.isEmpty
-                    ? const Center(
-                        child: Text('No entries this month',
-                            style: TextStyle(color: Color(0xFF9CA3AF))),
+                    ? Center(
+                        child: Text(AppLocalizations.of(context).catNoEntries,
+                            style:
+                                const TextStyle(color: Color(0xFF9CA3AF))),
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

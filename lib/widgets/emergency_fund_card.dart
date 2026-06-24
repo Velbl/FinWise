@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/goal.dart';
 import '../services/app_settings_service.dart';
 
@@ -35,6 +36,7 @@ class EmergencyFundCard extends StatelessWidget {
     return ListenableBuilder(
       listenable: AppSettingsService(),
       builder: (context, _) {
+        final t = AppLocalizations.of(context);
         return Container(
           margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           decoration: BoxDecoration(
@@ -56,7 +58,8 @@ class EmergencyFundCard extends StatelessWidget {
               onTap: goal == null ? onSetup : onOpen,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child: goal == null ? _buildEmpty() : _buildFunded(goal!),
+                child:
+                    goal == null ? _buildEmpty(t) : _buildFunded(goal!, t),
               ),
             ),
           ),
@@ -65,14 +68,14 @@ class EmergencyFundCard extends StatelessWidget {
     );
   }
 
-  Widget _header(Widget? trailing) {
+  Widget _header(AppLocalizations t, Widget? trailing) {
     return Row(
       children: [
         const Icon(Icons.shield_outlined, color: _accent, size: 22),
         const SizedBox(width: 8),
-        const Text(
-          'Emergency Fund',
-          style: TextStyle(
+        Text(
+          t.emergencyTitle,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -84,16 +87,16 @@ class EmergencyFundCard extends StatelessWidget {
     );
   }
 
-  Widget _buildEmpty() {
+  Widget _buildEmpty(AppLocalizations t) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _header(null),
+        _header(t, null),
         const SizedBox(height: 8),
-        const Text(
-          'Your safety net for unexpected costs. Most experts suggest '
-          '3–6 months of essential expenses.',
-          style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13, height: 1.3),
+        Text(
+          t.emergencyBody,
+          style: const TextStyle(
+              color: Color(0xFF9CA3AF), fontSize: 13, height: 1.3),
         ),
         const SizedBox(height: 14),
         Align(
@@ -105,14 +108,14 @@ class EmergencyFundCard extends StatelessWidget {
               foregroundColor: const Color(0xFF14161F),
             ),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Set up emergency fund'),
+            label: Text(t.emergencySetup),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildFunded(Goal goal) {
+  Widget _buildFunded(Goal goal, AppLocalizations t) {
     final settings = AppSettingsService();
     final progress = goal.progress;
     final fullyFunded = progress >= 1.0;
@@ -123,6 +126,7 @@ class EmergencyFundCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _header(
+          t,
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
@@ -131,7 +135,9 @@ class EmergencyFundCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              fullyFunded ? 'Fully funded' : '${goal.progressPercentage}%',
+              fullyFunded
+                  ? t.emergencyFullyFunded
+                  : '${goal.progressPercentage}%',
               style: TextStyle(
                 color: fullyFunded ? _accent : const Color(0xFFFFD93D),
                 fontSize: 12,
@@ -178,15 +184,16 @@ class EmergencyFundCard extends StatelessWidget {
           children: [
             if (monthsCovered != null)
               Text(
-                '≈ ${monthsCovered.toStringAsFixed(1)} months covered',
+                t.emergencyMonthsCovered(monthsCovered.toStringAsFixed(1)),
                 style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
               )
             else
               const SizedBox.shrink(),
             Text(
               fullyFunded
-                  ? 'Target reached 🎉'
-                  : '${settings.formatCurrency(goal.remainingAmount)} to go',
+                  ? t.emergencyTargetReached
+                  : t.emergencyToGo(
+                      settings.formatCurrency(goal.remainingAmount)),
               style: TextStyle(
                 color: fullyFunded ? _accent : const Color(0xFF9CA3AF),
                 fontSize: 12,

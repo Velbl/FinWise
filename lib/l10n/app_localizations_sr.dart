@@ -81,6 +81,191 @@ class AppLocalizationsSr extends AppLocalizations {
   String get commonGetStarted => 'Započni';
 
   @override
+  String get commonCreate => 'Kreiraj';
+
+  @override
+  String get commonClose => 'Zatvori';
+
+  @override
+  String get commonSort => 'Sortiraj';
+
+  @override
+  String get dashNetWorth => 'NETO VREDNOST';
+
+  @override
+  String get dashBudgetUsed => 'ISKORIŠĆEN BUDŽET';
+
+  @override
+  String get dashSavingsRate => 'STOPA ŠTEDNJE';
+
+  @override
+  String get dashNoData => 'Još nema podataka';
+
+  @override
+  String get dashNoLoans => 'Nema kredita';
+
+  @override
+  String get dashOnBudget => 'U okviru budžeta';
+
+  @override
+  String get dashOverBudget => 'Preko budžeta';
+
+  @override
+  String get dashMonthlyUpdate => 'Mesečni unos';
+
+  @override
+  String get dashVsLastMonth => 'u odnosu na prošli mesec';
+
+  @override
+  String get goalsTotalTarget => 'Ukupan cilj';
+
+  @override
+  String get goalsSavedSoFar => 'Ušteđeno do sada';
+
+  @override
+  String get labelRemaining => 'Preostalo';
+
+  @override
+  String get goalsEmptyTitle => 'Još nema ciljeva';
+
+  @override
+  String get goalsEmptyHint => 'Dodirnite + da dodate cilj';
+
+  @override
+  String get goalsSortTitle => 'Sortiraj ciljeve';
+
+  @override
+  String get loansTotalOutstanding => 'Ukupno preostalo';
+
+  @override
+  String get loansMonthlyPayments => 'Mesečne rate';
+
+  @override
+  String get loansSortTitle => 'Sortiraj kredite';
+
+  @override
+  String get loansEmptyTitle => 'Još nema kredita';
+
+  @override
+  String get loanCalculator => 'Kalkulator kredita';
+
+  @override
+  String get sortNameAsc => 'Naziv (A-Š)';
+
+  @override
+  String get sortNameDesc => 'Naziv (Š-A)';
+
+  @override
+  String get sortValueAsc => 'Vrednost (rastuće)';
+
+  @override
+  String get sortValueDesc => 'Vrednost (opadajuće)';
+
+  @override
+  String get sortProgressAsc => 'Napredak (rastuće)';
+
+  @override
+  String get sortProgressDesc => 'Napredak (opadajuće)';
+
+  @override
+  String get sortOutstandingAsc => 'Preostalo (rastuće)';
+
+  @override
+  String get sortOutstandingDesc => 'Preostalo (opadajuće)';
+
+  @override
+  String get sortNewest => 'Najnovije prvo';
+
+  @override
+  String get sortOldest => 'Najstarije prvo';
+
+  @override
+  String get sortAmountDesc => 'Iznos (opadajuće)';
+
+  @override
+  String get sortAmountAsc => 'Iznos (rastuće)';
+
+  @override
+  String get sortDescAsc => 'Opis (A-Š)';
+
+  @override
+  String get sortDescDesc => 'Opis (Š-A)';
+
+  @override
+  String get emergencyTitle => 'Hitna rezerva';
+
+  @override
+  String get emergencyFullyFunded => 'U potpunosti finansirano';
+
+  @override
+  String get emergencySetup => 'Postavi hitnu rezervu';
+
+  @override
+  String get emergencyTargetReached => 'Cilj dostignut 🎉';
+
+  @override
+  String get emergencyBody =>
+      'Vaša sigurnosna rezerva za nepredviđene troškove. Većina stručnjaka preporučuje 3–6 meseci osnovnih troškova.';
+
+  @override
+  String emergencyMonthsCovered(String months) {
+    return '≈ $months meseci pokriveno';
+  }
+
+  @override
+  String emergencyToGo(String amount) {
+    return 'još $amount';
+  }
+
+  @override
+  String get catNoEntries => 'Nema unosa ovog meseca';
+
+  @override
+  String catEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count unosa',
+      few: '$count unosa',
+      one: '1 unos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailMonthlySavings => 'Mesečna štednja';
+
+  @override
+  String get detailMonthsLeft => 'Preostalo meseci';
+
+  @override
+  String get detailRemainingAmount => 'Preostali iznos';
+
+  @override
+  String get detailTargetDate => 'Ciljni datum';
+
+  @override
+  String get detailOutstanding => 'Preostalo';
+
+  @override
+  String get detailMonthlyPayment => 'Mesečna rata';
+
+  @override
+  String get detailTotalPaid => 'Ukupno plaćeno';
+
+  @override
+  String get detailInterestRate => 'Kamatna stopa';
+
+  @override
+  String get detailNotSet => 'Nije postavljeno';
+
+  @override
+  String get goalDeleteAction => 'Obriši cilj';
+
+  @override
+  String get loanDeleteAction => 'Obriši kredit';
+
+  @override
   String get labelThisMonth => 'Ovog meseca';
 
   @override

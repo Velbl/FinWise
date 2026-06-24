@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../l10n/app_localizations.dart';
 import '../models/goal.dart';
 import '../utils/month_date.dart';
 import '../widgets/emergency_fund_card.dart';
@@ -525,24 +526,25 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
   void _showSortDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Sort Goals',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildSortOption('Name (A-Z)', GoalSortOrder.nameAsc),
-            _buildSortOption('Name (Z-A)', GoalSortOrder.nameDesc),
-            _buildSortOption(
-                'Progress (Low to High)', GoalSortOrder.progressAsc),
-            _buildSortOption(
-                'Progress (High to Low)', GoalSortOrder.progressDesc),
-          ],
-        ),
-      ),
+      builder: (context) {
+        final t = AppLocalizations.of(context);
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1E2432),
+          title: Text(
+            t.goalsSortTitle,
+            style: const TextStyle(color: Colors.white),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildSortOption(t.sortNameAsc, GoalSortOrder.nameAsc),
+              _buildSortOption(t.sortNameDesc, GoalSortOrder.nameDesc),
+              _buildSortOption(t.sortProgressAsc, GoalSortOrder.progressAsc),
+              _buildSortOption(t.sortProgressDesc, GoalSortOrder.progressDesc),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -640,7 +642,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
     return [
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
-        tooltip: 'Sort',
+        tooltip: AppLocalizations.of(context).commonSort,
         onPressed: _showSortDialog,
       ),
     ];
@@ -798,17 +800,19 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                               color: Color(0xFF9CA3AF),
                                             ),
                                     const SizedBox(height: 16),
-                                    const Text(
-                                      'No goals yet',
-                                      style: TextStyle(
+                                    Text(
+                                      AppLocalizations.of(context)
+                                          .goalsEmptyTitle,
+                                      style: const TextStyle(
                                         color: Color(0xFF9CA3AF),
                                         fontSize: 18,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    const Text(
-                                      'Tap + to add a goal',
-                                      style: TextStyle(
+                                    Text(
+                                      AppLocalizations.of(context)
+                                          .goalsEmptyHint,
+                                      style: const TextStyle(
                                         color: Color(0xFF6B7280),
                                         fontSize: 14,
                                       ),
@@ -851,9 +855,10 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
-                                                  const Text(
-                                                    'Total Target',
-                                                    style: TextStyle(
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        .goalsTotalTarget,
+                                                    style: const TextStyle(
                                                       color: Color(0xFF9CA3AF),
                                                       fontSize: 12,
                                                     ),
@@ -870,9 +875,10 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                                     ),
                                                   ),
                                                   const SizedBox(height: 8),
-                                                  const Text(
-                                                    'Saved So Far',
-                                                    style: TextStyle(
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        .goalsSavedSoFar,
+                                                    style: const TextStyle(
                                                       color: Color(0xFF9CA3AF),
                                                       fontSize: 12,
                                                     ),
@@ -896,9 +902,10 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.end,
                                                 children: [
-                                                  const Text(
-                                                    'Remaining',
-                                                    style: TextStyle(
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        .labelRemaining,
+                                                    style: const TextStyle(
                                                       color: Color(0xFF9CA3AF),
                                                       fontSize: 12,
                                                     ),

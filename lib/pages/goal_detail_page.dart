@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../l10n/app_localizations.dart';
 import '../models/goal.dart';
 import '../widgets/detail_action_bar.dart';
 import '../widgets/settings_button.dart';
@@ -631,6 +632,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
     return ListenableBuilder(
       listenable: AppSettingsService(),
       builder: (context, child) {
+        final t = AppLocalizations.of(context);
         return Scaffold(
           backgroundColor: const Color(0xFF14161F),
           appBar: AppBar(
@@ -658,26 +660,26 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   primary: [
                     DetailAction(
                       icon: Icons.add,
-                      label: 'Add',
+                      label: t.commonAdd,
                       color: const Color(0xFF4ECDC4),
                       onTap: _showAddSavingsDialog,
                     ),
                     DetailAction(
                       icon: Icons.remove,
-                      label: 'Remove',
+                      label: t.commonRemove,
                       color: const Color(0xFFFF6B6B),
                       onTap: _showRemoveSavingsDialog,
                     ),
                     DetailAction(
                       icon: Icons.edit,
-                      label: 'Edit',
+                      label: t.commonEdit,
                       color: Colors.white70,
                       onTap: _showEditGoalDialog,
                     ),
                   ],
                   destructive: DetailAction(
                     icon: Icons.delete_outline,
-                    label: 'Delete goal',
+                    label: t.goalDeleteAction,
                     color: const Color(0xFFFF6B6B),
                     onTap: _deleteGoal,
                   ),

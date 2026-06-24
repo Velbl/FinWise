@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/analytics_data.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
@@ -124,6 +125,7 @@ class DashboardHomePage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           _statusStrip(
+            t: AppLocalizations.of(context),
             burnColor: burnColor,
             burnOver: burn > 1,
             hasBudget: variableBudget > 0,
@@ -182,6 +184,7 @@ class DashboardHomePage extends StatelessWidget {
   // Status strip
   // -------------------------------------------------------------------
   Widget _statusStrip({
+    required AppLocalizations t,
     required Color burnColor,
     required bool burnOver,
     required bool hasBudget,
@@ -192,7 +195,7 @@ class DashboardHomePage extends StatelessWidget {
     final chips = <Widget>[];
     if (hasBudget) {
       chips.add(_chip(
-        burnOver ? 'Over budget' : 'On budget',
+        burnOver ? t.dashOverBudget : t.dashOnBudget,
         burnColor,
         burnOver ? Icons.warning_amber_rounded : Icons.check_circle,
       ));
@@ -282,8 +285,8 @@ class DashboardHomePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('NET WORTH',
-                        style: TextStyle(
+                    Text(AppLocalizations.of(context).dashNetWorth,
+                        style: const TextStyle(
                             color: _muted,
                             fontSize: 12,
                             fontWeight: FontWeight.w600)),
@@ -303,8 +306,8 @@ class DashboardHomePage extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text('vs last month',
-                        style: TextStyle(color: _muted, fontSize: 11)),
+                    Text(AppLocalizations.of(context).dashVsLastMonth,
+                        style: const TextStyle(color: _muted, fontSize: 11)),
                     const SizedBox(height: 3),
                     Text(
                       '${up ? '+' : '−'}${settings.formatCurrency(mom.abs())}',
@@ -372,7 +375,7 @@ class DashboardHomePage extends StatelessWidget {
             Expanded(
               child: _stripCell(
                 onTap: () => _push(context, const LifeExpensesPage()),
-                title: 'BUDGET USED',
+                title: AppLocalizations.of(context).dashBudgetUsed,
                 bigValue: hasBudget ? '${(burn * 100).round()}%' : '—',
                 barColor: burnColor,
                 barValue: burn,
@@ -401,7 +404,7 @@ class DashboardHomePage extends StatelessWidget {
                             initialMetric: 'savings',
                           ),
                         ),
-                title: 'SAVINGS RATE',
+                title: AppLocalizations.of(context).dashSavingsRate,
                 bigValue: '${savingsRate.round()}%',
                 barColor: savingsColor,
                 barValue: savingsRate / 100,
@@ -557,8 +560,8 @@ class DashboardHomePage extends StatelessWidget {
           _tileHeader(Icons.donut_small, 'NET WORTH MIX', _mint),
           const SizedBox(height: 14),
           if (total <= 0)
-            const Text('No data yet',
-                style: TextStyle(color: _muted, fontSize: 13))
+            Text(AppLocalizations.of(context).dashNoData,
+                style: const TextStyle(color: _muted, fontSize: 13))
           else ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
@@ -656,7 +659,10 @@ class DashboardHomePage extends StatelessWidget {
           const SizedBox(height: 8),
           _progressBar(avg, const Color(0xFF9B59B6)),
           const SizedBox(height: 4),
-          Text(loans.isEmpty ? 'No loans' : '${(avg * 100).round()}% paid off',
+          Text(
+              loans.isEmpty
+                  ? AppLocalizations.of(context).dashNoLoans
+                  : '${(avg * 100).round()}% paid off',
               style: const TextStyle(color: _muted, fontSize: 11)),
         ],
       ),
@@ -686,8 +692,9 @@ class DashboardHomePage extends StatelessWidget {
           ),
           onPressed: () => _push(context, const MonthlyUpdatePage()),
           icon: const Icon(Icons.calendar_month),
-          label: const Text('Monthly Update',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+          label: Text(AppLocalizations.of(context).dashMonthlyUpdate,
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
         ),
       );
 

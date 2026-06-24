@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
@@ -382,24 +383,27 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   void _showSortDialog() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Sort Loans',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildSortOption('Name (A-Z)', SortOrder.nameAsc),
-            _buildSortOption('Name (Z-A)', SortOrder.nameDesc),
-            _buildSortOption(
-                'Outstanding (Low to High)', SortOrder.outstandingAsc),
-            _buildSortOption(
-                'Outstanding (High to Low)', SortOrder.outstandingDesc),
-          ],
-        ),
-      ),
+      builder: (context) {
+        final t = AppLocalizations.of(context);
+        return AlertDialog(
+          backgroundColor: const Color(0xFF1E2432),
+          title: Text(
+            t.loansSortTitle,
+            style: const TextStyle(color: Colors.white),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildSortOption(t.sortNameAsc, SortOrder.nameAsc),
+              _buildSortOption(t.sortNameDesc, SortOrder.nameDesc),
+              _buildSortOption(
+                  t.sortOutstandingAsc, SortOrder.outstandingAsc),
+              _buildSortOption(
+                  t.sortOutstandingDesc, SortOrder.outstandingDesc),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -479,7 +483,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     return [
       IconButton(
         icon: const Icon(Icons.calculate_outlined, color: Colors.white),
-        tooltip: 'Loan Calculator',
+        tooltip: AppLocalizations.of(context).loanCalculator,
         onPressed: () {
           Navigator.push(
             context,
@@ -491,7 +495,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
       ),
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
-        tooltip: 'Sort',
+        tooltip: AppLocalizations.of(context).commonSort,
         onPressed: _showSortDialog,
       ),
     ];
@@ -646,22 +650,23 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                             ? Center(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
-                                  children: const [
-                                    Icon(
+                                  children: [
+                                    const Icon(
                                       Icons.account_balance,
                                       size: 64,
                                       color: Color(0xFF9CA3AF),
                                     ),
-                                    SizedBox(height: 16),
+                                    const SizedBox(height: 16),
                                     Text(
-                                      'No loans yet',
-                                      style: TextStyle(
+                                      AppLocalizations.of(context)
+                                          .loansEmptyTitle,
+                                      style: const TextStyle(
                                         color: Color(0xFF9CA3AF),
                                         fontSize: 18,
                                       ),
                                     ),
-                                    SizedBox(height: 8),
-                                    Text(
+                                    const SizedBox(height: 8),
+                                    const Text(
                                       'Tap + to add a loan',
                                       style: TextStyle(
                                         color: Color(0xFF6B7280),
@@ -706,9 +711,10 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.start,
                                                 children: [
-                                                  const Text(
-                                                    'Total Outstanding',
-                                                    style: TextStyle(
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        .loansTotalOutstanding,
+                                                    style: const TextStyle(
                                                       color: Color(0xFF9CA3AF),
                                                       fontSize: 12,
                                                     ),
@@ -732,9 +738,10 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                                 crossAxisAlignment:
                                                     CrossAxisAlignment.end,
                                                 children: [
-                                                  const Text(
-                                                    'Monthly Payments',
-                                                    style: TextStyle(
+                                                  Text(
+                                                    AppLocalizations.of(context)
+                                                        .loansMonthlyPayments,
+                                                    style: const TextStyle(
                                                       color: Color(0xFF9CA3AF),
                                                       fontSize: 12,
                                                     ),

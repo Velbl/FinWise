@@ -81,6 +81,190 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonGetStarted => 'Get started';
 
   @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get commonSort => 'Sort';
+
+  @override
+  String get dashNetWorth => 'NET WORTH';
+
+  @override
+  String get dashBudgetUsed => 'BUDGET USED';
+
+  @override
+  String get dashSavingsRate => 'SAVINGS RATE';
+
+  @override
+  String get dashNoData => 'No data yet';
+
+  @override
+  String get dashNoLoans => 'No loans';
+
+  @override
+  String get dashOnBudget => 'On budget';
+
+  @override
+  String get dashOverBudget => 'Over budget';
+
+  @override
+  String get dashMonthlyUpdate => 'Monthly Update';
+
+  @override
+  String get dashVsLastMonth => 'vs last month';
+
+  @override
+  String get goalsTotalTarget => 'Total Target';
+
+  @override
+  String get goalsSavedSoFar => 'Saved So Far';
+
+  @override
+  String get labelRemaining => 'Remaining';
+
+  @override
+  String get goalsEmptyTitle => 'No goals yet';
+
+  @override
+  String get goalsEmptyHint => 'Tap + to add a goal';
+
+  @override
+  String get goalsSortTitle => 'Sort Goals';
+
+  @override
+  String get loansTotalOutstanding => 'Total Outstanding';
+
+  @override
+  String get loansMonthlyPayments => 'Monthly Payments';
+
+  @override
+  String get loansSortTitle => 'Sort Loans';
+
+  @override
+  String get loansEmptyTitle => 'No loans yet';
+
+  @override
+  String get loanCalculator => 'Loan Calculator';
+
+  @override
+  String get sortNameAsc => 'Name (A-Z)';
+
+  @override
+  String get sortNameDesc => 'Name (Z-A)';
+
+  @override
+  String get sortValueAsc => 'Value (Low to High)';
+
+  @override
+  String get sortValueDesc => 'Value (High to Low)';
+
+  @override
+  String get sortProgressAsc => 'Progress (Low to High)';
+
+  @override
+  String get sortProgressDesc => 'Progress (High to Low)';
+
+  @override
+  String get sortOutstandingAsc => 'Outstanding (Low to High)';
+
+  @override
+  String get sortOutstandingDesc => 'Outstanding (High to Low)';
+
+  @override
+  String get sortNewest => 'Newest first';
+
+  @override
+  String get sortOldest => 'Oldest first';
+
+  @override
+  String get sortAmountDesc => 'Amount (High to Low)';
+
+  @override
+  String get sortAmountAsc => 'Amount (Low to High)';
+
+  @override
+  String get sortDescAsc => 'Description (A-Z)';
+
+  @override
+  String get sortDescDesc => 'Description (Z-A)';
+
+  @override
+  String get emergencyTitle => 'Emergency Fund';
+
+  @override
+  String get emergencyFullyFunded => 'Fully funded';
+
+  @override
+  String get emergencySetup => 'Set up emergency fund';
+
+  @override
+  String get emergencyTargetReached => 'Target reached 🎉';
+
+  @override
+  String get emergencyBody =>
+      'Your safety net for unexpected costs. Most experts suggest 3–6 months of essential expenses.';
+
+  @override
+  String emergencyMonthsCovered(String months) {
+    return '≈ $months months covered';
+  }
+
+  @override
+  String emergencyToGo(String amount) {
+    return '$amount to go';
+  }
+
+  @override
+  String get catNoEntries => 'No entries this month';
+
+  @override
+  String catEntryCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get detailMonthlySavings => 'Monthly Savings';
+
+  @override
+  String get detailMonthsLeft => 'Months Left';
+
+  @override
+  String get detailRemainingAmount => 'Remaining Amount';
+
+  @override
+  String get detailTargetDate => 'Target Date';
+
+  @override
+  String get detailOutstanding => 'Outstanding';
+
+  @override
+  String get detailMonthlyPayment => 'Monthly Payment';
+
+  @override
+  String get detailTotalPaid => 'Total Paid';
+
+  @override
+  String get detailInterestRate => 'Interest Rate';
+
+  @override
+  String get detailNotSet => 'Not set';
+
+  @override
+  String get goalDeleteAction => 'Delete goal';
+
+  @override
+  String get loanDeleteAction => 'Delete loan';
+
+  @override
   String get labelThisMonth => 'This Month';
 
   @override

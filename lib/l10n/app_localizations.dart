@@ -242,6 +242,348 @@ abstract class AppLocalizations {
   /// **'Get started'**
   String get commonGetStarted;
 
+  /// No description provided for @commonCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get commonCreate;
+
+  /// No description provided for @commonClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// No description provided for @commonSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get commonSort;
+
+  /// No description provided for @dashNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'NET WORTH'**
+  String get dashNetWorth;
+
+  /// No description provided for @dashBudgetUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'BUDGET USED'**
+  String get dashBudgetUsed;
+
+  /// No description provided for @dashSavingsRate.
+  ///
+  /// In en, this message translates to:
+  /// **'SAVINGS RATE'**
+  String get dashSavingsRate;
+
+  /// No description provided for @dashNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get dashNoData;
+
+  /// No description provided for @dashNoLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'No loans'**
+  String get dashNoLoans;
+
+  /// No description provided for @dashOnBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'On budget'**
+  String get dashOnBudget;
+
+  /// No description provided for @dashOverBudget.
+  ///
+  /// In en, this message translates to:
+  /// **'Over budget'**
+  String get dashOverBudget;
+
+  /// No description provided for @dashMonthlyUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Update'**
+  String get dashMonthlyUpdate;
+
+  /// No description provided for @dashVsLastMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'vs last month'**
+  String get dashVsLastMonth;
+
+  /// No description provided for @goalsTotalTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Target'**
+  String get goalsTotalTarget;
+
+  /// No description provided for @goalsSavedSoFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved So Far'**
+  String get goalsSavedSoFar;
+
+  /// No description provided for @labelRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get labelRemaining;
+
+  /// No description provided for @goalsEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No goals yet'**
+  String get goalsEmptyTitle;
+
+  /// No description provided for @goalsEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to add a goal'**
+  String get goalsEmptyHint;
+
+  /// No description provided for @goalsSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort Goals'**
+  String get goalsSortTitle;
+
+  /// No description provided for @loansTotalOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Outstanding'**
+  String get loansTotalOutstanding;
+
+  /// No description provided for @loansMonthlyPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Payments'**
+  String get loansMonthlyPayments;
+
+  /// No description provided for @loansSortTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort Loans'**
+  String get loansSortTitle;
+
+  /// No description provided for @loansEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No loans yet'**
+  String get loansEmptyTitle;
+
+  /// No description provided for @loanCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Calculator'**
+  String get loanCalculator;
+
+  /// No description provided for @sortNameAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (A-Z)'**
+  String get sortNameAsc;
+
+  /// No description provided for @sortNameDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (Z-A)'**
+  String get sortNameDesc;
+
+  /// No description provided for @sortValueAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Value (Low to High)'**
+  String get sortValueAsc;
+
+  /// No description provided for @sortValueDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Value (High to Low)'**
+  String get sortValueDesc;
+
+  /// No description provided for @sortProgressAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress (Low to High)'**
+  String get sortProgressAsc;
+
+  /// No description provided for @sortProgressDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress (High to Low)'**
+  String get sortProgressDesc;
+
+  /// No description provided for @sortOutstandingAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding (Low to High)'**
+  String get sortOutstandingAsc;
+
+  /// No description provided for @sortOutstandingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding (High to Low)'**
+  String get sortOutstandingDesc;
+
+  /// No description provided for @sortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get sortNewest;
+
+  /// No description provided for @sortOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get sortOldest;
+
+  /// No description provided for @sortAmountDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (High to Low)'**
+  String get sortAmountDesc;
+
+  /// No description provided for @sortAmountAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (Low to High)'**
+  String get sortAmountAsc;
+
+  /// No description provided for @sortDescAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (A-Z)'**
+  String get sortDescAsc;
+
+  /// No description provided for @sortDescDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (Z-A)'**
+  String get sortDescDesc;
+
+  /// No description provided for @emergencyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency Fund'**
+  String get emergencyTitle;
+
+  /// No description provided for @emergencyFullyFunded.
+  ///
+  /// In en, this message translates to:
+  /// **'Fully funded'**
+  String get emergencyFullyFunded;
+
+  /// No description provided for @emergencySetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up emergency fund'**
+  String get emergencySetup;
+
+  /// No description provided for @emergencyTargetReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Target reached 🎉'**
+  String get emergencyTargetReached;
+
+  /// No description provided for @emergencyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your safety net for unexpected costs. Most experts suggest 3–6 months of essential expenses.'**
+  String get emergencyBody;
+
+  /// No description provided for @emergencyMonthsCovered.
+  ///
+  /// In en, this message translates to:
+  /// **'≈ {months} months covered'**
+  String emergencyMonthsCovered(String months);
+
+  /// No description provided for @emergencyToGo.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} to go'**
+  String emergencyToGo(String amount);
+
+  /// No description provided for @catNoEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'No entries this month'**
+  String get catNoEntries;
+
+  /// No description provided for @catEntryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
+  String catEntryCount(int count);
+
+  /// No description provided for @detailMonthlySavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Savings'**
+  String get detailMonthlySavings;
+
+  /// No description provided for @detailMonthsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Months Left'**
+  String get detailMonthsLeft;
+
+  /// No description provided for @detailRemainingAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining Amount'**
+  String get detailRemainingAmount;
+
+  /// No description provided for @detailTargetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Date'**
+  String get detailTargetDate;
+
+  /// No description provided for @detailOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get detailOutstanding;
+
+  /// No description provided for @detailMonthlyPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Payment'**
+  String get detailMonthlyPayment;
+
+  /// No description provided for @detailTotalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Paid'**
+  String get detailTotalPaid;
+
+  /// No description provided for @detailInterestRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest Rate'**
+  String get detailInterestRate;
+
+  /// No description provided for @detailNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get detailNotSet;
+
+  /// No description provided for @goalDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete goal'**
+  String get goalDeleteAction;
+
+  /// No description provided for @loanDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete loan'**
+  String get loanDeleteAction;
+
   /// No description provided for @labelThisMonth.
   ///
   /// In en, this message translates to:
