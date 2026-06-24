@@ -7,6 +7,7 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
 import '../utils/month_date.dart';
+import '../widgets/detail_action_bar.dart';
 import '../widgets/loan_what_if_card.dart';
 import '../widgets/settings_button.dart';
 
@@ -675,15 +676,40 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.more_vert, color: Colors.white),
-                tooltip: 'Manage',
-                onPressed: _showLoanActionsSheet,
-              ),
-              const SettingsButton(),
+            actions: const [
+              SettingsButton(),
             ],
           ),
+          bottomNavigationBar: _isSaving
+              ? null
+              : DetailActionBar(
+                  primary: [
+                    DetailAction(
+                      icon: Icons.add,
+                      label: 'Add',
+                      color: const Color(0xFF9B59B6),
+                      onTap: _showAddPaymentDialog,
+                    ),
+                    DetailAction(
+                      icon: Icons.remove,
+                      label: 'Remove',
+                      color: const Color(0xFFFF6B6B),
+                      onTap: _showRemovePaymentDialog,
+                    ),
+                    DetailAction(
+                      icon: Icons.edit,
+                      label: 'Edit',
+                      color: Colors.white70,
+                      onTap: _showEditLoanDialog,
+                    ),
+                  ],
+                  destructive: DetailAction(
+                    icon: Icons.delete_outline,
+                    label: 'Delete loan',
+                    color: const Color(0xFFFF6B6B),
+                    onTap: _deleteLoan,
+                  ),
+                ),
           body: _isSaving
               ? const Center(
                   child: CircularProgressIndicator(color: Color(0xFF9B59B6)),
@@ -809,89 +835,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     ],
                   ),
                 ),
-        );
-      },
-    );
-  }
-
-  /// Single entry point for managing this loan, mirroring the Portfolio
-  /// actions sheet: record/withdraw a payment, edit, or delete.
-  void _showLoanActionsSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1E2432),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (sheetContext) {
-        Widget action({
-          required IconData icon,
-          required Color color,
-          required String label,
-          required String subtitle,
-          required VoidCallback onTap,
-        }) {
-          return ListTile(
-            leading: Icon(icon, color: color),
-            title: Text(label, style: const TextStyle(color: Colors.white)),
-            subtitle: Text(subtitle,
-                style: const TextStyle(color: Colors.white54, fontSize: 12)),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              onTap();
-            },
-          );
-        }
-
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _loan.name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const Divider(color: Colors.white12, height: 1),
-              action(
-                icon: Icons.add,
-                color: const Color(0xFF9B59B6),
-                label: 'Add payment',
-                subtitle: 'Record a payment toward this loan',
-                onTap: _showAddPaymentDialog,
-              ),
-              action(
-                icon: Icons.remove,
-                color: const Color(0xFFFF6B6B),
-                label: 'Remove payment',
-                subtitle: 'Reverse a payment on this loan',
-                onTap: _showRemovePaymentDialog,
-              ),
-              action(
-                icon: Icons.edit,
-                color: Colors.white70,
-                label: 'Edit',
-                subtitle: 'Change name, principal, rate or term',
-                onTap: _showEditLoanDialog,
-              ),
-              action(
-                icon: Icons.delete_outline,
-                color: const Color(0xFFFF6B6B),
-                label: 'Delete',
-                subtitle: 'Remove this loan from the sheet',
-                onTap: _deleteLoan,
-              ),
-            ],
-          ),
         );
       },
     );

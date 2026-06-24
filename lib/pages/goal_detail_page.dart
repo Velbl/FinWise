@@ -6,6 +6,7 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/goal.dart';
+import '../widgets/detail_action_bar.dart';
 import '../widgets/settings_button.dart';
 
 class GoalDetailPage extends StatefulWidget {
@@ -647,15 +648,40 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.more_vert, color: Colors.white),
-                tooltip: 'Manage',
-                onPressed: _showGoalActionsSheet,
-              ),
-              const SettingsButton(),
+            actions: const [
+              SettingsButton(),
             ],
           ),
+          bottomNavigationBar: _isSaving
+              ? null
+              : DetailActionBar(
+                  primary: [
+                    DetailAction(
+                      icon: Icons.add,
+                      label: 'Add',
+                      color: const Color(0xFF4ECDC4),
+                      onTap: _showAddSavingsDialog,
+                    ),
+                    DetailAction(
+                      icon: Icons.remove,
+                      label: 'Remove',
+                      color: const Color(0xFFFF6B6B),
+                      onTap: _showRemoveSavingsDialog,
+                    ),
+                    DetailAction(
+                      icon: Icons.edit,
+                      label: 'Edit',
+                      color: Colors.white70,
+                      onTap: _showEditGoalDialog,
+                    ),
+                  ],
+                  destructive: DetailAction(
+                    icon: Icons.delete_outline,
+                    label: 'Delete goal',
+                    color: const Color(0xFFFF6B6B),
+                    onTap: _deleteGoal,
+                  ),
+                ),
           body: _isSaving
               ? const Center(
                   child: CircularProgressIndicator(color: Color(0xFF4ECDC4)),
@@ -749,89 +775,6 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                     ],
                   ),
                 ),
-        );
-      },
-    );
-  }
-
-  /// Single entry point for managing this goal, mirroring the Portfolio
-  /// actions sheet: add/withdraw savings, edit, or delete.
-  void _showGoalActionsSheet() {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF1E2432),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-      ),
-      builder: (sheetContext) {
-        Widget action({
-          required IconData icon,
-          required Color color,
-          required String label,
-          required String subtitle,
-          required VoidCallback onTap,
-        }) {
-          return ListTile(
-            leading: Icon(icon, color: color),
-            title: Text(label, style: const TextStyle(color: Colors.white)),
-            subtitle: Text(subtitle,
-                style: const TextStyle(color: Colors.white54, fontSize: 12)),
-            onTap: () {
-              Navigator.pop(sheetContext);
-              onTap();
-            },
-          );
-        }
-
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _goal.name,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const Divider(color: Colors.white12, height: 1),
-              action(
-                icon: Icons.add,
-                color: const Color(0xFF4ECDC4),
-                label: 'Add savings',
-                subtitle: 'Record progress toward this goal',
-                onTap: _showAddSavingsDialog,
-              ),
-              action(
-                icon: Icons.remove,
-                color: const Color(0xFFFF6B6B),
-                label: 'Remove savings',
-                subtitle: 'Reverse savings on this goal',
-                onTap: _showRemoveSavingsDialog,
-              ),
-              action(
-                icon: Icons.edit,
-                color: Colors.white70,
-                label: 'Edit',
-                subtitle: 'Change name, target or date',
-                onTap: _showEditGoalDialog,
-              ),
-              action(
-                icon: Icons.delete_outline,
-                color: const Color(0xFFFF6B6B),
-                label: 'Delete',
-                subtitle: 'Remove this goal from the sheet',
-                onTap: _deleteGoal,
-              ),
-            ],
-          ),
         );
       },
     );
