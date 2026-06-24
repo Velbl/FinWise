@@ -1,3 +1,8 @@
+/// Reserved goal name that flags a goal as the user's emergency fund. The app
+/// surfaces this goal as a dedicated card (target = desired safety net, current
+/// = saved so far) and hides it from the ordinary goals list.
+const String kEmergencyFundName = 'Emergency Fund';
+
 class Goal {
   final String id;
   final String name;
@@ -20,6 +25,10 @@ class Goal {
     this.completedPercentage,
     this.remainingFromExcel,
   });
+
+  /// Whether this goal is the reserved emergency fund.
+  bool get isEmergencyFund =>
+      name.trim().toLowerCase() == kEmergencyFundName.toLowerCase();
 
   /// Use Excel's completed percentage if available, otherwise calculate
   double get progress => completedPercentage != null

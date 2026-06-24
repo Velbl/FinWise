@@ -5,6 +5,7 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/goal.dart';
 import '../utils/month_date.dart';
+import '../widgets/emergency_fund_card.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
 import 'goal_detail_page.dart';
@@ -168,6 +169,147 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
         );
       }
     }
+  }
+
+  /// Open the existing emergency fund in the goal detail screen (manage
+  /// savings, edit, delete), refreshing on return.
+  Future<void> _openEmergencyFund(Goal? goal) async {
+    if (goal == null) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GoalDetailPage(goal: goal, allGoals: _goals),
+      ),
+    );
+    if (mounted) {
+      context.read<FinanceDataProvider>().invalidateGoals();
+      await _loadGoals();
+    }
+  }
+
+  /// First-time setup: pick a target amount (with 3/6-month quick options based
+  /// on estimated monthly expenses) and create the reserved emergency-fund goal.
+  void _setupEmergencyFund(Goal? existing) {
+    if (existing != null) {
+      _openEmergencyFund(existing);
+      return;
+    }
+    final settings = AppSettingsService();
+    final provider = context.read<FinanceDataProvider>();
+    final monthly = _monthlyExpenses(provider); // EUR
+    final targetController = TextEditingController();
+
+    void setMonths(int months, void Function(void Function()) setDialogState) {
+      final amountInCurrency = settings.convertFromEur(monthly * months);
+      setDialogState(() {
+        targetController.text = amountInCurrency.toStringAsFixed(0);
+      });
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          backgroundColor: const Color(0xFF1E2432),
+          title: const Text('Emergency Fund',
+              style: TextStyle(color: Colors.white)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'How much do you want to set aside for emergencies?',
+                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: targetController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'Target amount',
+                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                  prefixText: '${_getCurrencySymbol()} ',
+                  prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
+                  enabledBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFF4ECDC4)),
+                  ),
+                  focusedBorder: const UnderlineInputBorder(
+                    borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
+                  ),
+                ),
+              ),
+              if (monthly > 0) ...[
+                const SizedBox(height: 16),
+                const Text('Quick pick',
+                    style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final m in const [3, 6])
+                      ActionChip(
+                        backgroundColor: const Color(0xFF2A2F3D),
+                        label: Text(
+                          '$m months · ${settings.formatCurrency(monthly * m)}',
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                        onPressed: () => setMonths(m, setDialogState),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel',
+                  style: TextStyle(color: Color(0xFF9CA3AF))),
+            ),
+            TextButton(
+              onPressed: () async {
+                final target = double.tryParse(targetController.text.trim());
+                if (target == null || target <= 0) return;
+                final targetInEur = settings.convertToEur(target);
+                Navigator.pop(context);
+
+                final goal = Goal(
+                  id: 'emergency_fund_${DateTime.now().millisecondsSinceEpoch}',
+                  name: kEmergencyFundName,
+                  targetAmount: targetInEur,
+                  currentAmount: 0.0,
+                  monthlyAmount: 0.0,
+                );
+                final ok = await _sheetsService.addGoal(goal);
+                if (ok && mounted) {
+                  context.read<FinanceDataProvider>().invalidateGoals();
+                  await _loadGoals();
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Emergency fund created'),
+                        backgroundColor: Color(0xFF4ECDC4),
+                      ),
+                    );
+                  }
+                } else if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Failed to create emergency fund'),
+                      backgroundColor: Color(0xFFFF6B6B),
+                    ),
+                  );
+                }
+              },
+              child: const Text('Create',
+                  style: TextStyle(color: Color(0xFF4ECDC4))),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _showAddGoalDialog() {
@@ -422,8 +564,29 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
     );
   }
 
+  /// The reserved emergency-fund goal, surfaced as its own card rather than in
+  /// the ordinary list. Null until the user sets one up.
+  Goal? get _emergencyGoal {
+    for (final g in _goals) {
+      if (g.isEmergencyFund) return g;
+    }
+    return null;
+  }
+
+  /// Estimated essential monthly expenses (fixed + this month's spending),
+  /// used to express the emergency fund in months covered and to suggest a
+  /// target. Zero when nothing is loaded yet.
+  double _monthlyExpenses(FinanceDataProvider provider) {
+    final fixed = provider.fixedExpenses?.values
+            .fold<double>(0.0, (s, v) => s + v) ??
+        0.0;
+    final spending = provider.actualLifeExpenses ?? 0.0;
+    return fixed + spending;
+  }
+
   List<Goal> _getSortedGoals() {
-    final sortedGoals = List<Goal>.from(_goals);
+    // The emergency fund has its own card; keep it out of the ordinary list.
+    final sortedGoals = _goals.where((g) => !g.isEmergencyFund).toList();
 
     switch (_sortOrder) {
       case GoalSortOrder.nameAsc:
@@ -489,6 +652,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       listenable: AppSettingsService(),
       builder: (context, child) {
         final sortedGoals = _getSortedGoals();
+        final provider = context.watch<FinanceDataProvider>();
+        final emergencyGoal = _emergencyGoal;
+        final monthlyExpenses = _monthlyExpenses(provider);
 
         return Scaffold(
           backgroundColor: const Color(0xFF14161F),
@@ -610,16 +776,27 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                               ),
                             ),
                           )
-                        : sortedGoals.isEmpty
-                            ? Center(
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.flag,
-                                      size: 64,
-                                      color: Color(0xFF9CA3AF),
-                                    ),
+                        : Column(
+                            children: [
+                              EmergencyFundCard(
+                                goal: emergencyGoal,
+                                monthlyExpenses: monthlyExpenses,
+                                onSetup: () =>
+                                    _setupEmergencyFund(emergencyGoal),
+                                onOpen: () => _openEmergencyFund(emergencyGoal),
+                              ),
+                              Expanded(
+                                child: sortedGoals.isEmpty
+                                    ? Center(
+                                        child: Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(
+                                              Icons.flag,
+                                              size: 64,
+                                              color: Color(0xFF9CA3AF),
+                                            ),
                                     const SizedBox(height: 16),
                                     const Text(
                                       'No goals yet',
@@ -848,6 +1025,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                   ),
                                 ],
                               ),
+                              ),
+                            ],
+                          ),
               ),
             ],
           ),
