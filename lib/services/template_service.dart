@@ -168,19 +168,23 @@ class TemplateService {
     return spreadsheetId;
   }
 
-  /// New-user onboarding: return the existing FinWise spreadsheet if the user
+  /// New-user onboarding: reuse the existing FinWise spreadsheet if the user
   /// already has one, otherwise generate a fresh v2026.3 template named
   /// "FinWise". Replaces the legacy `excel_template_service` path so new
   /// users start on the v2026.3 schema directly.
-  Future<String> ensureFinWiseSpreadsheetExistsOrThrow() async {
+  ///
+  /// Returns `true` when a brand-new spreadsheet was created (a first-time
+  /// user), so the caller can show the onboarding flow; `false` when an
+  /// existing sheet was found.
+  Future<bool> ensureFinWiseSpreadsheetExistsOrThrow() async {
     final existing = await SheetsClient().activeSpreadsheetId();
-    if (existing != null) return existing;
+    if (existing != null) return false;
 
-    final id = await generateTemplate(title: 'FinWise');
+    await generateTemplate(title: 'FinWise');
     // Discovery cached a null result for the brand-new user; clear it so the
     // freshly created sheet is picked up.
     SheetsClient().invalidate();
-    return id;
+    return true;
   }
 
   // =====================================================================

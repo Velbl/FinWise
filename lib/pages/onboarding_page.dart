@@ -1,0 +1,279 @@
+import 'package:flutter/material.dart';
+import '../services/app_settings_service.dart';
+import '../services/finance_repository.dart';
+import 'budget_config_page.dart';
+
+/// Optional first-run onboarding shown to brand-new users over the dashboard.
+///
+/// Lightweight and fully skippable: it captures the user's monthly income and
+/// points them at the (already-seeded) budget defaults they can tweak now or
+/// later. Nothing here is mandatory — closing it leaves the template defaults
+/// in place, and everything is reachable again from the normal tabs.
+class OnboardingPage extends StatefulWidget {
+  const OnboardingPage({super.key});
+
+  @override
+  State<OnboardingPage> createState() => _OnboardingPageState();
+}
+
+class _OnboardingPageState extends State<OnboardingPage> {
+  static const _accent = Color(0xFF4ECDC4);
+  static const _bg = Color(0xFF14161F);
+
+  final PageController _controller = PageController();
+  final TextEditingController _incomeController = TextEditingController();
+  final FinanceRepository _repo = FinanceRepository();
+
+  int _page = 0;
+  bool _savingIncome = false;
+  bool _incomeSaved = false;
+
+  static const _lastPage = 2;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _incomeController.dispose();
+    super.dispose();
+  }
+
+  void _finish() => Navigator.of(context).maybePop();
+
+  Future<void> _next() async {
+    if (_page == 1) {
+      await _saveIncome(); // persist before moving on / opening budget
+    }
+    if (_page >= _lastPage) {
+      _finish();
+      return;
+    }
+    _controller.nextPage(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// Saves the entered income (if any). Safe to call repeatedly — it no-ops
+  /// once saved or when the field is empty/invalid.
+  Future<void> _saveIncome() async {
+    if (_incomeSaved) return;
+    final entered = double.tryParse(_incomeController.text.trim());
+    if (entered == null || entered <= 0) return;
+    setState(() => _savingIncome = true);
+    final inEur = AppSettingsService().convertToEur(entered);
+    final ok = await _repo.updateLatestIncome(inEur);
+    if (!mounted) return;
+    setState(() {
+      _savingIncome = false;
+      _incomeSaved = ok;
+    });
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save income — you can set it later.'),
+          backgroundColor: Color(0xFFFF6B6B),
+        ),
+      );
+    }
+  }
+
+  Future<void> _openBudget() async {
+    await _saveIncome(); // so the budget's percent rows compute on real income
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      // Brand-new user: no spending logged yet, so actual life = 0.
+      MaterialPageRoute(
+        builder: (_) => const BudgetConfigPage(actualLife: 0),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        backgroundColor: _bg,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        actions: [
+          TextButton(
+            onPressed: _finish,
+            child: const Text('Skip',
+                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 15)),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: PageView(
+              controller: _controller,
+              onPageChanged: (i) => setState(() => _page = i),
+              children: [
+                _welcomePage(),
+                _incomePage(),
+                _budgetPage(),
+              ],
+            ),
+          ),
+          _dots(),
+          _bottomBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _dots() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i <= _lastPage; i++)
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            width: i == _page ? 22 : 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: i == _page ? _accent : const Color(0xFF3A3F50),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _bottomBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: FilledButton(
+          onPressed: _savingIncome ? null : _next,
+          style: FilledButton.styleFrom(
+            backgroundColor: _accent,
+            foregroundColor: const Color(0xFF14161F),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+          child: _savingIncome
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2, color: Color(0xFF14161F)),
+                )
+              : Text(
+                  _page == _lastPage ? 'Get started' : 'Continue',
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scaffoldPage({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    Widget? child,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: _accent.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Icon(icon, color: _accent, size: 36),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            subtitle,
+            style: const TextStyle(
+                color: Color(0xFF9CA3AF), fontSize: 15, height: 1.4),
+          ),
+          if (child != null) ...[
+            const SizedBox(height: 28),
+            child,
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _welcomePage() {
+    return _scaffoldPage(
+      icon: Icons.savings_outlined,
+      title: 'Welcome to FinWise',
+      subtitle:
+          'Track your income, spending, goals and investments — all backed by '
+          'your own Google Sheet. Let\'s set up the essentials. You can skip '
+          'and do this later anytime.',
+    );
+  }
+
+  Widget _incomePage() {
+    return _scaffoldPage(
+      icon: Icons.payments_outlined,
+      title: 'Your monthly income',
+      subtitle:
+          'This drives your budget and savings targets. You can change it '
+          'whenever your income changes.',
+      child: TextField(
+        controller: _incomeController,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        style: const TextStyle(color: Colors.white, fontSize: 18),
+        decoration: InputDecoration(
+          labelText: 'Monthly income',
+          labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+          prefixText: '${AppSettingsService().currency.symbol} ',
+          prefixStyle: const TextStyle(color: _accent, fontSize: 18),
+          enabledBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: _accent),
+          ),
+          focusedBorder: const UnderlineInputBorder(
+            borderSide: BorderSide(color: _accent, width: 2),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _budgetPage() {
+    return _scaffoldPage(
+      icon: Icons.pie_chart_outline,
+      title: 'Your budget is ready',
+      subtitle:
+          'FinWise started you with a sensible budget. Review and adjust how '
+          'much goes to savings, investments and spending — or keep the '
+          'defaults and fine-tune later from the Budget tab.',
+      child: OutlinedButton.icon(
+        onPressed: _openBudget,
+        style: OutlinedButton.styleFrom(
+          foregroundColor: _accent,
+          side: const BorderSide(color: _accent),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        ),
+        icon: const Icon(Icons.tune, size: 18),
+        label: const Text('Review & adjust budget'),
+      ),
+    );
+  }
+}

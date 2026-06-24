@@ -10,6 +10,7 @@ import 'fixed_expenses_config_page.dart';
 import 'goals_page.dart';
 import 'life_expenses_page.dart';
 import 'loans_page.dart';
+import 'onboarding_page.dart';
 import 'portfolio_page.dart';
 import 'segmented_domain_page.dart';
 import 'statistics_page.dart';
@@ -17,7 +18,11 @@ import 'statistics_page.dart';
 /// Main navigation container using IndexedStack for instant page switching
 /// Eliminates redundant data loading by keeping all pages alive
 class MainNavigation extends StatefulWidget {
-  const MainNavigation({super.key});
+  /// True the first time a brand-new user reaches the app, so we offer the
+  /// optional onboarding flow over the dashboard.
+  final bool isNewUser;
+
+  const MainNavigation({super.key, this.isNewUser = false});
 
   @override
   State<MainNavigation> createState() => _MainNavigationState();
@@ -38,6 +43,30 @@ class _MainNavigationState extends State<MainNavigation> {
   void initState() {
     super.initState();
     _loadInitialData();
+    if (widget.isNewUser) {
+      // Show the optional onboarding over the dashboard once it's mounted.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startOnboarding();
+      });
+    }
+  }
+
+  Future<void> _startOnboarding() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => const OnboardingPage(),
+      ),
+    );
+    // Onboarding may have set income/budget — refresh so the dashboard and
+    // budget tab reflect it immediately.
+    if (!mounted) return;
+    final provider = Provider.of<FinanceDataProvider>(context, listen: false);
+    provider.invalidateBudgetPlan();
+    await Future.wait([
+      provider.loadBudgetPlan(forceRefresh: true),
+      provider.loadAnalyticsData(forceRefresh: true),
+    ]);
   }
 
   /// Load initial data when the navigation container is first created

@@ -42,11 +42,13 @@ class _LoginPageState extends State<LoginPage> {
     });
 
     try {
-      // This method will throw with detailed error message if something fails
-      await _templateService.ensureFinWiseSpreadsheetExistsOrThrow();
+      // This method will throw with detailed error message if something fails.
+      // Returns true for a brand-new user (fresh sheet) so we can onboard them.
+      final isNewUser =
+          await _templateService.ensureFinWiseSpreadsheetExistsOrThrow();
 
       // Success - navigate to home
-      _navigateToHome();
+      _navigateToHome(isNewUser: isNewUser);
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -71,13 +73,13 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  void _navigateToHome() {
+  void _navigateToHome({bool isNewUser = false}) {
     if (!mounted) return;
 
     // Use pushReplacement to prevent going back to login
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (context) => const MainNavigation(),
+        builder: (context) => MainNavigation(isNewUser: isNewUser),
       ),
     );
   }
