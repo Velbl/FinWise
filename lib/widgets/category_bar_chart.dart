@@ -17,10 +17,15 @@ class CategoryBarChart extends StatelessWidget {
   /// trailing "Other" row (keeps the card compact on small screens).
   final int maxBars;
 
+  /// Called with the category name when a (non-"Other") row is tapped. When
+  /// null the rows are not interactive.
+  final void Function(String category)? onCategoryTap;
+
   const CategoryBarChart({
     super.key,
     required this.data,
     this.maxBars = 6,
+    this.onCategoryTap,
   });
 
   /// Palette reused across the app's category visualisations, brightest first
@@ -68,6 +73,11 @@ class CategoryBarChart extends StatelessWidget {
                   amount: bars[i].value,
                   fraction: maxValue > 0 ? bars[i].value / maxValue : 0,
                   percent: total > 0 ? bars[i].value / total : 0,
+                  // The aggregated "Other" bucket has no single category to
+                  // drill into, so it stays non-interactive.
+                  onTap: (onCategoryTap == null || bars[i].key == 'Other')
+                      ? null
+                      : () => onCategoryTap!(bars[i].key),
                 ),
             ],
           ),
@@ -101,17 +111,21 @@ class _BarRow extends StatelessWidget {
   /// Share of the grand total (0..1).
   final double percent;
 
+  /// Tapping the row drills into the category; null leaves it inert.
+  final VoidCallback? onTap;
+
   const _BarRow({
     required this.color,
     required this.label,
     required this.amount,
     required this.fraction,
     required this.percent,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    final row = Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -140,6 +154,11 @@ class _BarRow extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+              if (onTap != null) ...[
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right,
+                    color: Color(0xFF9CA3AF), size: 18),
+              ],
             ],
           ),
           const SizedBox(height: 6),
@@ -154,6 +173,13 @@ class _BarRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+
+    if (onTap == null) return row;
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: row,
     );
   }
 }

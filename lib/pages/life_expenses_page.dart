@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
+import '../widgets/spending_entry_tile.dart';
+import 'category_entries_page.dart';
 import '../widgets/unsaved_changes_banner.dart';
 import 'segmented_domain_page.dart';
 
@@ -35,6 +38,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   final FinanceRepository _sheetsService = FinanceRepository();
   final Map<String, double> _expenses = {};
   final Map<String, DateTime?> _expenseTimestamps = {};
+  List<SpendingEntry> _entries = const [];
   bool _isLoading = true;
   String? _errorMessage;
   bool _hasChanges = false;
@@ -72,6 +76,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         if (cachedTimestamps != null) {
           _expenseTimestamps.addAll(cachedTimestamps);
         }
+        _entries = provider.spendingEntries ?? const [];
         _lastModified = cachedTimestamp;
         _isLoading = false;
         _hasChanges = false;
@@ -102,6 +107,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           _expenses.addAll(expenses);
           _expenseTimestamps.clear();
           if (timestamps != null) _expenseTimestamps.addAll(timestamps);
+          _entries = provider.spendingEntries ?? const [];
           _lastModified = timestamp;
           _isLoading = false;
           _hasChanges = false;
@@ -487,306 +493,86 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     );
   }
 
-  void _editExpense(String name, double amount) {
-    final nameController = TextEditingController();
-    final amountController = TextEditingController();
-
-    // Set initial values
-    nameController.text = name;
-
-    // Convert from EUR to selected currency for display
-    final settings = AppSettingsService();
-    final amountInCurrency = settings.convertFromEur(amount);
-    amountController.text = amountInCurrency.toStringAsFixed(2);
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Edit Life Expense',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameController,
-              style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Name',
-                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                ),
-                focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: amountController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                labelText: 'Amount',
-                labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                prefixText: '${_getCurrencySymbol()} ',
-                prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-                enabledBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                ),
-                focusedBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final newName = nameController.text.trim();
-              final newAmount = double.tryParse(amountController.text.trim());
-
-              if (newName.isNotEmpty && newAmount != null && newAmount > 0) {
-                // Convert from selected currency to EUR
-                final amountInEur = settings.convertToEur(newAmount);
-
-                setState(() {
-                  if (newName != name) {
-                    _expenses.remove(name);
-                    _expenseTimestamps.remove(name);
-                  }
-                  _expenses[newName] = amountInEur;
-                  _expenseTimestamps[newName] = DateTime.now();
-                  _hasChanges = true;
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: const Text(
-              'Save',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _deleteExpense(String name) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Delete Expense',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          'Are you sure you want to delete "$name"?',
-          style: const TextStyle(color: Color(0xFF9CA3AF)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-
-              // Backup and remove locally
-              final backupExpenses = Map<String, double>.from(_expenses);
-              final backupTimestamps =
-                  Map<String, DateTime?>.from(_expenseTimestamps);
-              setState(() {
-                _expenses.remove(name);
-                _expenseTimestamps.remove(name);
-                _hasChanges = false;
-              });
-
-              // Show "Deleting..." snackbar
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Text('Deleting expense...'),
-                      ],
-                    ),
-                    backgroundColor: Color(0xFFFF6B6B),
-                    duration: Duration(seconds: 30),
-                  ),
-                );
-              }
-
-              // Delete row from sheet directly, then do a batch-sync of remaining rows
-              try {
-                final deleteOk =
-                    await _sheetsService.deleteLifeExpenseRow(name);
-                if (!deleteOk) {
-                  // Fallback: batch-rewrite without the deleted entry
-                  final batchOk =
-                      await _sheetsService.updateLifeExpensesTableBatch(
-                    _expenses,
-                    timestamps: _expenseTimestamps,
-                  );
-                  if (!batchOk) throw Exception('Failed to delete expense');
-                }
-
-                // Show success message
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Row(
-                        children: [
-                          Icon(Icons.check_circle,
-                              color: Colors.white, size: 20),
-                          SizedBox(width: 12),
-                          Text('Expense deleted successfully'),
-                        ],
-                      ),
-                      backgroundColor: Color(0xFF4ECDC4),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-
-                  // Invalidate cache and reload data
-                  final provider = context.read<FinanceDataProvider>();
-                  provider.invalidateLifeExpenses();
-                  await provider.loadLifeExpensesTable(forceRefresh: true);
-                  provider.loadAnalyticsData(forceRefresh: true);
-                  if (mounted) {
-                    setState(() {
-                      _lastModified = provider.lifeExpensesLastModified;
-                    });
-                  }
-                }
-              } catch (e) {
-                // Rollback on error
-                setState(() {
-                  _expenses.clear();
-                  _expenses.addAll(backupExpenses);
-                  _expenseTimestamps.clear();
-                  _expenseTimestamps.addAll(backupTimestamps);
-                  _hasChanges = false;
-                });
-
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Row(
-                        children: [
-                          const Icon(Icons.error_outline,
-                              color: Colors.white, size: 20),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text('Failed to delete: $e')),
-                        ],
-                      ),
-                      backgroundColor: const Color(0xFFFF6B6B),
-                      duration: const Duration(seconds: 4),
-                    ),
-                  );
-                }
-              }
-            },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _formatNumber(double number) {
-    final settings = AppSettingsService();
-    return settings.formatCurrency(number);
-  }
-
   String _getCurrencySymbol() {
     final settings = AppSettingsService();
     return settings.currency.symbol;
   }
 
-  List<MapEntry<String, double>> _getSortedExpenses() {
-    final entries = _expenses.entries.toList();
+  /// The individual log entries sorted by the active [_sortOrder]. Name maps
+  /// to category, value to amount, and the "updated" orders to the entry date.
+  List<SpendingEntry> _getSortedEntries() {
+    final entries = List<SpendingEntry>.from(_entries);
+    int byDate(DateTime? a, DateTime? b) {
+      if (a == null && b == null) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      return a.compareTo(b);
+    }
 
     switch (_sortOrder) {
       case SortOrder.nameAsc:
-        entries
-            .sort((a, b) => a.key.toLowerCase().compareTo(b.key.toLowerCase()));
+        entries.sort((a, b) =>
+            a.category.toLowerCase().compareTo(b.category.toLowerCase()));
         break;
       case SortOrder.nameDesc:
-        entries
-            .sort((a, b) => b.key.toLowerCase().compareTo(a.key.toLowerCase()));
+        entries.sort((a, b) =>
+            b.category.toLowerCase().compareTo(a.category.toLowerCase()));
         break;
       case SortOrder.valueAsc:
-        entries.sort((a, b) => a.value.compareTo(b.value));
+        entries.sort((a, b) => a.amount.compareTo(b.amount));
         break;
       case SortOrder.valueDesc:
-        entries.sort((a, b) => b.value.compareTo(a.value));
+        entries.sort((a, b) => b.amount.compareTo(a.amount));
         break;
       case SortOrder.recentlyUpdated:
-        entries.sort((a, b) {
-          final ta = _expenseTimestamps[a.key];
-          final tb = _expenseTimestamps[b.key];
-          if (ta == null && tb == null) return 0;
-          if (ta == null) return 1;
-          if (tb == null) return -1;
-          return tb.compareTo(ta); // newest first
-        });
+        entries.sort((a, b) => byDate(b.date, a.date));
         break;
       case SortOrder.oldestUpdated:
-        entries.sort((a, b) {
-          final ta = _expenseTimestamps[a.key];
-          final tb = _expenseTimestamps[b.key];
-          if (ta == null && tb == null) return 0;
-          if (ta == null) return 1;
-          if (tb == null) return -1;
-          return ta.compareTo(tb); // oldest first
-        });
+        entries.sort((a, b) => byDate(a.date, b.date));
         break;
     }
-
     return entries;
   }
 
-  String _formatRelativeTime(DateTime? dt) {
-    if (dt == null) return '';
-    final diff = DateTime.now().difference(dt);
-    if (diff.inSeconds < 60) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    if (diff.inDays < 7) return '${diff.inDays}d ago';
-    return '${(diff.inDays / 7).floor()}w ago';
+  void _openCategory(String category) {
+    final entries = _entries.where((e) => e.category == category).toList();
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CategoryEntriesPage(
+          category: category,
+          accent: const Color(0xFFFF6B6B),
+          entries: entries,
+          onDelete: _deleteEntry,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteEntry(SpendingEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<FinanceDataProvider>();
+    setState(() => _entries = List.of(_entries)..remove(entry));
+    try {
+      final ok = await _sheetsService.deleteSpendingEntryAt(entry.rowOffset);
+      if (!ok) throw Exception('Delete failed');
+      provider.invalidateLifeExpenses();
+      await provider.loadLifeExpensesTable(forceRefresh: true);
+      if (mounted) _loadFromProvider();
+    } catch (e) {
+      // Reload to restore the true state on failure.
+      provider.invalidateLifeExpenses();
+      await provider.loadLifeExpensesTable(forceRefresh: true);
+      if (mounted) {
+        _loadFromProvider();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text('Could not delete entry: $e'),
+            backgroundColor: const Color(0xFFFF6B6B),
+          ),
+        );
+      }
+    }
   }
 
   void _showSortMenu() {
@@ -1050,11 +836,15 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                   accent: const Color(0xFFFF6B6B),
                                   lastModified: _lastModified,
                                 ),
-                                // Ranked spending-by-category breakdown
-                                CategoryBarChart(data: _expenses),
-                                // Expenses list
+                                // Ranked spending-by-category breakdown. Tap a
+                                // category to drill into its entries (F3).
+                                CategoryBarChart(
+                                  data: _expenses,
+                                  onCategoryTap: _openCategory,
+                                ),
+                                // Individual logged expenses for this month.
                                 Expanded(
-                                  child: _expenses.isEmpty
+                                  child: _entries.isEmpty
                                       ? Center(
                                           child: Column(
                                             mainAxisAlignment:
@@ -1068,7 +858,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                               ),
                                               const SizedBox(height: 16),
                                               Text(
-                                                'No life expenses yet',
+                                                'No expenses logged yet',
                                                 style: TextStyle(
                                                   color: const Color(0xFF9CA3AF)
                                                       .withValues(alpha: 0.7),
@@ -1087,95 +877,32 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                             ],
                                           ),
                                         )
-                                      : ListView.builder(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 16),
-                                          itemCount: _expenses.length,
-                                          itemBuilder: (context, index) {
-                                            final sortedEntries =
-                                                _getSortedExpenses();
-                                            final entry = sortedEntries[index];
-                                            final name = entry.key;
-                                            final amount = entry.value;
-
-                                            final relativeTime =
-                                                _formatRelativeTime(
-                                                    _expenseTimestamps[name]);
-                                            return Container(
-                                              margin: const EdgeInsets.only(
-                                                  bottom: 12),
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFF1E2432),
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
-                                              child: ListTile(
-                                                contentPadding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 16,
-                                                  vertical: 8,
-                                                ),
-                                                title: Text(
-                                                  name,
-                                                  style: const TextStyle(
-                                                    color: Colors.white,
-                                                    fontSize: 16,
-                                                    fontWeight: FontWeight.w500,
-                                                  ),
-                                                ),
-                                                subtitle: Column(
-                                                  crossAxisAlignment:
-                                                      CrossAxisAlignment.start,
-                                                  children: [
-                                                    Text(
-                                                      _formatNumber(amount),
-                                                      style: const TextStyle(
-                                                        color:
-                                                            Color(0xFFFF6B6B),
-                                                        fontSize: 18,
-                                                        fontWeight:
-                                                            FontWeight.w600,
-                                                      ),
-                                                    ),
-                                                    if (relativeTime.isNotEmpty)
-                                                      Text(
-                                                        relativeTime,
-                                                        style: const TextStyle(
-                                                          color:
-                                                              Color(0xFF9CA3AF),
-                                                          fontSize: 11,
-                                                        ),
-                                                      ),
-                                                  ],
-                                                ),
-                                                trailing: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    IconButton(
-                                                      icon: const Icon(
-                                                        Icons.edit,
-                                                        color:
-                                                            Color(0xFFFF6B6B),
-                                                      ),
-                                                      onPressed: () =>
-                                                          _editExpense(
-                                                              name, amount),
-                                                    ),
-                                                    IconButton(
-                                                      icon: const Icon(
-                                                        Icons.delete,
-                                                        color:
-                                                            Color(0xFFFF6B6B),
-                                                      ),
-                                                      onPressed: () =>
-                                                          _deleteExpense(name),
-                                                    ),
-                                                  ],
+                                      : ListView(
+                                          padding: const EdgeInsets.fromLTRB(
+                                              16, 4, 16, 96),
+                                          children: [
+                                            const Padding(
+                                              padding: EdgeInsets.only(
+                                                  left: 4, top: 8, bottom: 8),
+                                              child: Text(
+                                                'All expenses',
+                                                style: TextStyle(
+                                                  color: Color(0xFF9CA3AF),
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w600,
                                                 ),
                                               ),
-                                            );
-                                          },
+                                            ),
+                                            for (final entry
+                                                in _getSortedEntries())
+                                              SpendingEntryTile(
+                                                entry: entry,
+                                                accent:
+                                                    const Color(0xFFFF6B6B),
+                                                onDelete: () =>
+                                                    _deleteEntry(entry),
+                                              ),
+                                          ],
                                         ),
                                 ),
                               ],

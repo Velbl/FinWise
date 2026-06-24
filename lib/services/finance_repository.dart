@@ -3,6 +3,7 @@ import '../models/goal.dart';
 import '../models/loan.dart';
 import '../models/networth_data.dart';
 import '../models/portfolio_data.dart';
+import '../models/spending_entry.dart';
 import 'domain/budget_service.dart';
 import 'domain/fixed_expenses_service.dart';
 import 'domain/goals_service.dart';
@@ -121,6 +122,10 @@ class FinanceRepository {
   Future<List<Map<String, dynamic>>?> fetchLifeExpensesTable() =>
       _spending.fetchLifeExpensesTable();
 
+  /// Individual current-month Spending Log entries (newest first).
+  Future<List<SpendingEntry>?> fetchSpendingEntries() =>
+      _spending.fetchSpendingEntries();
+
   Future<bool> updateLifeExpensesTableBatch(
     Map<String, double> expenses, {
     Map<String, DateTime?>? timestamps,
@@ -134,6 +139,10 @@ class FinanceRepository {
 
   Future<bool> deleteLifeExpenseRow(String name) =>
       _spending.deleteLifeExpenseRow(name);
+
+  /// Delete a single Spending Log entry by its row offset.
+  Future<bool> deleteSpendingEntryAt(int rowOffset) =>
+      _spending.deleteEntryAt(rowOffset);
 
   /// Spending categories for the add-entry dropdown.
   Future<List<String>> fetchSpendingCategories() => _spending.fetchCategories();

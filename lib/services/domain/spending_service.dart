@@ -1,3 +1,4 @@
+import '../../models/spending_entry.dart';
 import '../sheet_schema.dart';
 import '../sheets_client.dart';
 import 'sheet_values.dart';
@@ -26,6 +27,7 @@ class SpendingService {
   // Columns: A Date, B Category, C Description, D Amount.
   static const int _colDate = 0;
   static const int _colCategory = 1;
+  static const int _colDescription = 2;
   static const int _colAmount = 3;
 
   /// Raw data rows including interior holes (the API drops trailing blanks
@@ -95,6 +97,36 @@ class SpendingService {
       }
     }
     return total;
+  }
+
+  /// Individual current-month log entries (newest first), preserving each
+  /// transaction's date, category, description and amount. Used by the
+  /// Spending page to list the actual expenses below the category breakdown.
+  Future<List<SpendingEntry>?> fetchSpendingEntries() async {
+    final entries = await _entries();
+    if (entries == null) return null;
+
+    final result = <SpendingEntry>[];
+    for (var i = 0; i < entries.length; i++) {
+      final row = entries[i];
+      final date = asDate(cellAt(row, _colDate));
+      if (!_inCurrentMonth(date)) continue;
+      final category = asText(cellAt(row, _colCategory));
+      if (category.isEmpty) continue;
+      result.add(SpendingEntry(
+        date: date,
+        category: category,
+        description: asText(cellAt(row, _colDescription)),
+        amount: asDouble(cellAt(row, _colAmount)) ?? 0,
+        rowOffset: i,
+      ));
+    }
+    result.sort((a, b) {
+      final ad = a.date, bd = b.date;
+      if (ad == null || bd == null) return 0;
+      return bd.compareTo(ad); // newest first
+    });
+    return result;
   }
 
   Future<List<Map<String, dynamic>>?> fetchLifeExpensesTable() async {
@@ -190,6 +222,15 @@ class SpendingService {
       if (!ok) return false;
     }
     return true;
+  }
+
+  /// Delete a single Spending Log row by its [rowOffset] (the zero-based
+  /// position within the data rows, as carried on [SpendingEntry]). Uses the
+  /// same coordinate math as [deleteLifeExpenseRow].
+  Future<bool> deleteEntryAt(int rowOffset) async {
+    final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
+    if (loc == null) return false;
+    return _client.deleteRows(loc.sheetId, loc.startRow + 1 + rowOffset, 1);
   }
 
   /// Month-end reset is implicit in v3 (the log keeps real dates and the

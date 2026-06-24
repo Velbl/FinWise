@@ -59,6 +59,23 @@ class AppSettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Last time the user saved Fixed Expenses, as a `yyyy-MM-dd` string.
+  ///
+  /// The Fixed Expenses sheet has no per-row timestamp (it's a flat
+  /// Category|Amount table), so the app records the last write locally to give
+  /// the Fixed page a "Last Modified" line matching the Spending page.
+  String? get fixedExpensesLastModified =>
+      _prefs?.getString('fixedExpensesLastModified');
+
+  /// Record "now" as the Fixed Expenses last-modified date.
+  Future<void> markFixedExpensesModified() async {
+    final now = DateTime.now();
+    final stamp = '${now.year}-${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    await _prefs?.setString('fixedExpensesLastModified', stamp);
+    notifyListeners();
+  }
+
   // Exchange rates (relative to EUR as base)
   static const Map<Currency, double> _exchangeRates = {
     Currency.eur: 1.0,

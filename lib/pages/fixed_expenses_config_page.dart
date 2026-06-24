@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
@@ -7,6 +8,7 @@ import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
+import 'category_entries_page.dart';
 import 'segmented_domain_page.dart';
 
 class FixedExpensesConfigPage extends StatefulWidget {
@@ -39,9 +41,35 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   bool _hasChanges = false;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
-  /// Existing expense categories from the sheet's Settings list, offered as
-  /// type-ahead suggestions in the Add/Edit field (free text still allowed).
-  List<String> _categories = const [];
+  /// Standardized fixed-expense categories offered as type-ahead suggestions.
+  /// Free text is still allowed so users can add their own.
+  static const List<String> _standardFixedCategories = [
+    'Rent',
+    'Mortgage',
+    'Loan repayment',
+    'Utilities',
+    'Internet & Phone',
+    'Insurance',
+    'Subscriptions',
+    'Transport',
+    'Healthcare',
+    'Childcare',
+    'Education',
+    'Taxes',
+    'Memberships',
+    'Other',
+  ];
+
+  /// Suggestions = the standard list plus any categories already in the sheet
+  /// (so existing custom ones keep showing), de-duplicated, standard first.
+  List<String> get _categories {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final c in [..._standardFixedCategories, ..._expenses.keys]) {
+      if (seen.add(c.toLowerCase())) result.add(c);
+    }
+    return result;
+  }
 
   @override
   void initState() {
@@ -50,9 +78,32 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
     });
-    _sheetsService.fetchSpendingCategories().then((categories) {
-      if (mounted) setState(() => _categories = categories);
-    });
+  }
+
+  void _openCategory(String category) {
+    // A fixed expense is a single recurring row, so the drill-down shows just
+    // that row (note as description), for parity with the Spending page (F3).
+    final entries = [
+      for (final e in _expenses.entries)
+        if (e.key == category)
+          SpendingEntry(
+            date: null,
+            category: e.key,
+            description: _descriptions[e.key] ?? '',
+            amount: e.value,
+            rowOffset: -1,
+          ),
+    ];
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CategoryEntriesPage(
+          category: category,
+          accent: const Color(0xFF4ECDC4),
+          entries: entries,
+        ),
+      ),
+    );
   }
 
   /// A type-ahead category field seeded from [_categories] but accepting any
@@ -219,6 +270,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           descriptions: _descriptions);
 
       if (success) {
+        // Record the local last-modified date for the "This Month" header.
+        await AppSettingsService().markFixedExpensesModified();
         // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
         if (mounted) {
           ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -572,6 +625,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                           descriptions: _descriptions);
                   if (!batchOk) throw Exception('Failed to delete expense');
                 }
+                await AppSettingsService().markFixedExpensesModified();
 
                 // Show success message
                 if (mounted) {
@@ -877,12 +931,17 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               UnsavedChangesBanner(onSave: _saveExpenses),
             if (!_isLoading && _errorMessage == null) ...[
               DomainSummaryHeader(
-                totalLabel: 'Total',
+                totalLabel: 'This Month',
                 total: _expenses.values.fold<double>(0.0, (sum, v) => sum + v),
                 accent: const Color(0xFF4ECDC4),
+                lastModified: AppSettingsService().fixedExpensesLastModified,
               ),
-              // Ranked breakdown of fixed expenses by category
-              CategoryBarChart(data: _expenses),
+              // Ranked breakdown of fixed expenses by category. Tap a category
+              // to drill into it (F3).
+              CategoryBarChart(
+                data: _expenses,
+                onCategoryTap: _openCategory,
+              ),
             ],
             Expanded(
               child: ListenableBuilder(
@@ -930,6 +989,21 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                               ),
                             )
                           : Column(children: [
+                              if (_expenses.isNotEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.fromLTRB(20, 8, 16, 4),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      'All fixed expenses',
+                                      style: TextStyle(
+                                        color: Color(0xFF9CA3AF),
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               Expanded(
                                 child: _expenses.isEmpty
                                     ? Center(

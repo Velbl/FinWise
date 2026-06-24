@@ -4,6 +4,7 @@ import '../models/networth_data.dart';
 import '../models/goal.dart';
 import '../models/loan.dart';
 import '../models/portfolio_data.dart';
+import '../models/spending_entry.dart';
 
 /// Centralized state management for all financial data
 /// Implements caching with smart invalidation to minimize API calls
@@ -34,6 +35,7 @@ class FinanceDataProvider with ChangeNotifier {
   // Life Expenses Table
   Map<String, double>? _lifeExpensesTable;
   Map<String, DateTime?>? _lifeExpensesTimestamps;
+  List<SpendingEntry>? _spendingEntries;
   DateTime? _lifeExpensesTableTimestamp;
   String? _lifeExpensesLastModified;
   bool _isLoadingLifeExpenses = false;
@@ -86,6 +88,7 @@ class FinanceDataProvider with ChangeNotifier {
 
   Map<String, double>? get lifeExpensesTable => _lifeExpensesTable;
   Map<String, DateTime?>? get lifeExpensesTimestamps => _lifeExpensesTimestamps;
+  List<SpendingEntry>? get spendingEntries => _spendingEntries;
   String? get lifeExpensesLastModified => _lifeExpensesLastModified;
   bool get isLoadingLifeExpenses => _isLoadingLifeExpenses;
 
@@ -243,6 +246,7 @@ class FinanceDataProvider with ChangeNotifier {
       final results = await Future.wait([
         _sheetsService.fetchLifeExpensesTable(),
         _sheetsService.fetchLifeExpensesTimestamp(),
+        _sheetsService.fetchSpendingEntries(),
       ]);
 
       // Convert List<Map<String, dynamic>> to Map<String, double> + timestamps
@@ -261,6 +265,7 @@ class FinanceDataProvider with ChangeNotifier {
       }
 
       _lifeExpensesLastModified = results[1] as String?;
+      _spendingEntries = results[2] as List<SpendingEntry>?;
       _lifeExpensesTableTimestamp = DateTime.now();
     } catch (e) {
       debugPrint('Error loading life expenses table: $e');
