@@ -1,0 +1,64 @@
+{
+  "@@locale": "sr",
+  "appTitle": "FinWise",
+
+  "navHome": "Početna",
+  "navSpending": "Troškovi",
+  "navBudget": "Budžet",
+  "navGoals": "Ciljevi",
+  "navInvest": "Ulaganja",
+
+  "segSpending": "Troškovi",
+  "segFixed": "Fiksni",
+  "segPlan": "Plan",
+  "segTrends": "Trendovi",
+  "segGoals": "Ciljevi",
+  "segLoans": "Krediti",
+  "segPortfolio": "Portfolio",
+  "segProjection": "Projekcija",
+
+  "commonSave": "Sačuvaj",
+  "commonCancel": "Otkaži",
+  "commonDelete": "Obriši",
+  "commonEdit": "Izmeni",
+  "commonAdd": "Dodaj",
+  "commonRemove": "Ukloni",
+  "commonRetry": "Pokušaj ponovo",
+  "commonSkip": "Preskoči",
+  "commonContinue": "Nastavi",
+  "commonGetStarted": "Započni",
+
+  "labelThisMonth": "Ovog meseca",
+  "labelTotal": "Ukupno",
+  "labelLastModified": "Poslednja izmena",
+  "labelByCategory": "Po kategoriji",
+
+  "spendingAllExpenses": "Svi troškovi",
+  "spendingEmptyTitle": "Još nema unetih troškova",
+  "spendingEmptyHint": "Dodirnite + da dodate prvi trošak",
+  "spendingDeleteFailed": "Brisanje nije uspelo: {error}",
+  "@spendingDeleteFailed": {
+    "placeholders": { "error": { "type": "Object" } }
+  },
+
+  "fixedAllExpenses": "Svi fiksni troškovi",
+  "fixedEmptyTitle": "Još nema fiksnih troškova",
+  "fixedEmptyHint": "Dodirnite + da dodate prvi trošak",
+
+  "settingsLanguage": "Jezik",
+  "settingsCurrency": "Valuta",
+  "settingsHideValues": "Sakrij vrednosti",
+  "settingsShowValues": "Prikaži vrednosti",
+  "languageEnglish": "Engleski",
+  "languageSerbian": "Srpski",
+
+  "onboardWelcomeTitle": "Dobrodošli u FinWise",
+  "onboardWelcomeBody": "Pratite prihode, troškove, ciljeve i ulaganja — sve uz podršku vašeg Google Sheet dokumenta. Hajde da podesimo osnovno. Možete preskočiti i uraditi ovo kasnije u bilo kom trenutku.",
+  "onboardIncomeTitle": "Vaš mesečni prihod",
+  "onboardIncomeBody": "Ovo određuje vaš budžet i ciljeve štednje. Možete ga promeniti kad god vam se prihod promeni.",
+  "onboardIncomeLabel": "Mesečni prihod",
+  "onboardIncomeError": "Prihod nije sačuvan — možete ga podesiti kasnije.",
+  "onboardBudgetTitle": "Vaš budžet je spreman",
+  "onboardBudgetBody": "FinWise vam je postavio razuman budžet. Pregledajte i prilagodite koliko ide na štednju, ulaganja i troškove — ili zadržite podrazumevane vrednosti i podesite kasnije u kartici Budžet.",
+  "onboardReviewBudget": "Pregledaj i prilagodi budžet"
+}

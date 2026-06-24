@@ -1,0 +1,64 @@
+{
+  "@@locale": "en",
+  "appTitle": "FinWise",
+
+  "navHome": "Home",
+  "navSpending": "Spending",
+  "navBudget": "Budget",
+  "navGoals": "Goals",
+  "navInvest": "Invest",
+
+  "segSpending": "Spending",
+  "segFixed": "Fixed",
+  "segPlan": "Plan",
+  "segTrends": "Trends",
+  "segGoals": "Goals",
+  "segLoans": "Loans",
+  "segPortfolio": "Portfolio",
+  "segProjection": "Projection",
+
+  "commonSave": "Save",
+  "commonCancel": "Cancel",
+  "commonDelete": "Delete",
+  "commonEdit": "Edit",
+  "commonAdd": "Add",
+  "commonRemove": "Remove",
+  "commonRetry": "Retry",
+  "commonSkip": "Skip",
+  "commonContinue": "Continue",
+  "commonGetStarted": "Get started",
+
+  "labelThisMonth": "This Month",
+  "labelTotal": "Total",
+  "labelLastModified": "Last Modified",
+  "labelByCategory": "By category",
+
+  "spendingAllExpenses": "All expenses",
+  "spendingEmptyTitle": "No expenses logged yet",
+  "spendingEmptyHint": "Tap + to add your first expense",
+  "spendingDeleteFailed": "Could not delete entry: {error}",
+  "@spendingDeleteFailed": {
+    "placeholders": { "error": { "type": "Object" } }
+  },
+
+  "fixedAllExpenses": "All fixed expenses",
+  "fixedEmptyTitle": "No fixed expenses yet",
+  "fixedEmptyHint": "Tap + to add your first expense",
+
+  "settingsLanguage": "Language",
+  "settingsCurrency": "Currency",
+  "settingsHideValues": "Hide Values",
+  "settingsShowValues": "Show Values",
+  "languageEnglish": "English",
+  "languageSerbian": "Serbian",
+
+  "onboardWelcomeTitle": "Welcome to FinWise",
+  "onboardWelcomeBody": "Track your income, spending, goals and investments — all backed by your own Google Sheet. Let's set up the essentials. You can skip and do this later anytime.",
+  "onboardIncomeTitle": "Your monthly income",
+  "onboardIncomeBody": "This drives your budget and savings targets. You can change it whenever your income changes.",
+  "onboardIncomeLabel": "Monthly income",
+  "onboardIncomeError": "Could not save income — you can set it later.",
+  "onboardBudgetTitle": "Your budget is ready",
+  "onboardBudgetBody": "FinWise started you with a sensible budget. Review and adjust how much goes to savings, investments and spending — or keep the defaults and fine-tune later from the Budget tab.",
+  "onboardReviewBudget": "Review & adjust budget"
+}

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
@@ -931,7 +932,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               UnsavedChangesBanner(onSave: _saveExpenses),
             if (!_isLoading && _errorMessage == null) ...[
               DomainSummaryHeader(
-                totalLabel: 'This Month',
+                totalLabel: AppLocalizations.of(context).labelThisMonth,
                 total: _expenses.values.fold<double>(0.0, (sum, v) => sum + v),
                 accent: const Color(0xFF4ECDC4),
                 lastModified: AppSettingsService().fixedExpensesLastModified,
@@ -990,13 +991,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                             )
                           : Column(children: [
                               if (_expenses.isNotEmpty)
-                                const Padding(
-                                  padding: EdgeInsets.fromLTRB(20, 8, 16, 4),
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(20, 8, 16, 4),
                                   child: Align(
                                     alignment: Alignment.centerLeft,
                                     child: Text(
-                                      'All fixed expenses',
-                                      style: TextStyle(
+                                      AppLocalizations.of(context)
+                                          .fixedAllExpenses,
+                                      style: const TextStyle(
                                         color: Color(0xFF9CA3AF),
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
@@ -1019,7 +1022,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                             ),
                                             const SizedBox(height: 16),
                                             Text(
-                                              'No fixed expenses yet',
+                                              AppLocalizations.of(context)
+                                                  .fixedEmptyTitle,
                                               style: TextStyle(
                                                 color: const Color(0xFF9CA3AF)
                                                     .withValues(alpha: 0.7),
@@ -1028,7 +1032,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                             ),
                                             const SizedBox(height: 8),
                                             Text(
-                                              'Tap + to add your first expense',
+                                              AppLocalizations.of(context)
+                                                  .fixedEmptyHint,
                                               style: TextStyle(
                                                 color: const Color(0xFF9CA3AF)
                                                     .withValues(alpha: 0.5),

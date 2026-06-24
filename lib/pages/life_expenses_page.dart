@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
@@ -567,7 +568,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         _loadFromProvider();
         messenger.showSnackBar(
           SnackBar(
-            content: Text('Could not delete entry: $e'),
+            content: Text(
+                AppLocalizations.of(context).spendingDeleteFailed(e)),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -830,7 +832,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                               children: [
                                 // Total + last-modified summary at the top
                                 DomainSummaryHeader(
-                                  totalLabel: 'This Month',
+                                  totalLabel:
+                                      AppLocalizations.of(context).labelThisMonth,
                                   total: _expenses.values
                                       .fold<double>(0.0, (sum, v) => sum + v),
                                   accent: const Color(0xFFFF6B6B),
@@ -858,7 +861,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                               ),
                                               const SizedBox(height: 16),
                                               Text(
-                                                'No expenses logged yet',
+                                                AppLocalizations.of(context)
+                                                    .spendingEmptyTitle,
                                                 style: TextStyle(
                                                   color: const Color(0xFF9CA3AF)
                                                       .withValues(alpha: 0.7),
@@ -867,7 +871,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                               ),
                                               const SizedBox(height: 8),
                                               Text(
-                                                'Tap + to add your first expense',
+                                                AppLocalizations.of(context)
+                                                    .spendingEmptyHint,
                                                 style: TextStyle(
                                                   color: const Color(0xFF9CA3AF)
                                                       .withValues(alpha: 0.5),
@@ -881,12 +886,13 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                           padding: const EdgeInsets.fromLTRB(
                                               16, 4, 16, 96),
                                           children: [
-                                            const Padding(
-                                              padding: EdgeInsets.only(
+                                            Padding(
+                                              padding: const EdgeInsets.only(
                                                   left: 4, top: 8, bottom: 8),
                                               child: Text(
-                                                'All expenses',
-                                                style: TextStyle(
+                                                AppLocalizations.of(context)
+                                                    .spendingAllExpenses,
+                                                style: const TextStyle(
                                                   color: Color(0xFF9CA3AF),
                                                   fontSize: 13,
                                                   fontWeight: FontWeight.w600,

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/migration_service.dart';
 import '../services/template_service.dart';
@@ -11,6 +12,7 @@ class SettingsButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = AppSettingsService();
+    final t = AppLocalizations.of(context);
 
     return PopupMenuButton<String>(
       icon: const Icon(
@@ -30,9 +32,9 @@ class SettingsButton extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Currency',
-                style: TextStyle(
+              Text(
+                t.settingsCurrency,
+                style: const TextStyle(
                   color: Colors.white70,
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -100,6 +102,70 @@ class SettingsButton extends StatelessWidget {
             ],
           ),
         ),
+        // Language selector
+        PopupMenuItem<String>(
+          enabled: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t.settingsLanguage,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 8),
+              ...AppSettingsService.supportedLanguages.entries.map((entry) {
+                final isSelected = settings.languageCode == entry.key;
+                return InkWell(
+                  onTap: () {
+                    settings.setLanguage(entry.key);
+                    Navigator.pop(context);
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 8,
+                      horizontal: 12,
+                    ),
+                    margin: const EdgeInsets.only(bottom: 4),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? const Color(0xFF4ECDC4).withValues(alpha: 0.15)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: isSelected
+                          ? Border.all(color: const Color(0xFF4ECDC4), width: 1)
+                          : null,
+                    ),
+                    child: Row(
+                      children: [
+                        Text(
+                          entry.value,
+                          style: TextStyle(
+                            color: isSelected
+                                ? const Color(0xFF4ECDC4)
+                                : Colors.white,
+                            fontSize: 14,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.w400,
+                          ),
+                        ),
+                        if (isSelected) ...[
+                          const Spacer(),
+                          const Icon(Icons.check,
+                              color: Color(0xFF4ECDC4), size: 18),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              const Divider(color: Colors.white24, height: 24, thickness: 1),
+            ],
+          ),
+        ),
         // Hide values toggle
         PopupMenuItem<String>(
           enabled: false,
@@ -138,7 +204,9 @@ class SettingsButton extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    settings.hideValues ? 'Show Values' : 'Hide Values',
+                    settings.hideValues
+                        ? t.settingsShowValues
+                        : t.settingsHideValues,
                     style: TextStyle(
                       color: settings.hideValues
                           ? const Color(0xFF4ECDC4)

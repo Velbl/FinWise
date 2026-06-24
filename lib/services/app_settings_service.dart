@@ -1,3 +1,4 @@
+import 'dart:ui' show Locale;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
@@ -23,10 +24,20 @@ class AppSettingsService extends ChangeNotifier {
 
   Currency _currency = Currency.eur;
   bool _hideValues = false;
+  String _languageCode = 'en';
   SharedPreferences? _prefs;
 
   Currency get currency => _currency;
   bool get hideValues => _hideValues;
+
+  /// Supported app languages (ISO code → display name shown in settings).
+  static const Map<String, String> supportedLanguages = {
+    'en': 'English',
+    'sr': 'Srpski',
+  };
+
+  String get languageCode => _languageCode;
+  Locale get locale => Locale(_languageCode);
 
   /// Initialize settings from shared preferences
   Future<void> initialize() async {
@@ -42,6 +53,18 @@ class AppSettingsService extends ChangeNotifier {
     // Load hide values setting
     _hideValues = _prefs?.getBool('hideValues') ?? false;
 
+    // Load language (default English)
+    final code = _prefs?.getString('language') ?? 'en';
+    _languageCode = supportedLanguages.containsKey(code) ? code : 'en';
+
+    notifyListeners();
+  }
+
+  /// Set the app language by ISO code ('en' / 'sr').
+  Future<void> setLanguage(String code) async {
+    if (!supportedLanguages.containsKey(code)) return;
+    _languageCode = code;
+    await _prefs?.setString('language', code);
     notifyListeners();
   }
 

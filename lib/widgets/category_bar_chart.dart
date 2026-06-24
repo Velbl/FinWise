@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 
 /// A ranked horizontal bar chart of amounts by category.
@@ -61,9 +62,9 @@ class CategoryBarChart extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'By category',
-                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+              Text(
+                AppLocalizations.of(context).labelByCategory,
+                style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
               ),
               const SizedBox(height: 12),
               for (var i = 0; i < bars.length; i++)

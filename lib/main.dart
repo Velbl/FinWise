@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'services/google_auth_service.dart';
 import 'services/app_settings_service.dart';
+import 'l10n/app_localizations.dart';
 import 'pages/login_page.dart';
 import 'providers/finance_data_provider.dart';
 
@@ -22,14 +23,24 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => FinanceDataProvider(),
-      child: MaterialApp(
-        title: 'FinWise',
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          useMaterial3: true,
-        ),
-        // Sign in, then MainNavigation (the 5 domain tabs).
-        home: const LoginPage(),
+      // Rebuild the app when the language (or other settings) changes so the
+      // active locale updates live.
+      child: ListenableBuilder(
+        listenable: AppSettingsService(),
+        builder: (context, _) {
+          return MaterialApp(
+            title: 'FinWise',
+            theme: ThemeData(
+              colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+              useMaterial3: true,
+            ),
+            locale: AppSettingsService().locale,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            // Sign in, then MainNavigation (the 5 domain tabs).
+            home: const LoginPage(),
+          );
+        },
       ),
     );
   }

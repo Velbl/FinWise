@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../models/analytics_data.dart';
 import '../providers/finance_data_provider.dart';
 import 'dashboard_home_page.dart';
@@ -155,12 +156,13 @@ class _MainNavigationState extends State<MainNavigation> {
   final _portfolioKey = GlobalKey();
 
   Widget _buildSpendingTab() {
+    final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
-      leftLabel: 'Spending',
+      leftLabel: t.segSpending,
       leftIcon: Icons.receipt_long,
       left: LifeExpensesPage(key: _spendingLogKey, embedded: true),
       leftKey: _spendingLogKey,
-      rightLabel: 'Fixed',
+      rightLabel: t.segFixed,
       rightIcon: Icons.event_repeat,
       right: FixedExpensesConfigPage(key: _fixedKey, embedded: true),
       rightKey: _fixedKey,
@@ -175,26 +177,28 @@ class _MainNavigationState extends State<MainNavigation> {
     final networth = provider.networthData ?? const [];
     final analyticsData = AnalyticsData.fromNetworthData(networth);
     final actualLife = provider.actualLifeExpenses ?? 0.0;
+    final t = AppLocalizations.of(context);
 
     return SegmentedDomainPage(
-      leftLabel: 'Plan',
+      leftLabel: t.segPlan,
       leftIcon: Icons.tune,
       left: BudgetConfigPage(
           key: _budgetPlanKey, embedded: true, actualLife: actualLife),
       leftKey: _budgetPlanKey,
-      rightLabel: 'Trends',
+      rightLabel: t.segTrends,
       rightIcon: Icons.insights,
       right: StatisticsPage(embedded: true, analyticsData: analyticsData),
     );
   }
 
   Widget _buildGoalsTab() {
+    final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
-      leftLabel: 'Goals',
+      leftLabel: t.segGoals,
       leftIcon: Icons.flag,
       left: GoalsPage(key: _goalsKey, embedded: true),
       leftKey: _goalsKey,
-      rightLabel: 'Loans',
+      rightLabel: t.segLoans,
       rightIcon: Icons.account_balance,
       right: LoansPage(key: _loansKey, embedded: true),
       rightKey: _loansKey,
@@ -202,12 +206,13 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   Widget _buildInvestTab() {
+    final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
-      leftLabel: 'Portfolio',
+      leftLabel: t.segPortfolio,
       leftIcon: Icons.pie_chart,
       left: PortfolioPage(key: _portfolioKey, embedded: true),
       leftKey: _portfolioKey,
-      rightLabel: 'Projection',
+      rightLabel: t.segProjection,
       rightIcon: Icons.auto_graph,
       right: const CompoundingPage(embedded: true),
     );
@@ -269,6 +274,7 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   Widget _buildBottomNavBar() {
+    final t = AppLocalizations.of(context);
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF1E2432),
@@ -289,27 +295,27 @@ class _MainNavigationState extends State<MainNavigation> {
             _buildNavItem(
               index: _homeIndex,
               icon: Icons.dashboard_rounded,
-              label: 'Home',
+              label: t.navHome,
             ),
             _buildNavItem(
               index: _spendingIndex,
               icon: Icons.shopping_cart,
-              label: 'Spending',
+              label: t.navSpending,
             ),
             _buildNavItem(
               index: _budgetIndex,
               icon: Icons.tune,
-              label: 'Budget',
+              label: t.navBudget,
             ),
             _buildNavItem(
               index: _goalsIndex,
               icon: Icons.flag,
-              label: 'Goals',
+              label: t.navGoals,
             ),
             _buildNavItem(
               index: _investIndex,
               icon: Icons.trending_up,
-              label: 'Invest',
+              label: t.navInvest,
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 
 /// A compact summary card for list pages: a prominent total on the left and
@@ -68,15 +69,15 @@ class DomainSummaryHeader extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Row(
+                    Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.access_time,
+                        const Icon(Icons.access_time,
                             color: Color(0xFF9CA3AF), size: 13),
-                        SizedBox(width: 4),
+                        const SizedBox(width: 4),
                         Text(
-                          'Last Modified',
-                          style: TextStyle(
+                          AppLocalizations.of(context).labelLastModified,
+                          style: const TextStyle(
                             color: Color(0xFF9CA3AF),
                             fontSize: 12,
                           ),

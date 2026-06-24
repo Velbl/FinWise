@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/finance_repository.dart';
 import 'budget_config_page.dart';
@@ -69,9 +70,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     });
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save income — you can set it later.'),
-          backgroundColor: Color(0xFFFF6B6B),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).onboardIncomeError),
+          backgroundColor: const Color(0xFFFF6B6B),
         ),
       );
     }
@@ -99,8 +100,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
         actions: [
           TextButton(
             onPressed: _finish,
-            child: const Text('Skip',
-                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 15)),
+            child: Text(AppLocalizations.of(context).commonSkip,
+                style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 15)),
           ),
         ],
       ),
@@ -165,7 +166,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       strokeWidth: 2, color: Color(0xFF14161F)),
                 )
               : Text(
-                  _page == _lastPage ? 'Get started' : 'Continue',
+                  _page == _lastPage
+                      ? AppLocalizations.of(context).commonGetStarted
+                      : AppLocalizations.of(context).commonContinue,
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.w700),
                 ),
@@ -219,29 +222,26 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _welcomePage() {
+    final t = AppLocalizations.of(context);
     return _scaffoldPage(
       icon: Icons.savings_outlined,
-      title: 'Welcome to FinWise',
-      subtitle:
-          'Track your income, spending, goals and investments — all backed by '
-          'your own Google Sheet. Let\'s set up the essentials. You can skip '
-          'and do this later anytime.',
+      title: t.onboardWelcomeTitle,
+      subtitle: t.onboardWelcomeBody,
     );
   }
 
   Widget _incomePage() {
+    final t = AppLocalizations.of(context);
     return _scaffoldPage(
       icon: Icons.payments_outlined,
-      title: 'Your monthly income',
-      subtitle:
-          'This drives your budget and savings targets. You can change it '
-          'whenever your income changes.',
+      title: t.onboardIncomeTitle,
+      subtitle: t.onboardIncomeBody,
       child: TextField(
         controller: _incomeController,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         style: const TextStyle(color: Colors.white, fontSize: 18),
         decoration: InputDecoration(
-          labelText: 'Monthly income',
+          labelText: t.onboardIncomeLabel,
           labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
           prefixText: '${AppSettingsService().currency.symbol} ',
           prefixStyle: const TextStyle(color: _accent, fontSize: 18),
@@ -257,13 +257,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _budgetPage() {
+    final t = AppLocalizations.of(context);
     return _scaffoldPage(
       icon: Icons.pie_chart_outline,
-      title: 'Your budget is ready',
-      subtitle:
-          'FinWise started you with a sensible budget. Review and adjust how '
-          'much goes to savings, investments and spending — or keep the '
-          'defaults and fine-tune later from the Budget tab.',
+      title: t.onboardBudgetTitle,
+      subtitle: t.onboardBudgetBody,
       child: OutlinedButton.icon(
         onPressed: _openBudget,
         style: OutlinedButton.styleFrom(
@@ -272,7 +270,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
         ),
         icon: const Icon(Icons.tune, size: 18),
-        label: const Text('Review & adjust budget'),
+        label: Text(t.onboardReviewBudget),
       ),
     );
   }
