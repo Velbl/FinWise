@@ -432,7 +432,6 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   }
 
   List<Loan> _getSortedLoans() {
-    final settings = AppSettingsService();
     final sortedLoans = List<Loan>.from(_loans);
 
     switch (_sortOrder) {
@@ -443,14 +442,12 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
         sortedLoans.sort((a, b) => b.name.compareTo(a.name));
         break;
       case SortOrder.outstandingAsc:
-        sortedLoans.sort((a, b) => settings
-            .convertFromEur(a.outstandingBalance)
-            .compareTo(settings.convertFromEur(b.outstandingBalance)));
+        sortedLoans.sort(
+            (a, b) => a.outstandingBalance.compareTo(b.outstandingBalance));
         break;
       case SortOrder.outstandingDesc:
-        sortedLoans.sort((a, b) => settings
-            .convertFromEur(b.outstandingBalance)
-            .compareTo(settings.convertFromEur(a.outstandingBalance)));
+        sortedLoans.sort(
+            (a, b) => b.outstandingBalance.compareTo(a.outstandingBalance));
         break;
     }
 
@@ -768,7 +765,6 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                       itemCount: sortedLoans.length,
                                       itemBuilder: (context, index) {
                                         final loan = sortedLoans[index];
-                                        final settings = AppSettingsService();
 
                                         return Container(
                                           margin:
@@ -833,7 +829,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                               children: [
                                                 const SizedBox(height: 4),
                                                 Text(
-                                                  'Outstanding: ${_formatNumber(settings.convertFromEur(loan.outstandingBalance))}',
+                                                  'Outstanding: ${_formatNumber(loan.outstandingBalance)}',
                                                   style: const TextStyle(
                                                     color: Color(0xFF9B59B6),
                                                     fontSize: 14,
@@ -842,7 +838,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                                 ),
                                                 const SizedBox(height: 2),
                                                 Text(
-                                                  'Principal: ${_formatNumber(settings.convertFromEur(loan.principalAmount))}',
+                                                  'Principal: ${_formatNumber(loan.principalAmount)}',
                                                   style: const TextStyle(
                                                     color: Color(0xFF9CA3AF),
                                                     fontSize: 12,

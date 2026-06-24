@@ -225,8 +225,10 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
       _errorMessage = null;
     });
 
-    // Capture the parent ScaffoldMessenger before popping
+    // Capture the parent ScaffoldMessenger and provider before popping, so we
+    // don't touch a possibly-defunct BuildContext after the await below.
     final scaffoldMessenger = ScaffoldMessenger.of(context);
+    final provider = context.read<FinanceDataProvider>();
 
     // Show "Saving..." snackbar and close page immediately
     if (mounted) {
@@ -250,13 +252,15 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
           duration: Duration(seconds: 30), // Long duration while saving
         ),
       );
-      Navigator.pop(context);
+      // Only pop when this page was pushed as its own route. When embedded in
+      // the Budget tab there is no route to pop — popping would tear down
+      // MainNavigation and leave a black screen.
+      if (!widget.embedded) Navigator.pop(context);
     }
 
     // Save in background without blocking UI
     try {
       // Get plan structure from provider cache to avoid extra API calls
-      final provider = context.read<FinanceDataProvider>();
       final planData = provider.budgetPlanData;
 
       final success = await _sheetsService.updateCurrentMonthPlan(
@@ -284,15 +288,13 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
           ),
         );
 
-        // Invalidate cache and reload data
-        if (mounted) {
-          final provider = context.read<FinanceDataProvider>();
-          provider.invalidateBudgetPlan();
-          // Reload budget and analytics data in background to reflect changes
-          provider.loadBudgetPlan(forceRefresh: true);
-          provider.loadAnalyticsData(
-              forceRefresh: true); // Reload analytics for immediate reflection
-        }
+        // Invalidate cache and reload data. The provider was captured before
+        // the pop, so it stays valid whether or not this page is still mounted.
+        provider.invalidateBudgetPlan();
+        // Reload budget and analytics data in background to reflect changes
+        provider.loadBudgetPlan(forceRefresh: true);
+        provider.loadAnalyticsData(
+            forceRefresh: true); // Reload analytics for immediate reflection
       } else {
         // Rollback on failure
         scaffoldMessenger.hideCurrentSnackBar();

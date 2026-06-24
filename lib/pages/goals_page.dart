@@ -756,7 +756,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                       itemCount: sortedGoals.length,
                                       itemBuilder: (context, index) {
                                         final goal = sortedGoals[index];
-                                        final settings = AppSettingsService();
 
                                         return Container(
                                           margin:
@@ -819,7 +818,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                               children: [
                                                 const SizedBox(height: 4),
                                                 Text(
-                                                  '${_formatNumber(settings.convertFromEur(goal.currentAmount))} of ${_formatNumber(settings.convertFromEur(goal.targetAmount))}',
+                                                  '${_formatNumber(goal.currentAmount)} of ${_formatNumber(goal.targetAmount)}',
                                                   style: const TextStyle(
                                                     color: Color(0xFF4ECDC4),
                                                     fontSize: 14,

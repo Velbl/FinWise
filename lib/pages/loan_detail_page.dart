@@ -655,8 +655,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = AppSettingsService();
-
     return ListenableBuilder(
       listenable: AppSettingsService(),
       builder: (context, child) {
@@ -732,7 +730,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
 
                       // Paid / Total Amount
                       Text(
-                        '${_formatNumber(settings.convertFromEur(_loan.totalPaymentsMade))} paid',
+                        '${_formatNumber(_loan.totalPaymentsMade)} paid',
                         style: const TextStyle(
                           color: Color(0xFF4ECDC4),
                           fontSize: 18,
@@ -741,7 +739,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'of ${_formatNumber(settings.convertFromEur(_loan.principalAmount))} principal',
+                        'of ${_formatNumber(_loan.principalAmount)} principal',
                         style: const TextStyle(
                           color: Color(0xFF9CA3AF),
                           fontSize: 16,
@@ -755,15 +753,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           Expanded(
                             child: _buildInfoColumn(
                               'Outstanding',
-                              _formatNumber(settings
-                                  .convertFromEur(_loan.outstandingBalance)),
+                              _formatNumber(_loan.outstandingBalance),
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
                               'Monthly Payment',
-                              _formatNumber(settings
-                                  .convertFromEur(_loan.monthlyPayment)),
+                              _formatNumber(_loan.monthlyPayment),
                             ),
                           ),
                         ],
@@ -800,8 +796,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           Expanded(
                             child: _buildInfoColumn(
                               'Total Paid',
-                              _formatNumber(settings
-                                  .convertFromEur(_loan.totalPaymentsMade)),
+                              _formatNumber(_loan.totalPaymentsMade),
                             ),
                           ),
                         ],
