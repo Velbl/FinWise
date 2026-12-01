@@ -160,7 +160,7 @@ Migration copies into a fresh template, verifies counts and totals, then renames
 ## Known Limitations
 
 - No offline mode; only the in-memory provider cache.
-- Tax: no options, short sales, splits, carried losses or dividends (PP OPO). The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals.
+- Tax: no options, short sales, splits, carried losses or dividends (PP OPO). The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals and a return made after the deadline gets `VrstaPrijave` 3.
 - Personal tax data lives only in `flutter_secure_storage` (`TaxProfileStore`), never in the sheet.
 - The template's currency number formats are hardcoded to €.
 - The in-place upgrade of a sheet without Contributions isn't repeatable if it is interrupted right after that sheet is added; restore the backup.

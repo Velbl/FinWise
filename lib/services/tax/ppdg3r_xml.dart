@@ -39,7 +39,9 @@ String buildPpdg3rXml({
           'xmlns:ns1="http://pid.purs.gov.rs"');
 
   open('PodaciOPrijavi');
-  text('VrstaPrijave', '1');
+  // 1 = filed in time, 3 = after the deadline (art. 182b ZPPPA).
+  final day = DateTime(today.year, today.month, today.day);
+  text('VrstaPrijave', day.isAfter(report.period.dueDate) ? '3' : '1');
   text('OsnovZaPrijavu', '4');
   date('DatumOstvarenjaPrihodaDelaPrihoda', report.period.end);
   text('IsplataUDelovima', '0');

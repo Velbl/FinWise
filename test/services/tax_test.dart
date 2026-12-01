@@ -348,6 +348,14 @@ void main() {
   </ns1:DeklarisanoPriloziUzPrijavu>
 </ns1:PodaciPoreskeDeklaracije>
 ''');
+    String filingType(DateTime today) => RegExp(r'VrstaPrijave>([0-9])<')
+        .firstMatch(buildPpdg3rXml(
+            report: report, profile: const TaxProfile(), today: today))!
+        .group(1)!;
+    // The whole last day is still in time.
+    expect(filingType(DateTime(2026, 7, 30, 23, 59)), '1');
+    expect(filingType(DateTime(2026, 7, 31)), '3');
+
     expect(ppdg3rFileName(report.period), 'ppdg3r-2026-H1.xml');
 
     final sheet = Excel.decodeBytes(buildGainsExcel(report))['PPDG-3R'];
