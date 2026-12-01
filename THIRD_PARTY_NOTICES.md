@@ -2,8 +2,8 @@
 
 ## ibkr-porez
 
-The capital gains calculation and the PPDG-3R XML structure in
-`lib/services/tax/` follow ibkr-porez
+The capital gains and dividend calculations and the PPDG-3R and PP OPO XML
+structures in `lib/services/tax/` follow ibkr-porez
 (https://github.com/andgineer/ibkr-porez), reimplemented in Dart.
 
 MIT License

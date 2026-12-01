@@ -1229,7 +1229,7 @@ abstract class AppLocalizations {
   /// No description provided for @taxDisclaimer.
   ///
   /// In en, this message translates to:
-  /// **'Informational calculation, not tax advice. It covers stocks and ETFs in the Contributions ledger, using the dates and prices recorded there. Options, short sales, splits, losses from earlier years and dividends are not supported. Check everything before filing.'**
+  /// **'Informational calculation, not tax advice. It covers stocks and ETFs in the Contributions ledger, using the dates and prices recorded there. Options, short sales, splits and losses from earlier years are not supported. Dividends have a separate return. Check everything before filing.'**
   String get taxDisclaimer;
 
   /// No description provided for @taxCalculate.
@@ -1417,6 +1417,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The holding or its purchase could not be saved. The table may be full.'**
   String get ledgerAddFailed;
+
+  /// No description provided for @ledgerCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'fee {amount}'**
+  String ledgerCommission(String amount);
+
+  /// No description provided for @ledgerCommissionsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Trading fees in total: {amount} (included in the profit)'**
+  String ledgerCommissionsTotal(String amount);
+
+  /// No description provided for @dividendsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dividends (PP OPO)'**
+  String get dividendsTitle;
+
+  /// No description provided for @dividendsIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one or more IBKR Activity Statements in CSV (English). Each dividend gets its own PP OPO return, due 30 days after the payment.'**
+  String get dividendsIntro;
+
+  /// No description provided for @dividendsDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Informational calculation, not tax advice. Interest on late returns is left at 0 in the XML: check it on ePorezi. Interest on cash and bonds is not supported. Check everything before filing.'**
+  String get dividendsDisclaimer;
+
+  /// No description provided for @dividendsNotRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'One of the files is not an IBKR Activity Statement.'**
+  String get dividendsNotRecognized;
+
+  /// No description provided for @dividendsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'The files contain no dividends.'**
+  String get dividendsNone;
+
+  /// No description provided for @dividendsUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'These rows could not be read:'**
+  String get dividendsUnreadable;
+
+  /// No description provided for @dividendsUncredited.
+  ///
+  /// In en, this message translates to:
+  /// **'This tax withheld abroad could not be matched to one dividend and is not deducted:'**
+  String get dividendsUncredited;
+
+  /// No description provided for @dividendsForeign.
+  ///
+  /// In en, this message translates to:
+  /// **'withheld abroad {amount}'**
+  String dividendsForeign(String amount);
+
+  /// No description provided for @dividendsDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax due: {amount} RSD'**
+  String dividendsDue(String amount);
+
+  /// No description provided for @dividendsDueTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax due in total'**
+  String get dividendsDueTotal;
+
+  /// No description provided for @dividendsLate.
+  ///
+  /// In en, this message translates to:
+  /// **'Late, deadline was {date}'**
+  String dividendsLate(String date);
+
+  /// No description provided for @dividendsEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'NBS has no {currency} rate. Converted with the rate from the statement, so check it.'**
+  String dividendsEstimated(String currency);
+
+  /// No description provided for @dividendsXml.
+  ///
+  /// In en, this message translates to:
+  /// **'Make XML'**
+  String get dividendsXml;
+
+  /// No description provided for @dividendsXmlAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Make all XML files: {count}'**
+  String dividendsXmlAll(int count);
+
+  /// No description provided for @dividendsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} files saved to Google Drive, folder {folder}'**
+  String dividendsSaved(int count, String folder);
+
+  /// No description provided for @dividendsSavedPart.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved {done} of {count} files. The rest could not be saved to Google Drive.'**
+  String dividendsSavedPart(int done, int count);
 }
 
 class _AppLocalizationsDelegate

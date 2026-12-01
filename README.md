@@ -45,6 +45,9 @@ flutter run -d chrome --web-port 8080        # web, see WEB_AUTH_SETUP.md
 flutter test
 ```
 
+On Windows, `tool\deploy.ps1` builds a release and installs it on an Android
+phone over Wi-Fi (Wireless debugging, paired once with `adb pair`).
+
 Google Sign-In on Android needs the debug SHA-1 of the development machine
 registered in the Google Cloud project.
 
@@ -52,7 +55,7 @@ registered in the Google Cloud project.
 
 - No offline mode.
 - Taxes: no options, short sales, splits, losses from earlier years or
-  dividends (PP OPO).
+  interest income; interest of late dividend returns (PP OPO) isn't calculated.
 - Currency conversion uses fixed rates; the template's number formats are in €.
 
 ## Documentation

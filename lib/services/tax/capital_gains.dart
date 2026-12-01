@@ -27,14 +27,7 @@ class HalfYear {
     return !day.isBefore(start) && !day.isAfter(end);
   }
 
-  /// 30 days after the period, moved past weekends and holidays.
-  DateTime get dueDate {
-    var date = DateTime(end.year, end.month, end.day + 30);
-    while (!isWorkingDay(date)) {
-      date = DateTime(date.year, date.month, date.day + 1);
-    }
-    return date;
-  }
+  DateTime get dueDate => filingDeadline(end);
 
   @override
   bool operator ==(Object other) =>

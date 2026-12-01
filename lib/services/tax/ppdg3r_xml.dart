@@ -1,6 +1,7 @@
-import '../domain/sheet_values.dart';
 import 'capital_gains.dart';
+import 'serbian_calendar.dart';
 import 'tax_profile.dart';
+import 'tax_xml.dart';
 
 String ppdg3rFileName(HalfYear period) =>
     'ppdg3r-${period.year}-H${period.half}.xml';
@@ -11,37 +12,16 @@ String buildPpdg3rXml({
   required TaxProfile profile,
   required DateTime today,
 }) {
-  final out = StringBuffer('<?xml version="1.0"?>\n');
-  var depth = 0;
-
-  void line(String text) => out.writeln('${'  ' * depth}$text');
-  void open(String name, [String attributes = '']) {
-    line('<ns1:$name${attributes.isEmpty ? '' : ' $attributes'}>');
-    depth++;
-  }
-
-  void close(String name) {
-    depth--;
-    line('</ns1:$name>');
-  }
-
-  void text(String name, String value) =>
-      line('<ns1:$name>${_escape(value)}</ns1:$name>');
-  void cdata(String name, String value) =>
-      line('<ns1:$name>${_cdata(value)}</ns1:$name>');
-  void date(String name, DateTime value) => text(name, dateOut(value));
-  void number(String name, double value) =>
-      text(name, value.toStringAsFixed(2));
-
-  open(
-      'PodaciPoreskeDeklaracije',
-      'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" '
-          'xmlns:ns1="http://pid.purs.gov.rs"');
+  final xml = TaxXml();
+  final open = xml.open;
+  final close = xml.close;
+  final text = xml.text;
+  final cdata = xml.cdata;
+  final date = xml.date;
+  final number = xml.number;
 
   open('PodaciOPrijavi');
-  // 1 = filed in time, 3 = after the deadline (art. 182b ZPPPA).
-  final day = DateTime(today.year, today.month, today.day);
-  text('VrstaPrijave', day.isAfter(report.period.dueDate) ? '3' : '1');
+  text('VrstaPrijave', filingType(today, report.period.dueDate));
   text('OsnovZaPrijavu', '4');
   date('DatumOstvarenjaPrihodaDelaPrihoda', report.period.end);
   text('IsplataUDelovima', '0');
@@ -101,15 +81,5 @@ String buildPpdg3rXml({
   close('PriloziUzPrijavu');
   close('DeklarisanoPriloziUzPrijavu');
 
-  close('PodaciPoreskeDeklaracije');
-  return out.toString();
+  return xml.finish();
 }
-
-String _escape(String value) => value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
-
-String _cdata(String value) =>
-    '<![CDATA[${value.replaceAll(']]>', ']]]]><![CDATA[>')}]]>';

@@ -680,7 +680,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taxDisclaimer =>
-      'Informational calculation, not tax advice. It covers stocks and ETFs in the Contributions ledger, using the dates and prices recorded there. Options, short sales, splits, losses from earlier years and dividends are not supported. Check everything before filing.';
+      'Informational calculation, not tax advice. It covers stocks and ETFs in the Contributions ledger, using the dates and prices recorded there. Options, short sales, splits and losses from earlier years are not supported. Dividends have a separate return. Check everything before filing.';
 
   @override
   String get taxCalculate => 'Calculate';
@@ -799,4 +799,80 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ledgerAddFailed =>
       'The holding or its purchase could not be saved. The table may be full.';
+
+  @override
+  String ledgerCommission(String amount) {
+    return 'fee $amount';
+  }
+
+  @override
+  String ledgerCommissionsTotal(String amount) {
+    return 'Trading fees in total: $amount (included in the profit)';
+  }
+
+  @override
+  String get dividendsTitle => 'Dividends (PP OPO)';
+
+  @override
+  String get dividendsIntro =>
+      'Pick one or more IBKR Activity Statements in CSV (English). Each dividend gets its own PP OPO return, due 30 days after the payment.';
+
+  @override
+  String get dividendsDisclaimer =>
+      'Informational calculation, not tax advice. Interest on late returns is left at 0 in the XML: check it on ePorezi. Interest on cash and bonds is not supported. Check everything before filing.';
+
+  @override
+  String get dividendsNotRecognized =>
+      'One of the files is not an IBKR Activity Statement.';
+
+  @override
+  String get dividendsNone => 'The files contain no dividends.';
+
+  @override
+  String get dividendsUnreadable => 'These rows could not be read:';
+
+  @override
+  String get dividendsUncredited =>
+      'This tax withheld abroad could not be matched to one dividend and is not deducted:';
+
+  @override
+  String dividendsForeign(String amount) {
+    return 'withheld abroad $amount';
+  }
+
+  @override
+  String dividendsDue(String amount) {
+    return 'Tax due: $amount RSD';
+  }
+
+  @override
+  String get dividendsDueTotal => 'Tax due in total';
+
+  @override
+  String dividendsLate(String date) {
+    return 'Late, deadline was $date';
+  }
+
+  @override
+  String dividendsEstimated(String currency) {
+    return 'NBS has no $currency rate. Converted with the rate from the statement, so check it.';
+  }
+
+  @override
+  String get dividendsXml => 'Make XML';
+
+  @override
+  String dividendsXmlAll(int count) {
+    return 'Make all XML files: $count';
+  }
+
+  @override
+  String dividendsSaved(int count, String folder) {
+    return '$count files saved to Google Drive, folder $folder';
+  }
+
+  @override
+  String dividendsSavedPart(int done, int count) {
+    return 'Saved $done of $count files. The rest could not be saved to Google Drive.';
+  }
 }

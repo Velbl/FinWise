@@ -37,10 +37,11 @@ flutter analyze              # static analysis: add no new issues (see below)
 flutter gen-l10n             # regenerate lib/l10n/app_localizations*.dart from .arb
 dart format lib/ test/       # format code
 flutter build apk            # Android build (also: appbundle, ios, web, ...)
+powershell -ExecutionPolicy Bypass -File tool\deploy.ps1   # release build + install on the phone over Wi-Fi ("OTA"); never uninstalls
 ```
 
 - **Analyzer baseline is not clean:** 163 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (139, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, XML), and widget tests for the upgrade screen, sign-out and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
+- **Tests are offline only** (148, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
@@ -75,7 +76,7 @@ pages / widgets ── FinanceDataProvider (cache) ──┐
 | Goals | `GoalsPage` \| `LoansPage` |
 | Invest | `PortfolioPage` \| `CompoundingPage` (Projection) |
 
-Segmented tabs use `SegmentedDomainPage`: children render in `embedded` mode (own Scaffold, no AppBar). Static header actions come from the child's State implementing `SegmentActionHost`, resolved through a `GlobalKey`; reactive controls such as Save go in the body (`UnsavedChangesBanner`). Pushed sub-pages: goal/loan detail, loan calculator, category entries, categories, incomes, monthly update, net worth breakdown, contributions (→ IBKR import, tax report).
+Segmented tabs use `SegmentedDomainPage`: children render in `embedded` mode (own Scaffold, no AppBar). Static header actions come from the child's State implementing `SegmentActionHost`, resolved through a `GlobalKey`; reactive controls such as Save go in the body (`UnsavedChangesBanner`). Pushed sub-pages: goal/loan detail, loan calculator, category entries, categories, incomes, monthly update, net worth breakdown, contributions (→ IBKR import, tax report → dividends).
 
 ### Project structure
 
@@ -99,14 +100,17 @@ lib/
 │   │                              #   loans, portfolio, projection, categories, month close;
 │   │                              #   live_month = open-month formulas, ledger = FIFO,
 │   │                              #   sheet_values = parsing
-│   ├── tax/                       # IBKR CSV import, NBS rates, capital gains, PPDG-3R
+│   ├── tax/                       # IBKR CSV import, NBS rates, capital gains, dividends,
+│   │                              #   PPDG-3R and PP OPO XML
 │   ├── app_settings_service.dart  # currency, language, hide-values (ChangeNotifier)
 │   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly, drive.file)
 │   ├── google_drive_service.dart  # Drive uploads (loan export, tax documents)
 │   ├── loan_export_service.dart   # loan calculator Excel export
 │   └── google_sheets_service.dart # legacy v2026.2 reader; migration ONLY
-├── utils/                         # month_date (goals/loans), amount_input (parseAmount)
-└── widgets/                       # charts (fl_chart), summary/action bars, cards, settings
+├── utils/                         # month_date (goals/loans), amount_input (parseAmount),
+│                                  #   csv_files (file picker types)
+└── widgets/                       # charts (fl_chart), summary/action bars, cards, settings,
+                                   #   tax profile dialog
 test/
 ├── pages/                         # widget tests (upgrade screen, sign-out)
 ├── models/                        # fixture-based parser tests
@@ -160,7 +164,7 @@ Migration copies into a fresh template, verifies counts and totals, then renames
 ## Known Limitations
 
 - No offline mode; only the in-memory provider cache.
-- Tax: no options, short sales, splits, carried losses or dividends (PP OPO). The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals and a return made after the deadline gets `VrstaPrijave` 3.
+- Tax: no options, short sales, splits, carried losses or interest income. Dividends (PP OPO) are read from the CSV each time and never stored; interest of late returns stays 0, and a currency without an NBS rate uses the statement's rate. The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals, and late returns get `VrstaPrijave` 3.
 - Personal tax data lives only in `flutter_secure_storage` (`TaxProfileStore`), never in the sheet.
 - The template's currency number formats are hardcoded to €.
 - The in-place upgrade of a sheet without Contributions isn't repeatable if it is interrupted right after that sheet is added; restore the backup.

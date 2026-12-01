@@ -55,3 +55,17 @@ bool isWorkingDay(DateTime date) =>
     date.weekday != DateTime.saturday &&
     date.weekday != DateTime.sunday &&
     !isSerbianHoliday(date);
+
+/// 30 days after [base], moved past weekends and holidays.
+DateTime filingDeadline(DateTime base) {
+  var date = DateTime(base.year, base.month, base.day + 30);
+  while (!isWorkingDay(date)) {
+    date = DateTime(date.year, date.month, date.day + 1);
+  }
+  return date;
+}
+
+/// VrstaPrijave of a return: 1 = filed in time, 3 = after the deadline
+/// (art. 182b ZPPPA).
+String filingType(DateTime today, DateTime deadline) =>
+    DateTime(today.year, today.month, today.day).isAfter(deadline) ? '3' : '1';

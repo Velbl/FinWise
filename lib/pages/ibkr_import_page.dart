@@ -13,6 +13,7 @@ import '../services/finance_repository.dart';
 import '../services/tax/ibkr_csv.dart';
 import '../services/tax/ibkr_import.dart';
 import '../services/tax/nbs_rates.dart';
+import '../utils/csv_files.dart';
 
 /// Import trades from an IBKR Activity Statement: pick a file, review, write.
 class IbkrImportPage extends StatefulWidget {
@@ -39,22 +40,7 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
 
   Future<void> _pick() async {
     final t = AppLocalizations.of(context);
-    final file = await openFile(acceptedTypeGroups: const [
-      XTypeGroup(
-        label: 'CSV',
-        extensions: ['csv'],
-        // Android file providers disagree on the type of a .csv file.
-        mimeTypes: [
-          'text/csv',
-          'text/comma-separated-values',
-          'text/plain',
-          'application/csv',
-          'application/vnd.ms-excel',
-          'application/octet-stream',
-        ],
-        uniformTypeIdentifiers: ['public.comma-separated-values-text'],
-      ),
-    ]);
+    final file = await openFile(acceptedTypeGroups: const [csvFiles]);
     if (file == null || !mounted) return;
     setState(() {
       _busy = true;

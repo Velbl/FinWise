@@ -686,7 +686,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get taxDisclaimer =>
-      'Obračun je informativan i nije poreski savet. Obuhvata akcije i ETF-ove iz Contributions, po upisanim datumima i cenama. Opcije, short prodaje, splitovi, gubici iz ranijih godina i dividende nisu podržani. Proverite sve pre podnošenja.';
+      'Obračun je informativan i nije poreski savet. Obuhvata akcije i ETF-ove iz Contributions, po upisanim datumima i cenama. Opcije, short prodaje, splitovi i gubici iz ranijih godina nisu podržani. Dividende imaju posebnu prijavu. Proverite sve pre podnošenja.';
 
   @override
   String get taxCalculate => 'Izračunaj';
@@ -805,4 +805,80 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get ledgerAddFailed =>
       'Investicija ili njena kupovina nije sačuvana. Tabela je možda puna.';
+
+  @override
+  String ledgerCommission(String amount) {
+    return 'provizija $amount';
+  }
+
+  @override
+  String ledgerCommissionsTotal(String amount) {
+    return 'Provizije ukupno: $amount (uračunate u zaradu)';
+  }
+
+  @override
+  String get dividendsTitle => 'Dividende (PP OPO)';
+
+  @override
+  String get dividendsIntro =>
+      'Izaberite jedan ili više IBKR Activity Statement fajlova u CSV formatu (na engleskom). Svaka dividenda ima svoju PP OPO prijavu, sa rokom od 30 dana od isplate.';
+
+  @override
+  String get dividendsDisclaimer =>
+      'Obračun je informativan i nije poreski savet. Kamata za zakasnele prijave je u XML-u 0: proverite je na ePorezi. Kamata na novac i obveznice nije podržana. Proverite sve pre podnošenja.';
+
+  @override
+  String get dividendsNotRecognized =>
+      'Jedan od fajlova nije IBKR Activity Statement.';
+
+  @override
+  String get dividendsNone => 'U fajlovima nema dividendi.';
+
+  @override
+  String get dividendsUnreadable => 'Ovi redovi nisu mogli da se pročitaju:';
+
+  @override
+  String get dividendsUncredited =>
+      'Ovaj porez zadržan u inostranstvu nije mogao da se poveže sa jednom dividendom i nije odbijen:';
+
+  @override
+  String dividendsForeign(String amount) {
+    return 'zadržano u inostranstvu $amount';
+  }
+
+  @override
+  String dividendsDue(String amount) {
+    return 'Porez za uplatu: $amount RSD';
+  }
+
+  @override
+  String get dividendsDueTotal => 'Porez za uplatu ukupno';
+
+  @override
+  String dividendsLate(String date) {
+    return 'Kasni, rok je bio $date';
+  }
+
+  @override
+  String dividendsEstimated(String currency) {
+    return 'NBS nema kurs za $currency. Preračunato po kursu iz izveštaja, pa ga proverite.';
+  }
+
+  @override
+  String get dividendsXml => 'Napravi XML';
+
+  @override
+  String dividendsXmlAll(int count) {
+    return 'Napravi sve XML fajlove: $count';
+  }
+
+  @override
+  String dividendsSaved(int count, String folder) {
+    return 'Sačuvano fajlova na Google Drive: $count, folder $folder';
+  }
+
+  @override
+  String dividendsSavedPart(int done, int count) {
+    return 'Sačuvano fajlova: $done od $count. Ostali nisu mogli da se sačuvaju na Google Drive.';
+  }
 }

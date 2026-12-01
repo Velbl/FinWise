@@ -50,7 +50,8 @@ class NbsRates {
         .timeout(const Duration(seconds: 15));
     if (response.statusCode == 404) return null;
     if (response.statusCode != 200) {
-      throw RateUnavailableException(code, day);
+      // Not a missing rate: the service failed.
+      throw http.ClientException('NBS rates: HTTP ${response.statusCode}');
     }
     final body = jsonDecode(response.body);
     final value = body is Map ? body['exchange_middle'] : null;

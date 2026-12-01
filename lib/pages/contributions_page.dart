@@ -136,6 +136,8 @@ class _ContributionsPageState extends State<ContributionsPage> {
     final all = total(_sales.values);
     final thisYear =
         total(_sales.values.where((sale) => sale.sale.date.year == year));
+    final commissions = (_trades ?? const <LedgerTrade>[])
+        .fold<double>(0, (sum, trade) => sum + trade.commission);
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
@@ -143,10 +145,21 @@ class _ContributionsPageState extends State<ContributionsPage> {
         color: _card,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: _figure(t.ledgerProfitYear('$year'), thisYear)),
-          Expanded(child: _figure(t.ledgerProfitAll, all)),
+          Row(
+            children: [
+              Expanded(child: _figure(t.ledgerProfitYear('$year'), thisYear)),
+              Expanded(child: _figure(t.ledgerProfitAll, all)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            t.ledgerCommissionsTotal(
+                AppSettingsService().formatCurrency(commissions)),
+            style: const TextStyle(color: _muted, fontSize: 12),
+          ),
         ],
       ),
     );
@@ -175,6 +188,8 @@ class _ContributionsPageState extends State<ContributionsPage> {
       DateFormat('MMM d, y').format(trade.date),
       if (trade.units != 0)
         '${_units(trade.units.abs())} × ${_price(trade)}',
+      if (trade.commission.abs() >= 0.005)
+        t.ledgerCommission(format(trade.commission)),
     ];
     return Card(
       color: _card,
