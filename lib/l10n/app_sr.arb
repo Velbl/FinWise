@@ -250,5 +250,10 @@
   "taxName": "Ime i prezime",
   "taxAddress": "Adresa",
   "taxCity": "Šifra opštine",
-  "taxPhone": "Telefon"
+  "taxPhone": "Telefon",
+  "taxNoPurchase": "{sale}: za {units} prodatih jedinica nema kupovine.",
+  "taxNoOriginal": "{sale}: nema originalne cene za {dates}.",
+  "ibkrUnsupported": "{row} (nije podržano)",
+  "ibkrUnreadable": "{row} (nečitljivo)",
+  "ibkrCancelled": "{row} (otkazano)"
 }

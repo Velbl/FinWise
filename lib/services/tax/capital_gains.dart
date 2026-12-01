@@ -67,12 +67,25 @@ class GainEntry {
   double get gain => roundMoney(saleValueRsd - purchaseValueRsd);
 }
 
+/// Why a sale can't be declared.
+class GainProblem {
+  final String sale;
+
+  /// Units without a purchase; 0 when original prices are missing instead.
+  final double missingUnits;
+
+  /// Trades without an original price.
+  final List<String> dates;
+
+  const GainProblem(this.sale, {this.missingUnits = 0, this.dates = const []});
+}
+
 class GainsReport {
   final HalfYear period;
   final List<GainEntry> entries;
 
   /// Problems that make the return wrong; no document may be produced.
-  final List<String> problems;
+  final List<GainProblem> problems;
 
   /// Sales that are outside the report (manual holdings without units).
   final List<String> excluded;
@@ -122,7 +135,7 @@ Future<GainsReport> buildGainsReport({
   required NbsRates rates,
   Map<String, String> symbols = const {},
 }) async {
-  final problems = <String>[];
+  final problems = <GainProblem>[];
   final excluded = <String>[];
   final entries = <GainEntry>[];
 
@@ -138,15 +151,14 @@ Future<GainsReport> buildGainsReport({
       continue;
     }
     if (!match.complete) {
-      problems.add('$label: ${match.unmatchedUnits.toStringAsFixed(4)} '
-          'sold units have no purchase.');
+      problems.add(GainProblem(label, missingUnits: match.unmatchedUnits));
       continue;
     }
     final unusable = [sale, for (final lot in match.lots) lot.buy]
         .where((trade) => !trade.hasOriginal);
     if (unusable.isNotEmpty) {
-      problems.add('$label: no original price for '
-          '${unusable.map((t) => dateOut(t.date)).toSet().join(', ')}.');
+      problems.add(GainProblem(label,
+          dates: unusable.map((t) => dateOut(t.date)).toSet().toList()));
       continue;
     }
     final saleRate = await rates.rate(sale.currency, sale.date);

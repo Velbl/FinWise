@@ -1465,6 +1465,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone'**
   String get taxPhone;
+
+  /// No description provided for @taxNoPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'{sale}: {units} sold units have no purchase.'**
+  String taxNoPurchase(String sale, String units);
+
+  /// No description provided for @taxNoOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'{sale}: no original price for {dates}.'**
+  String taxNoOriginal(String sale, String dates);
+
+  /// No description provided for @ibkrUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'{row} (not supported)'**
+  String ibkrUnsupported(String row);
+
+  /// No description provided for @ibkrUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'{row} (unreadable)'**
+  String ibkrUnreadable(String row);
+
+  /// No description provided for @ibkrCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'{row} (cancelled)'**
+  String ibkrCancelled(String row);
 }
 
 class _AppLocalizationsDelegate

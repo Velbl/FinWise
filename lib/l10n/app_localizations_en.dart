@@ -806,4 +806,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taxPhone => 'Phone';
+
+  @override
+  String taxNoPurchase(String sale, String units) {
+    return '$sale: $units sold units have no purchase.';
+  }
+
+  @override
+  String taxNoOriginal(String sale, String dates) {
+    return '$sale: no original price for $dates.';
+  }
+
+  @override
+  String ibkrUnsupported(String row) {
+    return '$row (not supported)';
+  }
+
+  @override
+  String ibkrUnreadable(String row) {
+    return '$row (unreadable)';
+  }
+
+  @override
+  String ibkrCancelled(String row) {
+    return '$row (cancelled)';
+  }
 }

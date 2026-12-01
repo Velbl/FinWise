@@ -120,7 +120,8 @@ void main() {
       expect(trade.price, 100.5);
       expect(trade.commission, 1);
       expect(trade.date, DateTime(2026, 1, 5));
-      expect(result.skipped.single, contains('SPY 20C'));
+      expect(result.skipped.single.row, contains('SPY 20C'));
+      expect(result.skipped.single.reason, SkipReason.unsupported);
     });
 
     test('identical fills stay apart with stable ids', () {

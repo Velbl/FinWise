@@ -197,7 +197,13 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
     return [
       if (statement.hasCorporateActions) _note(t.ibkrCorporate, _amber),
       if (statement.skipped.isNotEmpty)
-        _note('${t.ibkrSkipped}\n${statement.skipped.join('\n')}', _amber),
+        _note(
+          [
+            t.ibkrSkipped,
+            for (final row in statement.skipped) _skipped(t, row),
+          ].join('\n'),
+          _amber,
+        ),
       const SizedBox(height: 12),
       for (final item in _plan) _symbol(t, item),
       const SizedBox(height: 12),
@@ -210,6 +216,17 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
         child: Text(t.ibkrImport(count)),
       ),
     ];
+  }
+
+  String _skipped(AppLocalizations t, SkippedRow row) {
+    switch (row.reason) {
+      case SkipReason.unsupported:
+        return t.ibkrUnsupported(row.row);
+      case SkipReason.unreadable:
+        return t.ibkrUnreadable(row.row);
+      case SkipReason.cancelled:
+        return t.ibkrCancelled(row.row);
+    }
   }
 
   Widget _symbol(AppLocalizations t, SymbolImport item) {

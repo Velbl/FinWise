@@ -23,11 +23,19 @@ class IbkrTrade {
   });
 }
 
+enum SkipReason { unsupported, unreadable, cancelled }
+
+class SkippedRow {
+  final String row;
+  final SkipReason reason;
+  const SkippedRow(this.row, this.reason);
+}
+
 class IbkrStatement {
   final List<IbkrTrade> trades;
 
-  /// Rows that can't be imported, described by line.
-  final List<String> skipped;
+  /// Rows that can't be imported.
+  final List<SkippedRow> skipped;
 
   /// Corporate actions (splits, mergers) change units without a trade.
   final bool hasCorporateActions;
@@ -46,7 +54,7 @@ class IbkrStatement {
 IbkrStatement parseIbkrCsv(String content) {
   final rows = parseCsv(content);
   final trades = <_Row>[];
-  final skipped = <String>[];
+  final skipped = <SkippedRow>[];
   var corporateActions = false;
   var recognized = false;
   var header = <String, int>{};
@@ -76,10 +84,10 @@ IbkrStatement parseIbkrCsv(String content) {
     final discriminator = cell('DataDiscriminator');
     // Closed lots repeat the trade that closed them.
     if (discriminator == 'ClosedLot' || category == 'Forex') continue;
-    final label = 'Line ${line + 1}: $category ${cell('Symbol')} '
+    final label = '${line + 1}: $category ${cell('Symbol')} '
         '${cell('Date/Time')}';
     if (category != 'Stocks' && category != 'Equity') {
-      skipped.add('$label (not supported)');
+      skipped.add(SkippedRow(label, SkipReason.unsupported));
       continue;
     }
     final quantity = _number(cell('Quantity'));
@@ -98,11 +106,11 @@ IbkrStatement parseIbkrCsv(String content) {
         date == null ||
         symbol.isEmpty ||
         currency.isEmpty) {
-      skipped.add('$label (unreadable)');
+      skipped.add(SkippedRow(label, SkipReason.unreadable));
       continue;
     }
     if (cell('Code').split(';').map((c) => c.trim()).contains('Ca')) {
-      skipped.add('$label (cancelled)');
+      skipped.add(SkippedRow(label, SkipReason.cancelled));
       continue;
     }
     final reference = cell('Transaction ID');

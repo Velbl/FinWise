@@ -273,5 +273,15 @@
   "taxName": "Full name",
   "taxAddress": "Address",
   "taxCity": "Municipality code",
-  "taxPhone": "Phone"
+  "taxPhone": "Phone",
+  "taxNoPurchase": "{sale}: {units} sold units have no purchase.",
+  "@taxNoPurchase": {"placeholders":{"sale":{"type":"String"},"units":{"type":"String"}}},
+  "taxNoOriginal": "{sale}: no original price for {dates}.",
+  "@taxNoOriginal": {"placeholders":{"sale":{"type":"String"},"dates":{"type":"String"}}},
+  "ibkrUnsupported": "{row} (not supported)",
+  "@ibkrUnsupported": {"placeholders":{"row":{"type":"String"}}},
+  "ibkrUnreadable": "{row} (unreadable)",
+  "@ibkrUnreadable": {"placeholders":{"row":{"type":"String"}}},
+  "ibkrCancelled": "{row} (cancelled)",
+  "@ibkrCancelled": {"placeholders":{"row":{"type":"String"}}}
 }

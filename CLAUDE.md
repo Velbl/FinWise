@@ -13,7 +13,7 @@ Three independent version numbers — don't confuse them:
 | What | Where | Current |
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
-| Published template | `TemplateService.templateVersion` | `2026.5.1` |
+| Published template | `TemplateService.templateVersion` | `2026.6.0` |
 | App package | `pubspec.yaml` | `0.0.1+1` (git branches are `dev-v2026.x`) |
 
 Docs:
@@ -39,8 +39,8 @@ dart format lib/ test/       # format code
 flutter build apk            # Android build (also: appbundle, ios, web, ...)
 ```
 
-- **Analyzer baseline is not clean:** 449 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. Most `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (72, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, and widget tests for the upgrade screen and sign-out. Nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
+- **Analyzer baseline is not clean:** 439 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. Most `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
+- **Tests are offline only** (136, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, XML), and widget tests for the upgrade screen and sign-out. Nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
@@ -65,7 +65,7 @@ pages / widgets ── FinanceDataProvider (cache) ──┐
 
 ### App shell
 
-`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users; existing sheets are classified by `SheetSchema.classify` and anything but `current` goes to `SheetUpgradePage`, which runs the migration for v2026.2 sheets) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
+`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users; existing sheets are classified by `SheetSchema.classify` and anything but `current` goes to `SheetUpgradePage`, which runs the migration for v2026.2 sheets and the in-place upgrade for sheets older than `minTemplateVersion`) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
 
 | Tab | Content |
 |---|---|
@@ -75,7 +75,7 @@ pages / widgets ── FinanceDataProvider (cache) ──┐
 | Goals | `GoalsPage` \| `LoansPage` |
 | Invest | `PortfolioPage` \| `CompoundingPage` (Projection) |
 
-Segmented tabs use `SegmentedDomainPage`: children render in `embedded` mode (own Scaffold, no AppBar). Static header actions come from the child's State implementing `SegmentActionHost`, resolved through a `GlobalKey`; reactive controls such as Save go in the body (`UnsavedChangesBanner`). Pushed sub-pages: goal/loan detail, loan calculator, category entries, incomes, monthly update, net worth breakdown.
+Segmented tabs use `SegmentedDomainPage`: children render in `embedded` mode (own Scaffold, no AppBar). Static header actions come from the child's State implementing `SegmentActionHost`, resolved through a `GlobalKey`; reactive controls such as Save go in the body (`UnsavedChangesBanner`). Pushed sub-pages: goal/loan detail, loan calculator, category entries, categories, incomes, monthly update, net worth breakdown, contributions (→ IBKR import, tax report).
 
 ### Project structure
 
@@ -94,30 +94,39 @@ lib/
 │   ├── sheet_schema.dart          # schema single source of truth + LegacySchema
 │   ├── template_service.dart      # 14-sheet generator + in-place upgrades of existing sheets
 │   ├── migration_service.dart     # verified v2026.2 → v2026.3 migrator
+│   ├── sheet_upgrade_service.dart # in-place template upgrade (copies the sheet first)
 │   ├── domain/                    # net_worth, budget, spending, fixed_expenses, goals,
-│   │                              #   loans, portfolio, projection; sheet_values = parsing
+│   │                              #   loans, portfolio, projection, categories, month close;
+│   │                              #   live_month = open-month formulas, ledger = FIFO,
+│   │                              #   sheet_values = parsing
+│   ├── tax/                       # IBKR CSV import, NBS rates, capital gains, PPDG-3R
 │   ├── app_settings_service.dart  # currency, language, hide-values (ChangeNotifier)
 │   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly, drive.file)
-│   ├── google_drive_service.dart, loan_export_service.dart  # loan calculator Excel export
+│   ├── google_drive_service.dart  # Drive uploads (loan export, tax documents)
+│   ├── loan_export_service.dart   # loan calculator Excel export
 │   └── google_sheets_service.dart # ~6.2k-line legacy v2026.2 reader; migration ONLY
 ├── utils/month_date.dart          # months-from-now → date, for goals/loans
 └── widgets/                       # charts (fl_chart), summary/action bars, cards, settings
 test/
 ├── pages/                         # widget tests (upgrade screen, sign-out)
 ├── models/                        # fixture-based parser tests
-└── services/                      # sheet_schema, sheet_values, migration_service
+└── services/                      # sheet, domain and tax logic
 ```
 
 ## Sheet Semantics (v2026.3)
 
 Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spending Log, Goals, Loans, Portfolio, Contributions, Performance, Projection, hidden `_App`. Non-obvious rules:
 
-- **Net Worth** = Savings + Portfolio + Assets − current loans outstanding. One row per month; `Period` may come back as a date serial — normalise with `periodLabel`.
+- **Net Worth** = Savings + Portfolio + Assets − Loans (column I). One row per month; `Period` is a real date (first of the month) — compare with `parsePeriod`, display with `periodLabel`.
+- **Open month** = the last Net Worth row. Its cells are live formulas (`LiveMonth`); closed months are plain values, including Loans. Savings = previous + Income − (Fixed − goal contributions) − Variable − net Contributions; the first row starts from `Settings_OpeningSavings`. Don't write Savings, Fixed, Variable or Portfolio of the open month directly.
+- **Month close** (`month_close.dart`, `MonthCloseService`) is the only way to add a month: one atomic `batchUpdate` freezes the row, adds the Net Worth and Budget rows and deletes only that month's Spending Log entries by date.
+- **Income** of a new month comes from `Settings_MonthlyIncome`; `setMonthlyIncome` also shifts the open month by the difference.
+- **Categories** live in Settings (30 slots each). Deleting log entries clears cells; never delete sheet rows.
 - **Budget:** percentages are inputs, amounts are formulas; Variable % is the remainder.
 - **Percent values are whole numbers** (40 = 40%) everywhere.
-- **Spending Log** is dated entries. Editing a category total appends a delta adjustment row; the month rolls over by date, so the "clear" operation is a no-op.
+- **Spending Log** is dated entries. Editing a category total appends a delta adjustment row; the month close removes entries.
 - **Fixed Expenses:** the "Loan payments (auto)" and "Goal contributions (auto)" rows are formulas; updates must preserve them.
-- **Portfolio:** Units and Invested are `SUMIF`s over the append-only **Contributions** ledger. Signed: negative amount/units = sale; Amount includes commission. Holdings with a ticker have a formula (GOOGLEFINANCE) Balance — write Balance only for manual holdings.
+- **Portfolio:** Units and Invested are `SUMIF`s over the append-only **Contributions** ledger. Signed: negative amount/units = sale; Amount includes commission. Type is a formula; Realized Profit (FIFO, EUR) is recomputed by the app on every write; columns I–L keep the original currency, price, commission and Trade ID, and rows without them are not taxable. Holdings with a ticker have a formula (GOOGLEFINANCE) Balance — write Balance only for manual holdings.
 - **Performance** is fully formula-driven; the app writes nothing.
 - **Emergency fund** is a goal with the reserved name `kEmergencyFundName` (`goal.dart`), hidden from the ordinary goals list. Don't localize that name.
 - Seeded row counts per table are fixed (`TemplateService.*Rows`) and bound the named ranges; some formulas hardcode them (e.g. Net Worth's `Loans!G2:G21`).
@@ -151,6 +160,7 @@ Migration copies into a fresh template, verifies counts and totals, then renames
 ## Known Limitations
 
 - No offline mode; only the in-memory provider cache.
-- The login gate checks only the schema version. Sheets from a pre-2026.4 template share schema `2026.3` but lack the Contributions ledger, and that upgrade is still a debug-menu action.
+- Tax: no options, short sales, splits, carried losses or dividends (PP OPO). The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals.
+- Personal tax data lives only in `flutter_secure_storage` (`TaxProfileStore`), never in the sheet.
 - The template's currency number formats are hardcoded to €.
 - Error handling is basic; raw error strings can surface in snackbars.

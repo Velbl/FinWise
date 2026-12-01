@@ -198,7 +198,14 @@ class _TaxReportPageState extends State<TaxReportPage> {
   List<Widget> _result(AppLocalizations t, GainsReport report, bool running) {
     final canFile = report.canFile && !running;
     return [
-      for (final problem in report.problems) _note(problem, _red),
+      for (final problem in report.problems)
+        _note(
+          problem.dates.isEmpty
+              ? t.taxNoPurchase(
+                  problem.sale, problem.missingUnits.toStringAsFixed(4))
+              : t.taxNoOriginal(problem.sale, problem.dates.join(', ')),
+          _red,
+        ),
       if (report.problems.isNotEmpty) _note(t.taxProblems, _red),
       if (report.excluded.isNotEmpty)
         _note('${t.taxExcluded}\n${report.excluded.join('\n')}', _amber),
