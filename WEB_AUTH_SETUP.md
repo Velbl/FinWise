@@ -46,9 +46,13 @@ After making changes in Google Cloud Console:
 flutter clean
 flutter build web
 
-# Run locally to test
-flutter run -d chrome
+# Run locally to test. Keep the port fixed: the origin has to match an
+# authorized JavaScript origin (http://localhost:8080).
+flutter run -d chrome --web-port 8080
 ```
+
+Web sign-in may also need the **People API** enabled in the same Google Cloud
+project. `GoogleAuthService` omits `serverClientId` on web.
 
 ### 5. Alternative: Create Separate Web Client ID
 

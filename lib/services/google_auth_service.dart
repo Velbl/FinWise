@@ -17,8 +17,10 @@ class GoogleAuthService {
     ],
     clientId:
         '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',
-    serverClientId:
-        '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',
+    // Not supported by the web plugin.
+    serverClientId: kIsWeb
+        ? null
+        : '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',
   );
 
   GoogleSignInAccount? _currentUser;
