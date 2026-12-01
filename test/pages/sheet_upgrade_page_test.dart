@@ -51,6 +51,18 @@ void main() {
     expect(find.text('Nadogradi sada'), findsOneWidget);
   });
 
+  testWidgets('outdated template offers the in-place upgrade', (tester) async {
+    await tester.pumpWidget(app(SheetCompatibility.outdated));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('A backup'), findsOneWidget);
+
+    // Signed out, so upgrade() fails before any request is made.
+    await tester.tap(find.text('Upgrade now'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('did not finish'), findsOneWidget);
+    expect(find.textContaining('Not signed in'), findsOneWidget);
+  });
+
   testWidgets('unrecognized sheet never offers migration', (tester) async {
     await tester.pumpWidget(app(SheetCompatibility.unrecognized));
     await tester.pumpAndSettle();

@@ -11,6 +11,26 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.6.0 — live open month
+- The last Net Worth row is the **open month** and holds live formulas
+  (Savings, Portfolio, Fixed, Variable, Loans). Monthly update freezes it to
+  values and starts the next month.
+- New Net Worth column **Loans** (I): debt per month, so closed months no
+  longer change when a loan is repaid. Existing closed months are frozen at
+  the debt on the day of the upgrade; earlier balances were never stored.
+- Settings gains **Monthly income**, **Opening savings** and **Fixed
+  categories** (D:E); spending categories grow to 30 slots.
+- Contributions gains **Type**, **Realized Profit**, **Currency**, **Original
+  Price**, **Original Commission** and **Trade ID**.
+- Periods in Net Worth and Budget are real dates (1st of the month). The
+  Dashboard's year-to-date table matches on the date's year.
+- Performance: Investments Actual is the month's net contributions (was the
+  portfolio balance change, which included price moves).
+- The Spending Log ranks categories in K:L for the Dashboard chart; its
+  this-month totals use open-ended ranges.
+- Existing sheets are upgraded in place from the app, after a backup
+  (`SheetUpgradeService`).
+
 ## 2026.5.1 — Dashboard redesign (zones A–E)
 - The Dashboard cover is rebuilt to the
   `finwise_sheets_redesign_blueprint.html` layout, top-to-bottom:

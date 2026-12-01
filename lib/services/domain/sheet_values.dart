@@ -34,13 +34,21 @@ bool isBlank(dynamic value) => asText(value).isEmpty;
 /// every v3 table follows: the key column drives the guarded formulas).
 bool rowIsEmpty(List<dynamic> row) => row.isEmpty || isBlank(row[0]);
 
+/// Position of the first row without a key, i.e. the next free data row.
+/// Pre-filled formula columns can make a table look longer than it is.
+int firstFreeIndex(List<List<dynamic>> rows) {
+  final index = rows.indexWhere(rowIsEmpty);
+  return index == -1 ? rows.length : index;
+}
+
 /// Serial number or ISO/locale string -> DateTime.
 DateTime? asDate(dynamic value) {
   if (value == null) return null;
   if (value is num) {
     final days = value.floor();
     final millis = ((value - days) * Duration.millisecondsPerDay).round();
-    return sheetsEpoch.add(Duration(days: days, milliseconds: millis));
+    // Calendar arithmetic: adding a Duration would drift across DST changes.
+    return DateTime(1899, 12, 30 + days, 0, 0, 0, millis);
   }
   final text = value.toString().trim();
   if (text.isEmpty) return null;
@@ -99,3 +107,45 @@ String periodLabel(dynamic value) {
   }
   return asText(value);
 }
+
+const Map<String, int> _monthNumbers = {
+  'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'maj': 5, 'jun': 6, //
+  'jul': 7, 'aug': 8, 'avg': 8, 'sep': 9, 'oct': 10, 'okt': 10, //
+  'nov': 11, 'dec': 12,
+};
+
+/// First day of the month a Period cell stands for, or null if unreadable.
+/// Accepts date serials and the text styles older sheets contain
+/// ("Dec 2025", "Dec 1, 2025", "2025-12", plus anything [asDate] reads).
+DateTime? parsePeriod(dynamic value) {
+  if (value is num) {
+    if (value < 20000 || value > 80000) return null;
+    final date = asDate(value)!;
+    return DateTime(date.year, date.month);
+  }
+  final text = asText(value);
+  final named = RegExp(r'^([A-Za-z]{3})[a-z]*\.?\s+(?:\d{1,2},?\s+)?(\d{4})$')
+      .firstMatch(text);
+  if (named != null) {
+    final month = _monthNumbers[named.group(1)!.toLowerCase()];
+    return month == null ? null : DateTime(int.parse(named.group(2)!), month);
+  }
+  final yearMonth = RegExp(r'^(\d{4})-(\d{1,2})$').firstMatch(text);
+  if (yearMonth != null) {
+    final month = int.parse(yearMonth.group(2)!);
+    if (month < 1 || month > 12) return null;
+    return DateTime(int.parse(yearMonth.group(1)!), month);
+  }
+  final date = asDate(text);
+  return date == null ? null : DateTime(date.year, date.month);
+}
+
+bool sameMonth(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month;
+
+DateTime nextMonth(DateTime month) => DateTime(month.year, month.month + 1);
+
+/// Sheets serial number of a calendar date (time of day dropped).
+int dateSerial(DateTime date) => DateTime.utc(date.year, date.month, date.day)
+    .difference(DateTime.utc(1899, 12, 30))
+    .inDays;

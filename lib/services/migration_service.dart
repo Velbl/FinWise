@@ -281,8 +281,9 @@ class MigrationService {
 
       // ---- 3. Write the data into the new file's input columns. ----
       final writes = <String, List<List<Object?>>>{};
-      _buildNetWorthWrites(writes, locations, netWorth);
+      _buildNetWorthWrites(writes, locations, netWorth, loans);
       _buildBudgetWrites(writes, locations, budgetRows);
+      _markForUpgrade(writes, locations);
       _buildSpendingLogWrites(writes, locations, lifeExpenses);
       await _buildFixedExpensesWrites(api, newId, writes, locations, userFixed);
       _buildGoalsWrites(writes, locations, goals);
@@ -482,8 +483,18 @@ class MigrationService {
     Map<String, List<List<Object?>>> writes,
     Map<String, NamedRangeLocation> locations,
     List<NetworthData> netWorth,
+    List<Loan> loans,
   ) {
     final loc = locations[SheetSchema.rangeNetWorthTable]!;
+    final outstanding =
+        loans.fold<double>(0, (sum, l) => sum + l.outstandingBalance);
+    writes[loc.a1(
+        row1: loc.firstDataRow1,
+        row2: loc.firstDataRow1 + netWorth.length - 1,
+        col1: 8,
+        col2: 8)] = [
+      for (var i = 0; i < netWorth.length; i++) [outstanding],
+    ];
     writes[loc.a1(
         row1: loc.firstDataRow1,
         row2: loc.firstDataRow1 + netWorth.length - 1,
@@ -507,8 +518,20 @@ class MigrationService {
     Map<String, NamedRangeLocation> locations,
     List<_LegacyBudgetRow> budgetRows,
   ) {
-    if (budgetRows.isEmpty) return;
     final loc = locations[SheetSchema.rangeBudgetTable]!;
+    if (budgetRows.isEmpty) {
+      // Clear the template's starter row.
+      final row = loc.firstDataRow1;
+      writes[loc.a1(row1: row, row2: row, col1: 0, col2: 2)] = [
+        ['', '', ''],
+      ];
+      for (final col in const [4, 6]) {
+        writes[loc.a1(row1: row, row2: row, col1: col, col2: col)] = [
+          [''],
+        ];
+      }
+      return;
+    }
     final last = loc.firstDataRow1 + budgetRows.length - 1;
 
     writes[loc.a1(row1: loc.firstDataRow1, row2: last, col1: 0, col2: 2)] = [
@@ -528,6 +551,20 @@ class MigrationService {
     writes[loc.a1(row1: loc.firstDataRow1, row2: last, col1: 6, col2: 6)] = [
       for (final row in budgetRows)
         [percentOrDerived(row.expensesPercent, row.expenses, row.income)],
+    ];
+  }
+
+  /// Migrated months are plain values. An older template version makes the
+  /// app offer the in-place upgrade, which turns the last one into the live
+  /// open month.
+  void _markForUpgrade(
+    Map<String, List<List<Object?>>> writes,
+    Map<String, NamedRangeLocation> locations,
+  ) {
+    final loc = locations[SheetSchema.rangeAppSyncState]!;
+    final row = loc.firstDataRow1 + 1; // SchemaVersion, then TemplateVersion
+    writes[loc.a1(row1: row, row2: row, col1: 0, col2: 1)] = [
+      ['TemplateVersion', '2026.5.1'],
     ];
   }
 
@@ -841,8 +878,8 @@ class MigrationService {
     // The legacy stored Net Worth cells can disagree with their own row
     // (manual edits in the old sheet) — that's a legacy inconsistency to
     // surface as info, not a migration failure.
-    // v2026.3 Net Worth = Savings+Portfolio+Assets − loans outstanding, and
-    // every month's H subtracts the same current loans total, so the expected
+    // v2026.3 Net Worth = Savings+Portfolio+Assets − Loans, and the migration
+    // writes the same current loans total to every month, so the expected
     // sum is the component sum minus loans×(row count).
     final newNetWorthSum =
         sum(nwRows.map((row) => asDouble(cellAt(row, 7)) ?? 0));

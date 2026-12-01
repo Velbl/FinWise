@@ -152,9 +152,21 @@ class SheetsClient {
       $fields: 'sheets.properties.title,namedRanges.name',
     );
     String? version;
-    final hasVersion = (meta.namedRanges ?? <sheets.NamedRange>[])
-        .any((range) => range.name == SheetSchema.rangeAppSchemaVersion);
-    if (hasVersion) {
+    String? templateVersion;
+    final names = {
+      for (final range in meta.namedRanges ?? <sheets.NamedRange>[]) range.name,
+    };
+    if (names.contains(SheetSchema.rangeAppSyncState)) {
+      final rows = (await api.spreadsheets.values
+              .get(id, SheetSchema.rangeAppSyncState))
+          .values;
+      for (final row in rows ?? const <List<Object?>>[]) {
+        if (sv.asText(sv.cellAt(row, 0)) == 'TemplateVersion') {
+          templateVersion = sv.asText(sv.cellAt(row, 1));
+        }
+      }
+    }
+    if (names.contains(SheetSchema.rangeAppSchemaVersion)) {
       final rows = (await api.spreadsheets.values
               .get(id, SheetSchema.rangeAppSchemaVersion))
           .values;
@@ -165,6 +177,7 @@ class SheetsClient {
 
     return SheetSchema.classify(
       schemaVersion: version,
+      templateVersion: templateVersion,
       sheetTitles: [
         for (final sheet in meta.sheets ?? <sheets.Sheet>[])
           sheet.properties?.title ?? '',

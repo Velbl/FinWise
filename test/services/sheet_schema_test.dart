@@ -1,15 +1,36 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:fin_wise/services/sheet_schema.dart';
+import 'package:fin_wise/services/template_service.dart';
 
 void main() {
   group('SheetSchema.classify', () {
-    SheetCompatibility classify(String? version, List<String> titles) =>
-        SheetSchema.classify(schemaVersion: version, sheetTitles: titles);
+    SheetCompatibility classify(String? version, List<String> titles,
+            {String? template = SheetSchema.minTemplateVersion}) =>
+        SheetSchema.classify(
+          schemaVersion: version,
+          sheetTitles: titles,
+          templateVersion: template,
+        );
 
     test('current schema version is usable', () {
       expect(classify(' 2026.3 ', SheetSchema.sheetOrder),
           SheetCompatibility.current);
+    });
+
+    test('older or unknown template versions need an upgrade', () {
+      for (final template in [null, '', '2026.5.1', '2025.9.9', 'x.y.z']) {
+        expect(classify('2026.3', SheetSchema.sheetOrder, template: template),
+            SheetCompatibility.outdated,
+            reason: '$template');
+      }
+      for (final template in ['2026.6.0', '2026.10.0', '2027.0.0']) {
+        expect(classify('2026.3', SheetSchema.sheetOrder, template: template),
+            SheetCompatibility.current,
+            reason: template);
+      }
+      expect(
+          SheetSchema.isTemplateCurrent(TemplateService.templateVersion), isTrue);
     });
 
     test('other or blank versions are unrecognized, never legacy', () {
@@ -112,12 +133,12 @@ void main() {
     });
 
     test('net worth formula is Savings+Portfolio+Assets minus Loans', () {
-      final netWorthCol = SheetSchema.netWorthTable.columns.last;
+      final netWorthCol = SheetSchema.netWorthTable.columns[7];
 
       expect(netWorthCol.header, 'Net Worth');
-      // Savings + Portfolio + Assets − loans outstanding (true net worth).
-      expect(netWorthCol.formulaTemplate,
-          "=C{row}+D{row}+E{row}-SUM('Loans'!\$G\$2:\$G\$21)");
+      expect(
+          netWorthCol.formulaTemplate, '=C{row}+D{row}+E{row}-I{row}');
+      expect(SheetSchema.netWorthTable.columns[8].header, 'Loans');
     });
 
     test('performance table covers every category with Plan/Actual/Δ', () {

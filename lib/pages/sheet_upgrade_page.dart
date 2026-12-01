@@ -3,6 +3,7 @@ import '../l10n/app_localizations.dart';
 import '../services/finance_repository.dart';
 import '../services/migration_service.dart';
 import '../services/sheet_schema.dart';
+import '../services/sheet_upgrade_service.dart';
 import 'login_page.dart';
 
 /// Shown instead of the app when the user's spreadsheet isn't on the current
@@ -24,14 +25,19 @@ class _SheetUpgradePageState extends State<SheetUpgradePage> {
   bool _busy = false;
   MigrationReport? _report;
 
-  bool get _isLegacy => widget.compatibility == SheetCompatibility.legacy;
+  bool get _isOutdated => widget.compatibility == SheetCompatibility.outdated;
 
-  Future<void> _migrate() async {
+  bool get _canUpgrade =>
+      _isOutdated || widget.compatibility == SheetCompatibility.legacy;
+
+  Future<void> _upgrade() async {
     setState(() {
       _busy = true;
       _report = null;
     });
-    final report = await MigrationService().migrate();
+    final report = _isOutdated
+        ? await SheetUpgradeService().upgrade()
+        : await MigrationService().migrate();
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -80,7 +86,7 @@ class _SheetUpgradePageState extends State<SheetUpgradePage> {
                   Icon(
                     migrated
                         ? Icons.check_circle_outline
-                        : _isLegacy
+                        : _canUpgrade
                             ? Icons.upgrade
                             : Icons.help_outline,
                     size: 64,
@@ -90,7 +96,7 @@ class _SheetUpgradePageState extends State<SheetUpgradePage> {
                   Text(
                     migrated
                         ? t.upgradeDoneTitle
-                        : _isLegacy
+                        : _canUpgrade
                             ? t.upgradeTitle
                             : t.upgradeUnrecognizedTitle,
                     textAlign: TextAlign.center,
@@ -103,10 +109,14 @@ class _SheetUpgradePageState extends State<SheetUpgradePage> {
                   const SizedBox(height: 16),
                   Text(
                     migrated
-                        ? t.upgradeDoneBody
-                        : _isLegacy
-                            ? t.upgradeBody
-                            : t.upgradeUnrecognizedBody,
+                        ? (_isOutdated
+                            ? t.upgradeInPlaceDoneBody
+                            : t.upgradeDoneBody)
+                        : _isOutdated
+                            ? t.upgradeInPlaceBody
+                            : _canUpgrade
+                                ? t.upgradeBody
+                                : t.upgradeUnrecognizedBody,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0xFF9CA3AF),
@@ -118,7 +128,7 @@ class _SheetUpgradePageState extends State<SheetUpgradePage> {
                     const SizedBox(height: 24),
                     if (!migrated) ...[
                       Text(
-                        t.upgradeFailed,
+                        _isOutdated ? t.upgradeInPlaceFailed : t.upgradeFailed,
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Color(0xFFFF6B6B)),
                       ),
@@ -174,9 +184,9 @@ class _SheetUpgradePageState extends State<SheetUpgradePage> {
     if (migrated) {
       label = t.commonContinue;
       action = _recheck;
-    } else if (_isLegacy) {
+    } else if (_canUpgrade) {
       label = _report == null ? t.upgradeAction : t.commonRetry;
-      action = _migrate;
+      action = _upgrade;
     } else {
       label = t.commonRetry;
       action = _recheck;

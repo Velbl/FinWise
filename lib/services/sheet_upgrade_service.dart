@@ -1,0 +1,322 @@
+import 'package:flutter/foundation.dart';
+import 'package:googleapis/drive/v3.dart' as drive;
+import 'package:googleapis/sheets/v4.dart' as sheets;
+
+import 'domain/sheet_values.dart';
+import 'domain/upgrade_plan.dart';
+import 'google_auth_service.dart';
+import 'migration_service.dart' show MigrationCheck, MigrationReport;
+import 'sheet_schema.dart';
+import 'sheets_client.dart';
+import 'template_service.dart';
+
+/// In-place upgrade of a v2026.3 sheet to the template 2026.6 layout.
+///
+/// The plan is validated and a backup is made before the first change. The
+/// template version is written last, so an interrupted upgrade is offered
+/// again and can be repeated.
+class SheetUpgradeService {
+  static final SheetUpgradeService _instance = SheetUpgradeService._internal();
+  factory SheetUpgradeService() => _instance;
+  SheetUpgradeService._internal();
+
+  Future<MigrationReport> upgrade() async {
+    try {
+      return await _upgrade();
+    } catch (e) {
+      debugPrint('SheetUpgradeService: $e');
+      return MigrationReport(success: false, error: e.toString());
+    }
+  }
+
+  Future<MigrationReport> _upgrade() async {
+    final client = await GoogleAuthService().getAuthenticatedClient();
+    if (client == null) {
+      return const MigrationReport(success: false, error: 'Not signed in.');
+    }
+    final id = await SheetsClient().discoverSpreadsheetOrThrow();
+    if (id == null) {
+      return const MigrationReport(
+          success: false, error: 'No FinWise spreadsheet found.');
+    }
+    final api = sheets.SheetsApi(client);
+
+    var meta = await _metadata(api, id);
+    final layoutErrors = _layoutErrors(meta);
+    if (layoutErrors.isNotEmpty) return _refused(layoutErrors);
+
+    final hasContributions = _sheetTitles(meta).contains(
+      SheetSchema.contributions,
+    );
+    final plan = await _readPlan(api, id, hasContributions);
+    final settingsErrors = await _conflicts(api, id, meta, hasContributions);
+    final errors = [...plan.errors, ...settingsErrors];
+    if (errors.isNotEmpty) return _refused(errors);
+
+    final backup = await _backup(api, drive.DriveApi(client), id);
+
+    if (!hasContributions) {
+      if (!await TemplateService().upgradeActiveSheetToContributions(
+        seedBefore: plan.openMonth,
+      )) {
+        return MigrationReport(
+          success: false,
+          error: 'Adding the Contributions sheet failed.',
+          notes: ['Backup: $backup'],
+        );
+      }
+      meta = await _metadata(api, id);
+    }
+
+    final template = TemplateService();
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: template.upgradeRequests(meta),
+      ),
+      id,
+    );
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: template.upgradeValues(plan),
+      ),
+      id,
+    );
+    SheetsClient().invalidate();
+
+    final check = await _verifySavings(api, id, plan);
+    if (!check.passed) {
+      return MigrationReport(
+        success: false,
+        checks: [check],
+        notes: ['Backup: $backup', ...plan.notes],
+        error: 'Verification failed; the sheet is not marked as upgraded.',
+      );
+    }
+
+    final dashboardOk = await template.addDashboardChartsToActiveSheet();
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'RAW',
+        data: template.versionValues(),
+      ),
+      id,
+    );
+    SheetsClient().invalidate();
+
+    return MigrationReport(
+      success: true,
+      checks: [check],
+      notes: [
+        'Backup: $backup',
+        ...plan.notes,
+        if (!dashboardOk) 'The Dashboard charts could not be rebuilt.',
+      ],
+      newSpreadsheetId: id,
+    );
+  }
+
+  MigrationReport _refused(List<String> errors) => MigrationReport(
+        success: false,
+        error: 'Nothing was changed.',
+        notes: errors,
+      );
+
+  Future<sheets.Spreadsheet> _metadata(sheets.SheetsApi api, String id) =>
+      api.spreadsheets.get(
+        id,
+        $fields: 'properties.title,'
+            'sheets(properties(sheetId,title,gridProperties)),'
+            'namedRanges(namedRangeId,name,range)',
+      );
+
+  Set<String> _sheetTitles(sheets.Spreadsheet meta) => {
+        for (final s in meta.sheets ?? <sheets.Sheet>[])
+          s.properties?.title ?? '',
+      };
+
+  /// Formulas address some cells directly, so a sheet whose tables were moved
+  /// can't be upgraded safely.
+  List<String> _layoutErrors(sheets.Spreadsheet meta) {
+    final errors = <String>[];
+    final titles = _sheetTitles(meta);
+    for (final title in SheetSchema.sheetOrder) {
+      if (title == SheetSchema.contributions) continue; // added if missing
+      if (!titles.contains(title)) errors.add('Sheet "$title" is missing.');
+    }
+    const origin = {
+      SheetSchema.rangeNetWorthTable: [0, 0],
+      SheetSchema.rangeBudgetTable: [0, 0],
+      SheetSchema.rangeSpendingLogTable: [0, 0],
+      SheetSchema.rangeFixedExpensesTable: [0, 0],
+      SheetSchema.rangePortfolioTable: [0, 0],
+      SheetSchema.rangeSettingsExpenseCategories: [6, 0],
+    };
+    final byName = {
+      for (final nr in meta.namedRanges ?? <sheets.NamedRange>[])
+        nr.name: nr.range,
+    };
+    for (final entry in origin.entries) {
+      final range = byName[entry.key];
+      if (range == null) {
+        errors.add('Named range ${entry.key} is missing.');
+      } else if ((range.startRowIndex ?? 0) != entry.value[0] ||
+          (range.startColumnIndex ?? 0) != entry.value[1]) {
+        errors.add('${entry.key} was moved from its original place.');
+      }
+    }
+    return errors;
+  }
+
+  Future<UpgradePlan> _readPlan(
+      sheets.SheetsApi api, String id, bool hasContributions) async {
+    final ranges = [
+      SheetSchema.rangeNetWorthTable,
+      SheetSchema.rangeBudgetTable,
+      SheetSchema.rangeFixedExpensesTable,
+      // Whole columns: deleted rows may have shrunk the named range.
+      "'${SheetSchema.spendingLog}'!A1:D",
+      SheetSchema.rangeLoansTable,
+      "'${SheetSchema.netWorth}'!A1:I",
+      if (hasContributions) "'${SheetSchema.contributions}'!A1:F",
+    ];
+    final batch = await api.spreadsheets.values.batchGet(
+      id,
+      ranges: ranges,
+      valueRenderOption: 'UNFORMATTED_VALUE',
+      dateTimeRenderOption: 'SERIAL_NUMBER',
+    );
+    List<List<dynamic>> data(int i) =>
+        (batch.valueRanges?[i].values ?? const []).skip(1).toList();
+
+    final loans = data(4).fold<double>(
+        0, (sum, row) => sum + (asDouble(cellAt(row, 6)) ?? 0));
+    return buildUpgradePlan(
+      // Column I holds loans already frozen by an interrupted run.
+      netWorth: data(5),
+      budget: data(1),
+      fixedExpenses: data(2),
+      spendingLog: data(3),
+      contributions: hasContributions ? data(6) : const [],
+      loansOutstanding: loans,
+      now: DateTime.now(),
+    );
+  }
+
+  /// The cells the upgrade claims must be free, unless a previous run already
+  /// claimed them.
+  Future<List<String>> _conflicts(
+    sheets.SheetsApi api,
+    String id,
+    sheets.Spreadsheet meta,
+    bool hasContributions,
+  ) async {
+    final claimed = (meta.namedRanges ?? <sheets.NamedRange>[])
+        .any((nr) => nr.name == SheetSchema.rangeSettingsMonthlyIncome);
+    if (claimed) return const [];
+
+    final columns = <String, int>{
+      for (final s in meta.sheets ?? <sheets.Sheet>[])
+        s.properties?.title ?? '':
+            s.properties?.gridProperties?.columnCount ?? 0,
+    };
+    // Ranges outside the grid can't be read (and are free anyway).
+    final ranges = [
+      "'${SheetSchema.settings}'!D3:E36",
+      if ((columns[SheetSchema.netWorth] ?? 0) >= 9)
+        "'${SheetSchema.netWorth}'!I1:I${TemplateService.netWorthRows + 1}",
+      if ((columns[SheetSchema.spendingLog] ?? 0) >= 12)
+        "'${SheetSchema.spendingLog}'!K1:L17",
+      if (hasContributions && (columns[SheetSchema.contributions] ?? 0) >= 12)
+        "'${SheetSchema.contributions}'!G1:L${TemplateService.contributionRows + 1}",
+    ];
+    final batch = await api.spreadsheets.values.batchGet(id, ranges: ranges);
+    final errors = <String>[];
+    for (var i = 0; i < ranges.length; i++) {
+      final occupied = (batch.valueRanges?[i].values ?? const [])
+          .any((row) => row.any((cell) => !isBlank(cell)));
+      if (occupied) {
+        errors.add('${ranges[i]} is not empty. Move that content and '
+            'try again.');
+      }
+    }
+    return errors;
+  }
+
+  /// A full Drive copy where the scope allows it (files the app created),
+  /// otherwise a copy of the values. Throws when neither works. "archive" in
+  /// the name keeps it out of discovery.
+  Future<String> _backup(
+      sheets.SheetsApi api, drive.DriveApi driveApi, String id) async {
+    final now = DateTime.now();
+    final stamp = '${dateOut(now)} ${now.hour.toString().padLeft(2, '0')}'
+        '${now.minute.toString().padLeft(2, '0')}';
+    final title = 'FinWise (archive before '
+        '${SheetSchema.minTemplateVersion}, $stamp)';
+    try {
+      final copy = await driveApi.files
+          .copy(drive.File(name: title), id, $fields: 'id');
+      if (copy.id != null) return title;
+    } catch (e) {
+      debugPrint('SheetUpgradeService: Drive copy failed: $e');
+    }
+
+    final meta = await api.spreadsheets.get(
+      id,
+      $fields: 'sheets(properties(title,gridProperties))',
+    );
+    final titles = [
+      for (final s in meta.sheets ?? <sheets.Sheet>[]) s.properties!.title!,
+    ];
+    final values = await api.spreadsheets.values.batchGet(
+      id,
+      ranges: [for (final t in titles) "'$t'"],
+      valueRenderOption: 'FORMATTED_VALUE',
+    );
+    final created = await api.spreadsheets.create(sheets.Spreadsheet(
+      properties: sheets.SpreadsheetProperties(title: title),
+      sheets: [
+        for (final s in meta.sheets ?? <sheets.Sheet>[])
+          sheets.Sheet(
+            properties: sheets.SheetProperties(
+              title: s.properties!.title,
+              gridProperties: s.properties!.gridProperties,
+            ),
+          ),
+      ],
+    ));
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'RAW',
+        data: [
+          for (var i = 0; i < titles.length; i++)
+            if (values.valueRanges![i].values?.isNotEmpty ?? false)
+              sheets.ValueRange(
+                range: "'${titles[i]}'!A1",
+                values: values.valueRanges![i].values,
+              ),
+        ],
+      ),
+      created.spreadsheetId!,
+    );
+    return '$title (values only)';
+  }
+
+  Future<MigrationCheck> _verifySavings(
+      sheets.SheetsApi api, String id, UpgradePlan plan) async {
+    final result = await api.spreadsheets.values.get(
+      id,
+      "'${SheetSchema.netWorth}'!C${plan.openRow}",
+      valueRenderOption: 'UNFORMATTED_VALUE',
+    );
+    final rows = result.values ?? const [];
+    final actual =
+        rows.isEmpty || rows.first.isEmpty ? null : asDouble(rows.first.first);
+    return MigrationCheck(
+      'Savings unchanged',
+      actual != null && (actual - plan.savings).abs() <= 0.05,
+      '${actual?.toStringAsFixed(2) ?? 'unreadable'} vs '
+          '${plan.savings.toStringAsFixed(2)}',
+    );
+  }
+}

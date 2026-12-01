@@ -811,6 +811,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review & adjust budget'**
   String get onboardReviewBudget;
+
+  /// No description provided for @upgradeInPlaceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This version of the app needs new columns and formulas in your FinWise sheet. A backup with \"archive\" in its name is made first, then your sheet is updated and checked.'**
+  String get upgradeInPlaceBody;
+
+  /// No description provided for @upgradeInPlaceDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sheet was updated and checked.'**
+  String get upgradeInPlaceDoneBody;
+
+  /// No description provided for @upgradeInPlaceFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The upgrade did not finish. If a backup is listed below, it holds your data from before the upgrade. You can try again.'**
+  String get upgradeInPlaceFailed;
 }
 
 class _AppLocalizationsDelegate

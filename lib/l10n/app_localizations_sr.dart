@@ -389,4 +389,15 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get onboardReviewBudget => 'Pregledaj i prilagodi budžet';
+
+  @override
+  String get upgradeInPlaceBody =>
+      'Ovoj verziji aplikacije trebaju nove kolone i formule u vašoj FinWise tabeli. Prvo se pravi rezervna kopija sa rečju \"archive\" u nazivu, a zatim se tabela ažurira i proverava.';
+
+  @override
+  String get upgradeInPlaceDoneBody => 'Vaša tabela je ažurirana i proverena.';
+
+  @override
+  String get upgradeInPlaceFailed =>
+      'Nadogradnja nije završena. Ako je ispod navedena rezervna kopija, u njoj su podaci od pre nadogradnje. Možete pokušati ponovo.';
 }

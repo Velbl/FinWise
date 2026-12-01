@@ -1,6 +1,9 @@
 import 'package:googleapis/sheets/v4.dart' as sheets;
 import 'package:intl/intl.dart';
 
+import 'domain/live_month.dart';
+import 'domain/sheet_values.dart' show dateOut;
+import 'domain/upgrade_plan.dart';
 import 'google_auth_service.dart';
 import 'sheet_schema.dart';
 import 'sheets_client.dart';
@@ -30,11 +33,14 @@ class TemplateService {
   static const int performanceRows = 100;
   static const int projectionRows = 50;
 
+  /// Slots for spending and for fixed-expense categories on Settings.
+  static const int categoryRows = 30;
+
   /// Published template version (semver-ish). Bump on any user-visible
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.5.1';
+  static const String templateVersion = '2026.6.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -110,6 +116,8 @@ class TemplateService {
         return '0.0"%"';
       case CellFormat.date:
         return 'dd/mm/yyyy';
+      case CellFormat.month:
+        return 'mmm yyyy';
       case CellFormat.integer:
         return '0';
       case CellFormat.number:
@@ -118,6 +126,9 @@ class TemplateService {
         return null;
     }
   }
+
+  static String _numberType(CellFormat f) =>
+      f == CellFormat.date || f == CellFormat.month ? 'DATE' : 'NUMBER';
 
   // =====================================================================
   // Public API
@@ -221,7 +232,7 @@ class TemplateService {
       sheets: [
         sheet(SheetSchema.dashboard, 0, tab: _mint, rows: 70, cols: 6),
         sheet(SheetSchema.startHere, 1, tab: _mint, rows: 60, cols: 4),
-        sheet(SheetSchema.settings, 2, tab: grey, rows: 40, cols: 5),
+        sheet(SheetSchema.settings, 2, tab: grey, rows: 45, cols: 5),
         sheet(SheetSchema.netWorth, 3,
             tab: blue, rows: netWorthRows + 10, cols: 10),
         sheet(SheetSchema.budget, 4,
@@ -229,13 +240,13 @@ class TemplateService {
         sheet(SheetSchema.fixedExpenses, 5,
             tab: orange, rows: fixedExpenseRows + 12, cols: 6),
         sheet(SheetSchema.spendingLog, 6,
-            tab: orange, rows: spendingLogRows + 10, cols: 10),
+            tab: orange, rows: spendingLogRows + 10, cols: 12),
         sheet(SheetSchema.goals, 7, tab: purple, rows: goalRows + 10, cols: 10),
         sheet(SheetSchema.loans, 8, tab: purple, rows: loanRows + 10, cols: 11),
         sheet(SheetSchema.portfolio, 9,
             tab: green, rows: portfolioRows + 10, cols: 14),
         sheet(SheetSchema.contributions, 10,
-            tab: green, rows: contributionRows + 10, cols: 6),
+            tab: green, rows: contributionRows + 10, cols: 14),
         sheet(SheetSchema.performance, 11,
             tab: blue, rows: performanceRows + 10, cols: 18),
         sheet(SheetSchema.projection, 12,
@@ -253,6 +264,7 @@ class TemplateService {
     return [
       ..._headerValues(),
       ..._netWorthValues(),
+      ..._firstMonthValues(),
       ..._budgetValues(),
       ..._fixedExpensesValues(),
       ..._spendingLogValues(),
@@ -260,6 +272,7 @@ class TemplateService {
       ..._goalsValues(),
       ..._loansValues(),
       ..._portfolioValues(),
+      ..._contributionsValues(),
       ..._performanceValues(),
       ..._projectionValues(),
       ..._settingsValues(),
@@ -300,13 +313,40 @@ class TemplateService {
   }
 
   List<sheets.ValueRange> _netWorthValues() {
-    // Net worth = Savings + Portfolio + Assets − Loans outstanding.
-    const loansOut = "SUM('${SheetSchema.loans}'!\$G\$2:\$G\$${loanRows + 1})";
     return [
-      _formulaColumn(SheetSchema.netWorth, 7, netWorthRows,
-          (r) => _guarded(r, 'C$r+D$r+E$r-$loansOut')),
+      // Net worth = Savings + Portfolio + Assets − Loans.
+      _formulaColumn(
+          SheetSchema.netWorth, 7, netWorthRows, LiveMonth.netWorth),
     ];
   }
+
+  /// The first open month, so a new sheet works right away.
+  List<sheets.ValueRange> _firstMonthValues() {
+    final now = DateTime.now();
+    final month = dateOut(DateTime(now.year, now.month));
+    return [
+      sheets.ValueRange(range: "'${SheetSchema.netWorth}'!A2:G2", values: [
+        [month, ...LiveMonth.inputs(2, income: 0, assets: 0)],
+      ]),
+      sheets.ValueRange(range: "'${SheetSchema.netWorth}'!I2", values: const [
+        [LiveMonth.loans],
+      ]),
+      sheets.ValueRange(range: "'${SheetSchema.budget}'!A2:C2", values: [
+        [month, 0, 0],
+      ]),
+      sheets.ValueRange(range: "'${SheetSchema.budget}'!E2", values: const [
+        [0],
+      ]),
+      sheets.ValueRange(range: "'${SheetSchema.budget}'!G2", values: const [
+        [0],
+      ]),
+    ];
+  }
+
+  List<sheets.ValueRange> _contributionsValues() => [
+        _formulaColumn(SheetSchema.contributions, 6, contributionRows,
+            (r) => _guarded(r, 'IF(C$r<0,"SELL","BUY")')),
+      ];
 
   List<sheets.ValueRange> _budgetValues() {
     return [
@@ -336,32 +376,25 @@ class TemplateService {
             "=SUM('${SheetSchema.loans}'!H2:H${loanRows + 1})",
           ],
           [
-            'Goal contributions (auto)',
+            LiveMonth.goalContributionsRow,
             "=SUM('${SheetSchema.goals}'!E2:E${goalRows + 1})",
           ],
         ],
       ),
-      sheets.ValueRange(
-        range: "'$sheet'!D1:D2",
-        values: [
-          ['Total'],
-          ['=SUM(B2:B${fixedExpenseRows + 1})'],
-        ],
-      ),
+      _fixedTotalValues(),
     ];
   }
 
   List<sheets.ValueRange> _spendingLogValues() {
     const sheet = SheetSchema.spendingLog;
-    const last = spendingLogRows + 1;
     return [
       sheets.ValueRange(
         range: "'$sheet'!F1:F2",
         values: [
           ['This Month'],
           [
-            '=SUMIFS(D2:D$last,A2:A$last,">="&EOMONTH(TODAY(),-1)+1,'
-                'A2:A$last,"<="&EOMONTH(TODAY(),0))'
+            '=SUMIFS(D2:D,A2:A,">="&EOMONTH(TODAY(),-1)+1,'
+                'A2:A,"<="&EOMONTH(TODAY(),0))'
           ],
         ],
       ),
@@ -398,7 +431,6 @@ class TemplateService {
 
   List<sheets.ValueRange> _portfolioValues() {
     const sheet = SheetSchema.portfolio;
-    const last = portfolioRows + 1;
     const c = SheetSchema.contributions;
     return [
       // Units & Invested derive from the Contributions ledger (SUMIF by the
@@ -417,15 +449,29 @@ class TemplateService {
           sheet, 6, portfolioRows, (r) => _guarded(r, 'IF(E$r="","",E$r-F$r)')),
       _formulaColumn(sheet, 7, portfolioRows,
           (r) => _guarded(r, 'IF(F$r>0,(E$r-F$r)/F$r*100,0)')),
-      sheets.ValueRange(
-        range: "'$sheet'!J1:L2",
-        values: [
-          ['Total Balance', 'Total Invested', 'Total Profit'],
-          ['=SUM(E2:E$last)', '=SUM(F2:F$last)', '=J2-K2'],
-        ],
-      ),
+      _portfolioTotalsValues(),
     ];
   }
+
+  sheets.ValueRange _portfolioTotalsValues() => sheets.ValueRange(
+        range: "'${SheetSchema.portfolio}'!J1:L2",
+        values: const [
+          ['Total Balance', 'Total Invested', 'Total Profit'],
+          [
+            '=SUM(E2:E${portfolioRows + 1})',
+            '=SUM(F2:F${portfolioRows + 1})',
+            '=J2-K2',
+          ],
+        ],
+      );
+
+  sheets.ValueRange _fixedTotalValues() => sheets.ValueRange(
+        range: "'${SheetSchema.fixedExpenses}'!D1:D2",
+        values: const [
+          ['Total'],
+          ['=SUM(B2:B${fixedExpenseRows + 1})'],
+        ],
+      );
 
   List<sheets.ValueRange> _performanceValues() {
     const nw = SheetSchema.netWorth;
@@ -436,11 +482,11 @@ class TemplateService {
         r,
         "IFERROR(INDEX('$budget'!\$$col\$2:\$$col\$$budgetLast,"
         "MATCH(\$A$r,'$budget'!\$A\$2:\$A\$$budgetLast,0)),\"\")");
-    // Savings/portfolio are balances in Net Worth, so the monthly actual
-    // is the month-over-month delta (first data row: the balance itself).
-    String delta(int r, String col) => r == 2
-        ? _guarded(r, "'$nw'!$col$r")
-        : _guarded(r, "'$nw'!$col$r-'$nw'!$col${r - 1}");
+    // Savings is a balance in Net Worth, so the monthly actual is the
+    // month-over-month delta.
+    String savingsDelta(int r) => r == 2
+        ? _guarded(r, "'$nw'!C$r-${LiveMonth.openingSavings}")
+        : _guarded(r, "'$nw'!C$r-'$nw'!C${r - 1}");
     String diff(int r, String actual, String planCol) =>
         _guarded(r, 'IFERROR($actual$r-$planCol$r,"")');
 
@@ -458,14 +504,14 @@ class TemplateService {
       _formulaColumn(
           SheetSchema.performance, 4, performanceRows, (r) => plan(r, 'D')),
       _formulaColumn(
-          SheetSchema.performance, 5, performanceRows, (r) => delta(r, 'C')),
+          SheetSchema.performance, 5, performanceRows, savingsDelta),
       _formulaColumn(SheetSchema.performance, 6, performanceRows,
           (r) => diff(r, 'F', 'E')),
-      // Investments (delta of portfolio balance)
+      // Investments (net contributions, so price moves don't count)
       _formulaColumn(
           SheetSchema.performance, 7, performanceRows, (r) => plan(r, 'F')),
-      _formulaColumn(
-          SheetSchema.performance, 8, performanceRows, (r) => delta(r, 'D')),
+      _formulaColumn(SheetSchema.performance, 8, performanceRows,
+          (r) => _guarded(r, LiveMonth.contributionsInMonth(r))),
       _formulaColumn(SheetSchema.performance, 9, performanceRows,
           (r) => diff(r, 'I', 'H')),
       // Fixed expenses
@@ -533,8 +579,27 @@ class TemplateService {
           for (final cat in defaultSpendingCategories) [cat],
         ],
       ),
+      ..._settingsIncomeLabels(),
+      sheets.ValueRange(range: "'$sheet'!E3:E4", values: const [
+        [0],
+        [0],
+      ]),
+      sheets.ValueRange(range: "'$sheet'!D6", values: [
+        ['Fixed categories'],
+        for (final cat in defaultFixedCategories) [cat],
+      ]),
     ];
   }
+
+  List<sheets.ValueRange> _settingsIncomeLabels() => [
+        sheets.ValueRange(
+          range: "'${SheetSchema.settings}'!D3:D4",
+          values: const [
+            ['Monthly income'],
+            ['Opening savings'],
+          ],
+        ),
+      ];
 
   /// A one-cell "control room" status line for the Dashboard: budget,
   /// savings-rate and portfolio signals with 🟢/🟡/🔴 lights, computed live
@@ -735,8 +800,9 @@ class TemplateService {
       ];
     }
 
-    // YTD over Net Worth flows, matched by the year suffix of the text Period.
-    String mask(String yr) => "(RIGHT('$nw'!\$A\$2:\$A\$$nwLast,4)=TEXT($yr,\"0\"))";
+    // YTD over Net Worth flows, matched by the year of the Period date.
+    String mask(String yr) =>
+        "(TEXT('$nw'!\$A\$2:\$A\$$nwLast,\"yyyy\")=TEXT($yr,\"0\"))";
     String ytd(String colExpr, String yr) =>
         "SUMPRODUCT(${mask(yr)}*($colExpr))";
     const incCol = "'$nw'!\$B\$2:\$B\$$nwLast";
@@ -1295,8 +1361,10 @@ class TemplateService {
   /// Portfolio Units/Invested to SUMIF-over-the-ledger formulas. Seeds the
   /// ledger from the sheet's existing per-holding Units/Invested (spread over
   /// prior months) so nothing zeroes out. Idempotent: if Contributions already
-  /// exists it re-asserts the formulas/header without re-seeding.
-  Future<bool> upgradeActiveSheetToContributions() async {
+  /// exists it re-asserts the formulas/header without re-seeding. Seeded
+  /// entries are dated before [seedBefore] (default: the current month), so
+  /// estimates never count as money invested in the open month.
+  Future<bool> upgradeActiveSheetToContributions({DateTime? seedBefore}) async {
     final client = await _authService.getAuthenticatedClient();
     if (client == null) return false;
     final spreadsheetId = await SheetsClient().activeSpreadsheetId();
@@ -1351,7 +1419,7 @@ class TemplateService {
       if (nwCount >= 1) months = nwCount;
       if (months > 24) months = 24;
 
-      final now = DateTime.now();
+      final now = seedBefore ?? DateTime.now();
       String two(int n) => n.toString().padLeft(2, '0');
       for (final row in (pf.values ?? []).skip(1)) {
         if (row.isEmpty || row[0].toString().trim().isEmpty) continue;
@@ -1490,26 +1558,255 @@ class TemplateService {
     return true;
   }
 
-  /// Spending-by-category helper block (Spending Log H:I) feeding the
-  /// dashboard pie chart. Categories mirror the Settings list, so user
-  /// edits there flow through automatically.
+  // =====================================================================
+  // In-place upgrade to template 2026.6 (see SheetUpgradeService)
+  // =====================================================================
+
+  /// Grid growth, named ranges, formats and validation. Existing data cells
+  /// are not touched.
+  List<sheets.Request> upgradeRequests(sheets.Spreadsheet meta) {
+    final props = <String, sheets.SheetProperties>{
+      for (final s in meta.sheets ?? <sheets.Sheet>[])
+        if (s.properties?.title != null) s.properties!.title!: s.properties!,
+    };
+    final ids = {for (final e in props.entries) e.key: e.value.sheetId!};
+    final existing = {
+      for (final nr in meta.namedRanges ?? <sheets.NamedRange>[])
+        if (nr.name != null) nr.name!: nr,
+    };
+    final requests = <sheets.Request>[];
+
+    void grow(String title, {int rows = 0, int cols = 0}) {
+      final grid = props[title]!.gridProperties;
+      void append(String dimension, int missing) {
+        if (missing <= 0) return;
+        requests.add(sheets.Request(
+          appendDimension: sheets.AppendDimensionRequest(
+            sheetId: ids[title],
+            dimension: dimension,
+            length: missing,
+          ),
+        ));
+      }
+
+      append('ROWS', rows - (grid?.rowCount ?? 0));
+      append('COLUMNS', cols - (grid?.columnCount ?? 0));
+    }
+
+    grow(SheetSchema.netWorth, rows: netWorthRows + 10, cols: 10);
+    grow(SheetSchema.settings, rows: 45, cols: 5);
+    grow(SheetSchema.spendingLog, rows: spendingLogRows + 10, cols: 12);
+    grow(SheetSchema.contributions, rows: contributionRows + 10, cols: 14);
+    grow(SheetSchema.portfolio, rows: portfolioRows + 10, cols: 14);
+
+    void name(String name, sheets.GridRange range) {
+      final id = existing[name]?.namedRangeId;
+      requests.add(id == null
+          ? sheets.Request(
+              addNamedRange: sheets.AddNamedRangeRequest(
+                namedRange: sheets.NamedRange(name: name, range: range),
+              ),
+            )
+          : sheets.Request(
+              updateNamedRange: sheets.UpdateNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                    namedRangeId: id, name: name, range: range),
+                fields: 'range',
+              ),
+            ));
+    }
+
+    void table(String title, TableSpec spec) => name(
+          spec.namedRange,
+          _range(ids[title]!,
+              r1: 1,
+              r2: 1 + _seedRows(title),
+              c1: 0,
+              c2: spec.columns.length - 1),
+        );
+
+    table(SheetSchema.netWorth, SheetSchema.netWorthTable);
+    table(SheetSchema.spendingLog, SheetSchema.spendingLogTable);
+    table(SheetSchema.contributions, SheetSchema.contributionsTable);
+    final settingsId = ids[SheetSchema.settings]!;
+    name(SheetSchema.rangeSettingsExpenseCategories,
+        _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 0, c2: 0));
+    name(SheetSchema.rangeSettingsFixedCategories,
+        _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 3, c2: 3));
+    name(SheetSchema.rangeSettingsMonthlyIncome,
+        _range(settingsId, r1: 3, r2: 3, c1: 4, c2: 4));
+    name(SheetSchema.rangeSettingsOpeningSavings,
+        _range(settingsId, r1: 4, r2: 4, c1: 4, c2: 4));
+    // Both can be lost when row 2 of their sheet is deleted.
+    name(SheetSchema.rangeSpendingLogMonthTotal,
+        _range(ids[SheetSchema.spendingLog]!, r1: 2, r2: 2, c1: 5, c2: 5));
+    name(SheetSchema.rangePortfolioTotals,
+        _range(ids[SheetSchema.portfolio]!, r1: 1, r2: 2, c1: 9, c2: 11));
+    name(SheetSchema.rangeFixedExpensesTotal,
+        _range(ids[SheetSchema.fixedExpenses]!, r1: 2, r2: 2, c1: 3, c2: 3));
+
+    void format(String title, TableSpec spec, int col) {
+      final column = spec.columns[col];
+      final isFormula = column.role == CellRole.formula;
+      final pattern = _pattern(column.format);
+      requests.add(_cellFormat(
+        _range(ids[title]!, r1: 1, r2: 1, c1: col, c2: col),
+        bg: _mint,
+        fg: _white,
+        bold: true,
+      ));
+      if (pattern == null && !isFormula) return;
+      requests.add(_cellFormat(
+        _range(ids[title]!, r1: 2, r2: 1 + _seedRows(title), c1: col, c2: col),
+        bg: isFormula ? _mintFill : null,
+        numberPattern: pattern,
+        numberType: _numberType(column.format),
+      ));
+    }
+
+    format(SheetSchema.netWorth, SheetSchema.netWorthTable, 0);
+    format(SheetSchema.netWorth, SheetSchema.netWorthTable, 8);
+    format(SheetSchema.budget, SheetSchema.budgetTable, 0);
+    format(SheetSchema.performance, SheetSchema.performanceTable, 0);
+    for (final col in const [0, 5, 6, 7, 8, 9, 10, 11]) {
+      format(SheetSchema.contributions, SheetSchema.contributionsTable, col);
+    }
+    requests.add(_cellFormat(_range(settingsId, r1: 3, r2: 4, c1: 4, c2: 4),
+        numberPattern: _pattern(CellFormat.currency)));
+    requests.add(_spendingCategoryValidation(ids[SheetSchema.spendingLog]!));
+    return requests;
+  }
+
+  sheets.Request _spendingCategoryValidation(int sheetId) => sheets.Request(
+        setDataValidation: sheets.SetDataValidationRequest(
+          range: _range(sheetId, r1: 2, r2: spendingLogRows + 1, c1: 1, c2: 1),
+          rule: sheets.DataValidationRule(
+            condition: sheets.BooleanCondition(
+              type: 'ONE_OF_RANGE',
+              values: [
+                sheets.ConditionValue(
+                  userEnteredValue: "='${SheetSchema.settings}'"
+                      '!\$A\$7:\$A\$${6 + categoryRows}',
+                ),
+              ],
+            ),
+            strict: false,
+            showCustomUi: true,
+          ),
+        ),
+      );
+
+  /// Cell values of the upgrade, as planned by [buildUpgradePlan].
+  List<sheets.ValueRange> upgradeValues(UpgradePlan plan) {
+    const nw = SheetSchema.netWorth;
+    const budget = SheetSchema.budget;
+    final open = plan.openRow;
+
+    sheets.ValueRange column(String title, int index, List<Object?> cells) =>
+        sheets.ValueRange(
+          range: "'$title'!${_col(index)}2",
+          values: [
+            for (final cell in cells) [cell],
+          ],
+        );
+
+    final newBudget = plan.newBudgetPercents;
+    final budgetRow = plan.budgetPeriods.length + 2;
+    return [
+      sheets.ValueRange(range: "'$nw'!A1", values: [
+        SheetSchema.netWorthTable.headers,
+      ]),
+      column(nw, 0, [for (final p in plan.netWorthPeriods) dateOut(p)]),
+      ..._netWorthValues(),
+      if (plan.closedLoans.isNotEmpty) column(nw, 8, plan.closedLoans),
+      sheets.ValueRange(range: "'$nw'!B$open:G$open", values: [
+        LiveMonth.inputs(open,
+            income: plan.income,
+            assets: plan.assets,
+            savingsCorrection: plan.savingsCorrection),
+      ]),
+      sheets.ValueRange(range: "'$nw'!I$open", values: const [
+        [LiveMonth.loans],
+      ]),
+      if (plan.budgetPeriods.isNotEmpty)
+        column(budget, 0, [for (final p in plan.budgetPeriods) dateOut(p)]),
+      if (newBudget != null) ...[
+        sheets.ValueRange(
+            range: "'$budget'!A$budgetRow:C$budgetRow",
+            values: [
+              [dateOut(plan.openMonth), plan.income, newBudget[0]],
+            ]),
+        sheets.ValueRange(range: "'$budget'!E$budgetRow", values: [
+          [newBudget[1]],
+        ]),
+        sheets.ValueRange(range: "'$budget'!G$budgetRow", values: [
+          [newBudget[2]],
+        ]),
+      ],
+      ..._settingsIncomeLabels(),
+      sheets.ValueRange(range: "'${SheetSchema.settings}'!E3:E4", values: [
+        [plan.income],
+        [plan.openingSavings],
+      ]),
+      sheets.ValueRange(range: "'${SheetSchema.settings}'!D6", values: const [
+        ['Fixed categories'],
+      ]),
+      if (plan.fixedCategories.isNotEmpty)
+        sheets.ValueRange(range: "'${SheetSchema.settings}'!D7", values: [
+          for (final name in plan.fixedCategories) [name],
+        ]),
+      sheets.ValueRange(range: "'${SheetSchema.contributions}'!A1", values: [
+        SheetSchema.contributionsTable.headers,
+      ]),
+      ..._contributionsValues(),
+      ..._spendingLogValues(),
+      ..._spendingBreakdownValues(),
+      ..._performanceValues(),
+      _portfolioTotalsValues(),
+      _fixedTotalValues(),
+    ];
+  }
+
+  /// Written last, once the upgrade is verified.
+  List<sheets.ValueRange> versionValues() => [
+        sheets.ValueRange(range: "'${SheetSchema.appMeta}'!A3:B3", values: const [
+          ['TemplateVersion', templateVersion],
+        ]),
+      ];
+
+  /// Bars the dashboard's category chart has room for.
+  static const int chartCategories = 16;
+
+  /// Spending-by-category helper blocks on the Spending Log: H:I mirrors the
+  /// Settings list, K:L ranks it for the dashboard chart.
   List<sheets.ValueRange> _spendingBreakdownValues() {
     const sheet = SheetSchema.spendingLog;
-    const last = spendingLogRows + 1;
+    const lastCategory = categoryRows + 1;
+    const ranked = 'SORT(FILTER(\$H\$2:\$I\$$lastCategory,'
+        '\$H\$2:\$H\$$lastCategory<>""),2,FALSE)';
     final rows = <List<Object?>>[
       ['Category', 'This Month'],
-      for (var i = 0; i < defaultSpendingCategories.length; i++)
+      for (var row = 2; row <= lastCategory; row++)
         [
           '=IFERROR(INDEX('
-              '${SheetSchema.rangeSettingsExpenseCategories},${i + 1}),"")',
-          '=IF(H${i + 2}="","",'
-              'SUMIFS(\$D\$2:\$D\$$last,\$B\$2:\$B\$$last,H${i + 2},'
-              '\$A\$2:\$A\$$last,">="&EOMONTH(TODAY(),-1)+1,'
-              '\$A\$2:\$A\$$last,"<="&EOMONTH(TODAY(),0)))',
+              '${SheetSchema.rangeSettingsExpenseCategories},${row - 1})&"","")',
+          '=IF(H$row="","",'
+              'SUMIFS(\$D\$2:\$D,\$B\$2:\$B,H$row,'
+              '\$A\$2:\$A,">="&EOMONTH(TODAY(),-1)+1,'
+              '\$A\$2:\$A,"<="&EOMONTH(TODAY(),0)))',
+        ],
+    ];
+    final top = <List<Object?>>[
+      ['Top category', 'This Month'],
+      for (var i = 1; i <= chartCategories; i++)
+        [
+          '=IFERROR(INDEX($ranked,$i,1),"")',
+          '=IFERROR(INDEX($ranked,$i,2),"")',
         ],
     ];
     return [
       sheets.ValueRange(range: "'$sheet'!H1:I${rows.length}", values: rows),
+      sheets.ValueRange(range: "'$sheet'!K1:L${top.length}", values: top),
     ];
   }
 
@@ -1591,8 +1888,8 @@ class TemplateService {
     const nwLast = netWorthRows + 1;
     const budgetLast = budgetRows + 1;
     const projLast = projectionRows + 1;
-    const categoriesLast = 17; // defaultSpendingCategories.length + 1
-    const categoryCount = categoriesLast - 1; // data points (rows 2..17)
+    const categoriesLast = chartCategories + 1;
+    const categoryCount = chartCategories;
 
     // Reference palette.
     final green = _hex('1D9E75');
@@ -1656,13 +1953,13 @@ class TemplateService {
       chartAt(
         basic(
           "This month's spending by category",
-          column(logId, 7, categoriesLast),
+          column(logId, 10, categoriesLast),
           // Horizontal BAR: the value series targets the BOTTOM axis. One
           // series can't take a column of colors, so each category bar gets a
           // per-point styleOverride cycling the app's category palette.
           [
             sheets.BasicChartSeries(
-              series: data(column(logId, 8, categoriesLast)),
+              series: data(column(logId, 11, categoriesLast)),
               targetAxis: 'BOTTOM_AXIS',
               colorStyle: sheets.ColorStyle(rgbColor: categoryPalette.first),
               styleOverrides: [
@@ -1694,9 +1991,11 @@ class TemplateService {
         h: 180,
       ),
       // Helper-block formatting (feeds the category chart).
-      _cellFormat(_range(logId, r1: 1, r2: 1, c1: 7, c2: 8),
+      _cellFormat(_range(logId, r1: 1, r2: 1, c1: 7, c2: 11),
           bold: true, fg: _ink),
-      _cellFormat(_range(logId, r1: 2, r2: categoriesLast, c1: 8, c2: 8),
+      _cellFormat(_range(logId, r1: 2, r2: categoryRows + 1, c1: 8, c2: 8),
+          numberPattern: _pattern(CellFormat.currency)),
+      _cellFormat(_range(logId, r1: 2, r2: categoriesLast, c1: 11, c2: 11),
           numberPattern: _pattern(CellFormat.currency)),
     ];
   }
@@ -1779,8 +2078,13 @@ class TemplateService {
         _range(settingsId, r1: 4, r2: 4, c1: 1, c2: 1));
     add(
         SheetSchema.rangeSettingsExpenseCategories,
-        _range(settingsId,
-            r1: 7, r2: 6 + defaultSpendingCategories.length, c1: 0, c2: 0));
+        _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 0, c2: 0));
+    add(SheetSchema.rangeSettingsFixedCategories,
+        _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 3, c2: 3));
+    add(SheetSchema.rangeSettingsMonthlyIncome,
+        _range(settingsId, r1: 3, r2: 3, c1: 4, c2: 4));
+    add(SheetSchema.rangeSettingsOpeningSavings,
+        _range(settingsId, r1: 4, r2: 4, c1: 4, c2: 4));
 
     add(SheetSchema.rangeFixedExpensesTotal,
         _range(ids[SheetSchema.fixedExpenses]!, r1: 2, r2: 2, c1: 3, c2: 3));
@@ -1887,7 +2191,7 @@ class TemplateService {
                 c2: col.index),
             bg: isFormula ? _mintFill : null,
             numberPattern: pattern,
-            numberType: col.format == CellFormat.date ? 'DATE' : 'NUMBER',
+            numberType: _numberType(col.format),
           ));
         }
       }
@@ -1926,6 +2230,9 @@ class TemplateService {
           fg: _mintDark,
           bold: true,
           fontSize: 18),
+      _cellFormat(
+          _range(ids[SheetSchema.settings]!, r1: 3, r2: 4, c1: 4, c2: 4),
+          numberPattern: currency),
       // Auxiliary computed blocks.
       _cellFormat(
           _range(ids[SheetSchema.fixedExpenses]!, r1: 2, r2: 2, c1: 3, c2: 3),
@@ -2005,8 +2312,8 @@ class TemplateService {
     final budgetId = ids[SheetSchema.budget]!;
     final goalsId = ids[SheetSchema.goals]!;
     final loansId = ids[SheetSchema.loans]!;
-    final categoriesRef =
-        "='${SheetSchema.settings}'!\$A\$7:\$A\$${6 + defaultSpendingCategories.length}";
+    const categoriesRef =
+        "='${SheetSchema.settings}'!\$A\$7:\$A\$${6 + categoryRows}";
 
     return [
       // Settings: currency dropdown.
@@ -2286,6 +2593,7 @@ class TemplateService {
     columnWidth(SheetSchema.startHere, 0, 0, 680);
     columnWidth(SheetSchema.settings, 0, 0, 180);
     columnWidth(SheetSchema.settings, 2, 2, 320);
+    columnWidth(SheetSchema.settings, 3, 3, 180);
 
     return requests;
   }

@@ -388,4 +388,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardReviewBudget => 'Review & adjust budget';
+
+  @override
+  String get upgradeInPlaceBody =>
+      'This version of the app needs new columns and formulas in your FinWise sheet. A backup with \"archive\" in its name is made first, then your sheet is updated and checked.';
+
+  @override
+  String get upgradeInPlaceDoneBody => 'Your sheet was updated and checked.';
+
+  @override
+  String get upgradeInPlaceFailed =>
+      'The upgrade did not finish. If a backup is listed below, it holds your data from before the upgrade. You can try again.';
 }

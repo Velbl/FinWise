@@ -1,3 +1,5 @@
+import 'package:googleapis/sheets/v4.dart' as sheets;
+
 import '../../models/portfolio_data.dart';
 import '../sheet_schema.dart';
 import '../sheets_client.dart';
@@ -111,7 +113,9 @@ class PortfolioService {
     final rows = await _dataRows();
     if (loc == null || rows == null) return false;
 
-    final row = loc.firstDataRow1 + rows.length;
+    final index = firstFreeIndex(rows);
+    if (index >= loc.dataRowCount) return false; // table full
+    final row = loc.firstDataRow1 + index;
     final writes = <String, List<List<Object?>>>{
       loc.a1(row1: row, row2: row, col1: _colName, col2: _colName): [
         [investment.name],
@@ -162,9 +166,41 @@ class PortfolioService {
     final index = _rowIndexOf(rows, investment.name);
     if (index == -1) return false;
 
-    // Structural delete keeps the sheet-owned columns (ticker, units,
-    // invested) of the remaining rows intact; formulas shift automatically.
-    return _client.deleteRows(loc.sheetId, loc.startRow + 1 + index, 1);
+    // Shifts only the table's columns: the totals block beside it lives in
+    // rows 1-2 and must survive. A fresh formula row is added first, inside
+    // the table, so the named range and the totals keep their size.
+    final row = loc.startRow + 1 + index;
+    sheets.GridRange cells(int start, int end) => sheets.GridRange(
+          sheetId: loc.sheetId,
+          startRowIndex: start,
+          endRowIndex: end,
+          startColumnIndex: loc.startCol,
+          endColumnIndex: loc.endCol,
+        );
+    final last = loc.endRow - 1;
+    return _client.batchUpdate([
+      if (firstFreeIndex(rows) < loc.dataRowCount) ...[
+        sheets.Request(
+          insertRange: sheets.InsertRangeRequest(
+            range: cells(last, last + 1),
+            shiftDimension: 'ROWS',
+          ),
+        ),
+        sheets.Request(
+          copyPaste: sheets.CopyPasteRequest(
+            source: cells(last + 1, last + 2),
+            destination: cells(last, last + 1),
+            pasteType: 'PASTE_NORMAL',
+          ),
+        ),
+      ],
+      sheets.Request(
+        deleteRange: sheets.DeleteRangeRequest(
+          range: cells(row, row + 1),
+          shiftDimension: 'ROWS',
+        ),
+      ),
+    ]);
   }
 
   int _rowIndexOf(List<List<dynamic>> rows, String name) {
@@ -207,7 +243,9 @@ class PortfolioService {
     final loc = await _client.namedRange(SheetSchema.rangeContributionsTable);
     final rows = await _contributionRows();
     if (loc == null || rows == null) return false;
-    final firstFree = loc.startRow + 2 + rows.length;
+    final index = firstFreeIndex(rows);
+    if (index >= loc.dataRowCount) return false; // ledger full
+    final firstFree = loc.firstDataRow1 + index;
     return _client.write(
       loc.a1(row1: firstFree, row2: firstFree, col1: 0, col2: 5),
       [
@@ -247,7 +285,7 @@ class PortfolioService {
   Future<double?> resolveTickerPrice(String ticker) async {
     final t = ticker.trim().replaceAll('"', '');
     if (t.isEmpty) return null;
-    const probe = "'${SheetSchema.contributions}'!F1";
+    const probe = "'${SheetSchema.contributions}'!N1";
 
     if (!await _client.write(probe, [
       ['=IFERROR(GOOGLEFINANCE("$t","price"),"#NA")'],

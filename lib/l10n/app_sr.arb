@@ -141,5 +141,8 @@
   "onboardIncomeError": "Prihod nije sačuvan — možete ga podesiti kasnije.",
   "onboardBudgetTitle": "Vaš budžet je spreman",
   "onboardBudgetBody": "FinWise vam je postavio razuman budžet. Pregledajte i prilagodite koliko ide na štednju, ulaganja i troškove — ili zadržite podrazumevane vrednosti i podesite kasnije u kartici Budžet.",
-  "onboardReviewBudget": "Pregledaj i prilagodi budžet"
+  "onboardReviewBudget": "Pregledaj i prilagodi budžet",
+  "upgradeInPlaceBody": "Ovoj verziji aplikacije trebaju nove kolone i formule u vašoj FinWise tabeli. Prvo se pravi rezervna kopija sa rečju \"archive\" u nazivu, a zatim se tabela ažurira i proverava.",
+  "upgradeInPlaceDoneBody": "Vaša tabela je ažurirana i proverena.",
+  "upgradeInPlaceFailed": "Nadogradnja nije završena. Ako je ispod navedena rezervna kopija, u njoj su podaci od pre nadogradnje. Možete pokušati ponovo."
 }

@@ -1,0 +1,69 @@
+import '../sheet_schema.dart';
+
+/// Formulas of the open month: the last Net Worth row. Closed months hold
+/// plain values. Cells outside the tables are addressed directly because the
+/// template writes formulas before its named ranges exist.
+class LiveMonth {
+  LiveMonth._();
+
+  /// Fixed Expenses row that moves money into goals; it is still the user's
+  /// money, so it does not reduce Savings.
+  static const String goalContributionsRow = 'Goal contributions (auto)';
+
+  static const String fixedTotal = "'${SheetSchema.fixedExpenses}'!\$D\$2";
+  static const String portfolioTotal = "'${SheetSchema.portfolio}'!\$J\$2";
+  static const String openingSavings = "'${SheetSchema.settings}'!\$E\$4";
+  static const String loansOutstanding =
+      "SUM('${SheetSchema.loans}'!\$G\$2:\$G\$21)";
+
+  static const String _goalContributions =
+      "SUMIF('${SheetSchema.fixedExpenses}'!\$A\$2:\$A,"
+      '"$goalContributionsRow",'
+      "'${SheetSchema.fixedExpenses}'!\$B\$2:\$B)";
+
+  static String _monthSum(String sheet, String amountCol, int row) =>
+      "SUMIFS('$sheet'!\$$amountCol\$2:\$$amountCol,"
+      "'$sheet'!\$A\$2:\$A,\">=\"&\$A$row,"
+      "'$sheet'!\$A\$2:\$A,\"<\"&EDATE(\$A$row,1))";
+
+  static String spendingInMonth(int row) =>
+      _monthSum(SheetSchema.spendingLog, 'D', row);
+
+  /// Net money moved into investments (sales are negative).
+  static String contributionsInMonth(int row) =>
+      _monthSum(SheetSchema.contributions, 'C', row);
+
+  /// [correction] keeps a manual bank-balance adjustment visible.
+  static String savings(int row, {double correction = 0}) {
+    final previous = row == 2 ? openingSavings : 'C${row - 1}';
+    final base = '=$previous+B$row-(F$row-$_goalContributions)-G$row'
+        '-${contributionsInMonth(row)}';
+    if (correction.abs() < 0.005) return base;
+    final amount = correction.abs().toStringAsFixed(2);
+    return '$base${correction < 0 ? '-' : '+'}$amount';
+  }
+
+  static const String portfolio = '=$portfolioTotal';
+  static const String fixedExpenses = '=$fixedTotal';
+  static String variableExpenses(int row) => '=${spendingInMonth(row)}';
+  static const String loans = '=$loansOutstanding';
+
+  static String netWorth(int row) =>
+      '=IF(\$A$row="","",C$row+D$row+E$row-I$row)';
+
+  /// Columns B..G of an open row.
+  static List<Object> inputs(
+    int row, {
+    required double income,
+    required double assets,
+    double savingsCorrection = 0,
+  }) =>
+      [
+        income,
+        savings(row, correction: savingsCorrection),
+        portfolio,
+        assets,
+        fixedExpenses,
+        variableExpenses(row),
+      ];
+}

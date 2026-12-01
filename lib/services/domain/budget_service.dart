@@ -119,7 +119,8 @@ class BudgetService {
     double savingsPercent,
     double investmentsPercent,
   ) async {
-    String period = '';
+    final now = DateTime.now();
+    var period = DateTime(now.year, now.month);
     double income = 0;
     final netWorth = await _client.read(
       SheetSchema.rangeNetWorthTable,
@@ -128,23 +129,15 @@ class BudgetService {
     if (netWorth != null) {
       for (final row in netWorth.skip(1)) {
         if (rowIsEmpty(row)) break;
-        period = asText(row[0]);
+        period = parsePeriod(row[0]) ?? period;
         income = asDouble(cellAt(row, 1)) ?? 0;
       }
-    }
-    if (period.isEmpty) {
-      final now = DateTime.now();
-      const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-      ];
-      period = '${months[now.month - 1]} ${now.year}';
     }
 
     final row = loc.firstDataRow1;
     return _client.writeBatch({
       loc.a1(row1: row, row2: row, col1: _colPeriod, col2: _colSavingsPct): [
-        [period, income, savingsPercent],
+        [dateOut(period), income, savingsPercent],
       ],
       loc.a1(row1: row, row2: row, col1: _colInvestPct, col2: _colInvestPct): [
         [investmentsPercent],

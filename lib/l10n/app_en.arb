@@ -141,5 +141,8 @@
   "onboardIncomeError": "Could not save income — you can set it later.",
   "onboardBudgetTitle": "Your budget is ready",
   "onboardBudgetBody": "FinWise started you with a sensible budget. Review and adjust how much goes to savings, investments and spending — or keep the defaults and fine-tune later from the Budget tab.",
-  "onboardReviewBudget": "Review & adjust budget"
+  "onboardReviewBudget": "Review & adjust budget",
+  "upgradeInPlaceBody": "This version of the app needs new columns and formulas in your FinWise sheet. A backup with \"archive\" in its name is made first, then your sheet is updated and checked.",
+  "upgradeInPlaceDoneBody": "Your sheet was updated and checked.",
+  "upgradeInPlaceFailed": "The upgrade did not finish. If a backup is listed below, it holds your data from before the upgrade. You can try again."
 }

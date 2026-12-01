@@ -25,7 +25,7 @@ enum CellRole {
 }
 
 /// Number-format hint applied by the template generator.
-enum CellFormat { text, currency, percent, date, integer, number }
+enum CellFormat { text, currency, percent, date, month, integer, number }
 
 class ColumnSpec {
   /// Zero-based column offset within the table (not within the sheet).
@@ -90,6 +90,10 @@ enum SheetCompatibility {
   /// Matches [SheetSchema.version]; the app can use it.
   current,
 
+  /// Current schema, but from a template older than
+  /// [SheetSchema.minTemplateVersion]; must be upgraded in place first.
+  outdated,
+
   /// v2026.2 layout; must be migrated first.
   legacy,
 
@@ -105,15 +109,20 @@ class SheetSchema {
   /// Classify a spreadsheet from its metadata. [schemaVersion] is the
   /// `App_SchemaVersion` value, or null when that named range is missing.
   /// Legacy is recognised by its own sheet titles, so a missing version
-  /// alone never triggers a migration.
+  /// alone never triggers a migration. [templateVersion] is the `_App`
+  /// `TemplateVersion` value.
   static SheetCompatibility classify({
     required String? schemaVersion,
     required Iterable<String> sheetTitles,
+    String? templateVersion,
   }) {
     if (schemaVersion != null) {
-      return schemaVersion.trim() == version
+      if (schemaVersion.trim() != version) {
+        return SheetCompatibility.unrecognized;
+      }
+      return isTemplateCurrent(templateVersion)
           ? SheetCompatibility.current
-          : SheetCompatibility.unrecognized;
+          : SheetCompatibility.outdated;
     }
     final titles = sheetTitles.map((t) => t.trim().toLowerCase()).toSet();
     final isLegacy =
@@ -126,6 +135,25 @@ class SheetSchema {
 
   /// Stored in `_App!App_SchemaVersion`; bump on any breaking layout change.
   static const String version = '2026.3';
+
+  /// Oldest template layout the app can use without an in-place upgrade.
+  static const String minTemplateVersion = '2026.6.0';
+
+  static bool isTemplateCurrent(String? templateVersion) {
+    List<int>? parts(String? v) {
+      final numbers = (v ?? '').trim().split('.').map(int.tryParse).toList();
+      if (numbers.length != 3 || numbers.contains(null)) return null;
+      return numbers.cast<int>();
+    }
+
+    final actual = parts(templateVersion);
+    if (actual == null) return false;
+    final minimum = parts(minTemplateVersion)!;
+    for (var i = 0; i < 3; i++) {
+      if (actual[i] != minimum[i]) return actual[i] > minimum[i];
+    }
+    return true;
+  }
 
   // ---------------------------------------------------------------------
   // Sheet titles
@@ -183,6 +211,9 @@ class SheetSchema {
   static const String rangeSettingsFirstMonth = 'Settings_FirstMonth';
   static const String rangeSettingsExpenseCategories =
       'Settings_ExpenseCategories';
+  static const String rangeSettingsFixedCategories = 'Settings_FixedCategories';
+  static const String rangeSettingsMonthlyIncome = 'Settings_MonthlyIncome';
+  static const String rangeSettingsOpeningSavings = 'Settings_OpeningSavings';
   static const String rangeAppSchemaVersion = 'App_SchemaVersion';
   static const String rangeAppSyncState = 'App_SyncState';
 
@@ -190,16 +221,15 @@ class SheetSchema {
   // Tables
   // ---------------------------------------------------------------------
 
-  /// Net Worth: one row per month. Net worth = savings + portfolio + assets
-  /// − loans outstanding (income/expenses are informational). The loans term
-  /// is the current total from the Loans sheet (G2:G21), matching the app and
-  /// dashboard; `{loanLast}` is substituted with the loans table's last row.
+  /// Net Worth: one row per month. The last row is the open month and holds
+  /// live formulas (see `LiveMonth`); closing a month freezes it to values.
+  /// Net worth = savings + portfolio + assets − loans outstanding.
   static const TableSpec netWorthTable = TableSpec(
     namedRange: rangeNetWorthTable,
     headerRow: 1,
     startColumn: 1,
     columns: [
-      ColumnSpec(0, 'Period', CellRole.input, CellFormat.text),
+      ColumnSpec(0, 'Period', CellRole.input, CellFormat.month),
       ColumnSpec(1, 'Income', CellRole.input, CellFormat.currency),
       ColumnSpec(2, 'Savings', CellRole.input, CellFormat.currency),
       ColumnSpec(3, 'Portfolio', CellRole.input, CellFormat.currency),
@@ -207,7 +237,9 @@ class SheetSchema {
       ColumnSpec(5, 'Fixed Expenses', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Variable Expenses', CellRole.input, CellFormat.currency),
       ColumnSpec(7, 'Net Worth', CellRole.formula, CellFormat.currency,
-          formulaTemplate: "=C{row}+D{row}+E{row}-SUM('Loans'!\$G\$2:\$G\$21)"),
+          formulaTemplate: '=C{row}+D{row}+E{row}-I{row}'),
+      // Debt at the end of the month; live for the open month.
+      ColumnSpec(8, 'Loans', CellRole.input, CellFormat.currency),
     ],
   );
 
@@ -218,7 +250,7 @@ class SheetSchema {
     headerRow: 1,
     startColumn: 1,
     columns: [
-      ColumnSpec(0, 'Period', CellRole.input, CellFormat.text),
+      ColumnSpec(0, 'Period', CellRole.input, CellFormat.month),
       ColumnSpec(1, 'Income', CellRole.input, CellFormat.currency),
       ColumnSpec(2, 'Savings %', CellRole.input, CellFormat.percent),
       ColumnSpec(3, 'Savings', CellRole.formula, CellFormat.currency,
@@ -354,6 +386,17 @@ class SheetSchema {
       ColumnSpec(3, 'Units', CellRole.input, CellFormat.number),
       ColumnSpec(4, 'Price', CellRole.input, CellFormat.currency),
       ColumnSpec(5, 'Commission', CellRole.input, CellFormat.currency),
+      ColumnSpec(6, 'Type', CellRole.formula, CellFormat.text,
+          formulaTemplate: '=IF(C{row}<0,"SELL","BUY")'),
+      // FIFO profit of a sale in EUR, after commissions. FIFO is not practical
+      // as a formula, so the app writes it.
+      ColumnSpec(
+          7, 'Realized Profit', CellRole.appManaged, CellFormat.currency),
+      // The trade as executed, for tax reports (columns C-F are in EUR).
+      ColumnSpec(8, 'Currency', CellRole.input, CellFormat.text),
+      ColumnSpec(9, 'Original Price', CellRole.input, CellFormat.number),
+      ColumnSpec(10, 'Original Commission', CellRole.input, CellFormat.number),
+      ColumnSpec(11, 'Trade ID', CellRole.input, CellFormat.text),
     ],
   );
 
@@ -373,7 +416,7 @@ class SheetSchema {
     headerRow: 1,
     startColumn: 1,
     columns: [
-      ColumnSpec(0, 'Period', CellRole.input, CellFormat.text),
+      ColumnSpec(0, 'Period', CellRole.input, CellFormat.month),
       // Per category: Plan, Actual, Δ. Headers generated as
       // '<Category> Plan' / '<Category> Actual' / '<Category> Δ'.
       ColumnSpec(1, 'Income Plan', CellRole.formula, CellFormat.currency),
