@@ -4,100 +4,155 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-FinWise is a personal finance app built with Flutter that uses a **Google Sheets spreadsheet as its database**. The user signs in with Google; the app finds (or generates) a spreadsheet named "FinWise" in their Drive and reads/writes all financial data there. There is no local persistence.
+FinWise is a personal finance app built with Flutter that uses a **Google Sheets spreadsheet as its database**. The user signs in with Google; the app finds (or generates) a spreadsheet named "FinWise" in their Drive and reads/writes all financial data there. Only UI preferences (currency, language, hide-values, fixed-expenses last-modified date) are stored locally, in `shared_preferences`.
 
-**Strategic direction (v2026.3 — now the live schema):** the spreadsheet is a polished standalone product (free template, paid app) and the app is a thin UI layer over it. The redesign (Phases 0–5) is implemented: the app is **v2026.3-only**, new users get the v2026.3 template, and existing users migrate via `migration_service`. Remaining work is operational (publish the public template, store listing) and ongoing polish. See:
+**Strategic direction:** the spreadsheet is a polished standalone product (free template, paid app) and the app is a thin UI layer over it. The v2026.3 redesign (Phases 0–5) is implemented and the app reads/writes **only the v2026.3 schema**. Later work (contributions ledger, sheet Dashboard redesign, emergency fund, onboarding, EN/SR localization) builds on it without changing the schema version. Remaining: operational (publish the public template, store listing) and polish.
 
-- `docs/v2026.3-redesign-plan.md` — full audit, architecture, phased plan (with per-phase status)
-- `docs/v2026.3-sheet-schema.md` — sheet schema (human-readable)
-- `lib/services/sheet_schema.dart` — **single source of truth** for the schema; never introduce literal A1 anchors elsewhere
-- `docs/template-publishing.md` / `docs/template-changelog.md` — publishing runbook + template version history
-- `docs/v2026.2-excel-template-spec.md` — legacy layout, kept only for migration reference
+Three independent version numbers — don't confuse them:
+
+| What | Where | Current |
+|---|---|---|
+| Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
+| Published template | `TemplateService.templateVersion` | `2026.5.1` |
+| App package | `pubspec.yaml` | `0.0.1+1` (git branches are `dev-v2026.x`) |
+
+Docs:
+
+- `docs/v2026.3-sheet-schema.md` — sheet schema (human-readable rendering of `sheet_schema.dart`)
+- `docs/template-changelog.md` / `docs/template-publishing.md` — template version history + publishing runbook
+- `docs/v2026.3-redesign-plan.md` — audit, architecture, phased plan (historical; some status notes are outdated)
+- `docs/v2026.2-excel-template-spec.md` — legacy layout, migration reference only
+- `DESIGN_SYSTEM.md` — colors/typography
+- `WEB_AUTH_SETUP.md` — OAuth setup for web. `GOALS_DIAGNOSTIC.md` (describes the v2026.2 `Plan` sheet) and `EXPORT_TROUBLESHOOTING.md` (assumes the dropped `drive.file` scope) are **outdated**.
 
 ## Development Commands
 
 ```bash
+flutter pub get              # dependencies (also regenerates l10n)
 flutter run                  # run on default device
 flutter test                 # run all tests
-flutter analyze              # static analysis (must stay clean)
+flutter test test/services/sheet_schema_test.dart                   # one file
+flutter test --plain-name "asDate converts Sheets serial numbers"   # one test
+flutter analyze              # static analysis: add no new issues (see below)
+flutter gen-l10n             # regenerate lib/l10n/app_localizations*.dart from .arb
 dart format lib/ test/       # format code
-flutter pub get              # dependencies
-flutter build apk            # Android build (also: appbundle, ios, web, linux, macos, windows)
+flutter build apk            # Android build (also: appbundle, ios, web, ...)
 ```
 
-## Legacy Spreadsheet Layout (v2026.2 — migration reference only)
+- **Analyzer baseline is not clean:** 476 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. 359 of the 395 `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
+- **Tests are offline only** (64, all passing): model parsers, schema integrity, value conversion, migration transforms. No widget tests, and nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
+- **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise` and release builds use the debug signing key. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
+- Generated plugin registrants are gitignored; don't commit them.
 
-This is the OLD layout. It's no longer generated by the app (the v2026.2
-generator was deleted); it remains only so `migration_service` can read an
-existing user's old sheet. New sheets use the v2026.3 schema in
-`sheet_schema.dart`. Five sheets:
+## Architecture
 
-| Sheet | Contents |
+### Data flow
+
+```
+pages / widgets ── FinanceDataProvider (cache) ──┐
+        └──────────────(writes, some reads)──────┴─► FinanceRepository
+                                                        └─► services/domain/* (one per sheet domain)
+                                                              └─► SheetsClient ─► Google Sheets / Drive API
+```
+
+- `FinanceDataProvider` caches each domain for 5 minutes; `load*()` methods take `forceRefresh`, and `invalidate*()` methods drop a cache. After writing through the repository, a page must invalidate/reload the affected provider domains.
+- `SheetsClient` caches the spreadsheet ID, schema version and named ranges for the process lifetime. Call `invalidate()` whenever the active sheet can change; `batchUpdate()` already drops cached named ranges.
+- `SheetsClient` calls catch API errors and return `null`/`false` (logged with `debugPrint`). Callers must check results — failures don't throw.
+- **Discovery:** Drive files whose name contains "FinWise", excluding names containing `archive`, `preview` or `migrat`; an exact "FinWise" wins, else the oldest match. Titles are therefore load-bearing.
+
+**Data-access rule:** UI code (pages, provider) reads and writes financial data only through `FinanceRepository`. Domain services address the sheet exclusively through named ranges (`SheetsClient.namedRange`, then `NamedRangeLocation.a1` for sub-ranges) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns.
+
+### App shell
+
+`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
+
+| Tab | Content |
 |---|---|
-| `Finances` | THREE side-by-side tables: Networth (A:H, monthly rows, `H=C+D+E`), Life Expenses (J:L + app-managed total in L2 and timestamps in M/N), Portfolio (T:X) |
-| `Plan` | FOUR stacked tables at fixed rows: Budget (row 1), Fixed Expenses (row 55), Goals (row 85), Loans (row 125) |
-| `Performance` | Plan-vs-actual matrix, **transposed** (categories in rows, months in columns) |
-| `Compounding Plan` / `Compounding Performance` | Long-term projection planning / actuals |
+| Home | `DashboardHomePage` (control-room tiles that tap through to domain pages) |
+| Spending | `LifeExpensesPage` (Spending Log) \| `FixedExpensesConfigPage` |
+| Budget | `BudgetConfigPage` (Plan) \| `StatisticsPage` (Trends) |
+| Goals | `GoalsPage` \| `LoansPage` |
+| Invest | `PortfolioPage` \| `CompoundingPage` (Projection) |
 
-The app locates sections by scanning for header text (e.g. the literal "Goals"). These anchors are documented in `LegacySchema` (in `sheet_schema.dart`). Be careful: row/column positions are load-bearing.
+Segmented tabs use `SegmentedDomainPage`: children render in `embedded` mode (own Scaffold, no AppBar). Static header actions come from the child's State implementing `SegmentActionHost`, resolved through a `GlobalKey`; reactive controls such as Save go in the body (`UnsavedChangesBanner`). Pushed sub-pages: goal/loan detail, loan calculator, category entries, incomes, monthly update, net worth breakdown.
 
-## Project Structure
+### Project structure
 
 ```
 lib/
-├── main.dart                     # entry point (Google sign-in → MainNavigation)
-├── models/                       # data classes; row parsers (fromRow) for sheet data
-│   ├── networth_data.dart, portfolio_data.dart, compounding_data.dart
-│   ├── goal.dart, loan.dart, fixed_expense.dart, analytics_data.dart
-│   └── loan_data.dart            # LoanCalculator amortization engine (app-side)
-├── pages/                        # ~18 screens; MainNavigation hosts 5 bottom tabs
-│   │                             #   (Incomes, Expenses, Analytics, Goals, Portfolio)
-│   └── ...                       # sub-pages: budget/fixed-expenses config, life expenses,
-│                                 #   loans (+detail, +calculator), goal detail, statistics,
-│                                 #   monthly update, compounding, net worth breakdown
-├── providers/
-│   └── finance_data_provider.dart  # Provider-based cache/state for all domains
+├── main.dart
+├── l10n/                 # app_en.arb (template), app_sr.arb; generated Dart is committed
+├── models/               # data classes + fromRow parsers
+│   └── loan_data.dart    #   LoanCalculator amortization engine (app-side)
+├── pages/                # screens (see App shell); compounding, loan_calculator and
+│                         #   portfolio pages are 2,000+ lines each
+├── providers/finance_data_provider.dart
 ├── services/
-│   ├── finance_repository.dart     # THE data seam: UI-facing facade delegating to the
-│   │                               #   v2026.3 domain services (v3-only; legacy path retired)
-│   ├── sheets_client.dart          # cached spreadsheet discovery, schema detection,
-│   │                               #   named-range resolution + generic read/write/batch
-│   ├── sheet_schema.dart           # v2026.3 schema contract + LegacySchema constants
-│   ├── template_service.dart       # v2026.3 template generator (14 sheets, named ranges)
-│   ├── migration_service.dart      # one-off v2026.2→v2026.3 migrator: copy into fresh
-│   │                               #   template, verify (counts+totals), then rename only
-│   │                               #   (old file is never modified; rollback = delete new)
-│   ├── domain/                     # v2026.3 implementations, one service per sheet domain
-│   │   ├── sheet_values.dart       #   shared parsing (date serials, currency strings, A1)
-│   │   ├── net_worth_service.dart, budget_service.dart, spending_service.dart,
-│   │   ├── fixed_expenses_service.dart, goals_service.dart, loans_service.dart,
-│   │   └── portfolio_service.dart, projection_service.dart
-│   ├── google_auth_service.dart    # OAuth singleton (email, spreadsheets, drive.readonly scopes)
-│   ├── google_sheets_service.dart  # ~5.9k-line legacy v2026.2 reader — now used ONLY by
-│   │                               #   migration_service; out of the app runtime path
-│   ├── excel_template_service.dart # v2026.2 template generator for new users
-│   ├── google_drive_service.dart, yahoo_finance_service.dart,
-│   └── app_settings_service.dart, loan_export_service.dart
-└── widgets/                      # charts (fl_chart), info cards, nav bar, settings button
+│   ├── finance_repository.dart    # THE data seam (facade over domain/)
+│   ├── sheets_client.dart         # discovery, named ranges, generic read/write/batch
+│   ├── sheet_schema.dart          # schema single source of truth + LegacySchema
+│   ├── template_service.dart      # 14-sheet generator + in-place upgrades of existing sheets
+│   ├── migration_service.dart     # verified v2026.2 → v2026.3 migrator
+│   ├── domain/                    # net_worth, budget, spending, fixed_expenses, goals,
+│   │                              #   loans, portfolio, projection; sheet_values = parsing
+│   ├── app_settings_service.dart  # currency, language, hide-values (ChangeNotifier)
+│   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly)
+│   ├── google_drive_service.dart, loan_export_service.dart  # loan calculator Excel export
+│   └── google_sheets_service.dart # ~6.2k-line legacy v2026.2 reader; migration ONLY
+├── utils/month_date.dart          # months-from-now → date, for goals/loans
+└── widgets/                       # charts (fl_chart), summary/action bars, cards, settings
 test/
-├── models/                       # fixture-based parser tests (fromRow, calculators)
-└── services/                     # sheet_schema_test (schema integrity), sheet_values_test
+├── models/                        # fixture-based parser tests
+└── services/                      # sheet_schema, sheet_values, migration_service
 ```
 
-**Data-access rule:** UI code (pages, provider) talks only to `FinanceRepository`. v2026.3 domain services address the sheet exclusively through named ranges (resolved via `SheetsClient.namedRange`) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns.
+Currently unreferenced (don't build on them): `models/fixed_expense.dart`, `widgets/` `bottom_nav_bar`, `info_card`, `networth_chart`, `status_gauge`. Some code comments still mention the deleted `excel_template_service.dart`.
+
+## Sheet Semantics (v2026.3)
+
+Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spending Log, Goals, Loans, Portfolio, Contributions, Performance, Projection, hidden `_App`. Non-obvious rules:
+
+- **Net Worth** = Savings + Portfolio + Assets − current loans outstanding. One row per month; `Period` may come back as a date serial — normalise with `periodLabel`.
+- **Budget:** percentages are inputs, amounts are formulas; Variable % is the remainder.
+- **Percent values are whole numbers** (40 = 40%) everywhere.
+- **Spending Log** is dated entries. Editing a category total appends a delta adjustment row; the month rolls over by date, so the "clear" operation is a no-op.
+- **Fixed Expenses:** the "Loan payments (auto)" and "Goal contributions (auto)" rows are formulas; updates must preserve them.
+- **Portfolio:** Units and Invested are `SUMIF`s over the append-only **Contributions** ledger. Signed: negative amount/units = sale; Amount includes commission. Holdings with a ticker have a formula (GOOGLEFINANCE) Balance — write Balance only for manual holdings.
+- **Performance** is fully formula-driven; the app writes nothing.
+- **Emergency fund** is a goal with the reserved name `kEmergencyFundName` (`goal.dart`), hidden from the ordinary goals list. Don't localize that name.
+- Seeded row counts per table are fixed (`TemplateService.*Rows`) and bound the named ranges; some formulas hardcode them (e.g. Net Worth's `Loans!G2:G21`).
+- Reads use `unformatted: true` (raw numbers, date serials); parse with helpers in `sheet_values.dart`.
 
 ## Conventions & Constraints
 
-- **Schema changes:** update `lib/services/sheet_schema.dart` and `docs/v2026.3-sheet-schema.md` in the same commit; `sheet_schema_test.dart` guards integrity.
-- **Formulas vs values:** columns marked FORMULA in the schema are computed by the sheet — the app must read them and never overwrite.
-- Singleton pattern for services; Provider (`FinanceDataProvider`) caches domain data with `forceRefresh` flags.
-- Strict lints (`analysis_options.yaml`): const constructors, final fields, `avoid_print` (legacy services still violate this — don't add new `print` calls).
-- Material Design 3, dark theme; colors/typography in `DESIGN_SYSTEM.md` (mint accent `#4ECDC4`, background `#14161F`, cards `#1E2432`).
-- Currency display is Euro (€) throughout (configurable currency arrives with v2026.3).
-- SDK `>=2.19.4 <4.0.0`; package name `fin_wise`; multi-platform enabled.
+- **Schema changes:** update `sheet_schema.dart` and `docs/v2026.3-sheet-schema.md` in the same commit; `sheet_schema_test.dart` guards integrity.
+- **Template changes:** bump `templateVersion`, add a `docs/template-changelog.md` entry, and consider sheets already in use — they need an in-place upgrade (see `upgradeActiveSheetToContributions` and the other `*ActiveSheet*` methods; keep them idempotent).
+- **Dev actions** (generate template, rebuild Dashboard, rewrite net-worth formula, upgrade to contributions, migrate) are in the settings menu (`settings_button.dart`), `kDebugMode` only.
+- **Currency:** values are EUR in the sheet, models and provider. Convert only at the UI edge: `formatCurrency()` already converts from EUR (passing it a converted value double-converts), and `convertToEur()` applies to user input. EUR/USD/RSD with hardcoded rates; use `formatCurrency` so hide-values works. `Currency` must match `TemplateService.currencyCodes`.
+- **Localization:** new UI strings go in **both** `.arb` files, then `flutter gen-l10n`; use `AppLocalizations.of(context)`. Coverage is partial (budget, incomes, portfolio, projection, statistics, login, monthly update, net-worth breakdown and loan calculator pages are not localized yet).
+- Services are singletons (factory constructor). Use `debugPrint`, never `print`.
+- Lints in `analysis_options.yaml`: const constructors/literals, final fields, `avoid_print`. Use `withValues(alpha:)`, not `withOpacity`.
+- Dark UI per `DESIGN_SYSTEM.md` (accent `#4ECDC4`, background `#14161F`, cards `#1E2432`). `ThemeData` in `main.dart` is still the light default, so pages set colors explicitly.
+- SDK `>=2.19.4 <4.0.0`; package name `fin_wise`.
+
+## Legacy Layout (v2026.2 — migration only)
+
+Read by `google_sheets_service.dart` on behalf of `migration_service`, which is the only code allowed to import it. Anchors are in `LegacySchema`; row/column positions are load-bearing.
+
+| Sheet | Contents |
+|---|---|
+| `Finances` | Three side-by-side tables: Networth (A:H), Life Expenses (J:N, app-managed total in L2, timestamps in M/N), Portfolio (T:X) |
+| `Plan` | Four stacked tables: Budget (row 1), Fixed Expenses (55), Goals (85), Loans (125) |
+| `Performance` | Transposed: categories in rows, months in columns |
+| `Compounding Plan` / `Compounding Performance` | Projection plan / actuals |
+
+Migration copies into a fresh template, verifies counts and totals, then renames. The old file's contents are never modified (only its title changes, to "FinWise (archive v2026.2)"); rollback before the renames = delete the new file.
 
 ## Known Limitations
 
-- No offline mode or local cache beyond the in-memory provider.
-- The legacy sheets service re-discovers the spreadsheet by Drive name search on most calls (slow); fixed in Phase 2 of the redesign.
+- No offline mode; only the in-memory provider cache.
+- **No runtime schema gate:** `SheetsClient.isV3()` has no callers, and migration is reachable only from the debug menu. In a release build, a user with a v2026.2 sheet gets failed/empty reads instead of a migration prompt.
+- Loan calculator export creates Drive files, but the app requests only `drive.readonly` (no `drive.file`), so the upload is expected to fail.
+- `GoogleAuthService.signOut()` has no UI and doesn't reset `SheetsClient` or provider caches; adding sign-out/account switching requires both.
+- The template's currency number formats are hardcoded to €.
 - Error handling is basic; raw error strings can surface in snackbars.
