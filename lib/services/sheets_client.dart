@@ -302,21 +302,6 @@ class SheetsClient {
     }
   }
 
-  /// Structurally delete [count] rows starting at zero-based [startIndex].
-  Future<bool> deleteRows(int sheetId, int startIndex, int count) =>
-      batchUpdate([
-        sheets.Request(
-          deleteDimension: sheets.DeleteDimensionRequest(
-            range: sheets.DimensionRange(
-              sheetId: sheetId,
-              dimension: 'ROWS',
-              startIndex: startIndex,
-              endIndex: startIndex + count,
-            ),
-          ),
-        ),
-      ]);
-
   /// Run raw structural requests (row insertion/deletion etc.) against the
   /// active spreadsheet.
   Future<bool> batchUpdate(List<sheets.Request> requests) async {

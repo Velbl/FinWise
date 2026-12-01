@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/finance_repository.dart';
+import '../utils/amount_input.dart';
 import 'budget_config_page.dart';
 
 /// Optional first-run onboarding shown to brand-new users over the dashboard.
@@ -58,11 +59,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
   /// once saved or when the field is empty/invalid.
   Future<void> _saveIncome() async {
     if (_incomeSaved) return;
-    final entered = double.tryParse(_incomeController.text.trim());
+    final entered = parseAmount(_incomeController.text);
     if (entered == null || entered <= 0) return;
     setState(() => _savingIncome = true);
     final inEur = AppSettingsService().convertToEur(entered);
-    final ok = await _repo.updateLatestIncome(inEur);
+    final ok = await _repo.setMonthlyIncome(inEur);
     if (!mounted) return;
     setState(() {
       _savingIncome = false;

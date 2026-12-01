@@ -32,6 +32,7 @@ class FinanceDataProvider with ChangeNotifier {
   List<NetworthData>? _networthData;
   DateTime? _networthDataTimestamp;
   bool _isLoadingNetworthData = false;
+  bool _reloadNetworth = false;
 
   // Plan Savings
   double? _planSavings;
@@ -170,14 +171,21 @@ class FinanceDataProvider with ChangeNotifier {
       return; // Use cached data
     }
 
-    if (_isLoadingNetworthData) return; // Prevent duplicate requests
+    if (_isLoadingNetworthData) {
+      // The running request may have read the sheet before the latest write.
+      _reloadNetworth = _reloadNetworth || forceRefresh;
+      return;
+    }
 
     _isLoadingNetworthData = true;
     notifyListeners();
 
     try {
-      _networthData = await _sheetsService.fetchNetworthData();
-      _networthDataTimestamp = DateTime.now();
+      do {
+        _reloadNetworth = false;
+        _networthData = await _sheetsService.fetchNetworthData();
+        _networthDataTimestamp = DateTime.now();
+      } while (_reloadNetworth && !_disposed);
     } catch (e) {
       debugPrint('Error loading networth data: $e');
       rethrow;
@@ -469,29 +477,49 @@ class FinanceDataProvider with ChangeNotifier {
     _actualLifeExpensesTimestamp = null;
   }
 
+  /// The open month is calculated by the sheet from every other domain, so
+  /// Savings and net worth are re-read after each change.
+  void _refreshOpenMonth() {
+    invalidateNetworthData();
+    Future.wait([
+      loadNetworthData(forceRefresh: true),
+      loadActualLifeExpenses(forceRefresh: true),
+    ]).catchError((Object e) {
+      debugPrint('Refreshing the open month failed: $e');
+      return <void>[];
+    });
+  }
+
+  void invalidateIncome() {
+    invalidateBudgetPlan();
+    _refreshOpenMonth();
+  }
+
   void invalidateLifeExpenses() {
     _lifeExpensesTableTimestamp = null;
-    _actualLifeExpensesTimestamp = null;
-    // Also invalidate networth since life expenses affect it
-    invalidateNetworthData();
+    _refreshOpenMonth();
   }
 
   void invalidateFixedExpenses() {
     _fixedExpensesTimestamp = null;
+    _refreshOpenMonth();
   }
 
   void invalidateGoals() {
     _goalsTimestamp = null;
+    _fixedExpensesTimestamp = null; // goal contributions are a fixed expense
+    _refreshOpenMonth();
   }
 
   void invalidateLoans() {
     _loansTimestamp = null;
+    _fixedExpensesTimestamp = null; // loan payments are a fixed expense
+    _refreshOpenMonth();
   }
 
   void invalidatePortfolio() {
     _portfolioTimestamp = null;
-    // Also invalidate networth since portfolio affects it
-    invalidateNetworthData();
+    _refreshOpenMonth();
   }
 
   void invalidateBudgetPlan() {

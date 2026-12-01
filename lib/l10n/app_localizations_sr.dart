@@ -533,4 +533,26 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get monthCloseInvalidAmount => 'Unesite ispravne iznose.';
+
+  @override
+  String get incomeThisMonth => 'Prihod ovog meseca';
+
+  @override
+  String get incomeThisMonthHint =>
+      'Dodavanje i oduzimanje menjaju samo ovaj mesec.';
+
+  @override
+  String get incomeMonthly => 'Mesečni prihod';
+
+  @override
+  String get incomeMonthlyHint =>
+      'Svaki novi mesec počinje ovim iznosom. Promena pomera i tekući mesec za razliku.';
+
+  @override
+  String get incomeFailed =>
+      'Prihod nije mogao da se učita ili sačuva. Pokušajte ponovo.';
+
+  @override
+  String get spendingLogFull =>
+      'Dnevnik troškova je pun. Pokrenite mesečno ažuriranje ili obrišite stavke u tabeli.';
 }

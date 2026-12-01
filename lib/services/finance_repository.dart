@@ -92,6 +92,17 @@ class FinanceRepository {
 
   Future<double?> fetchLatestIncome() => _netWorth.fetchLatestIncome();
 
+  /// Income every new month starts with (Settings); null when unreadable.
+  Future<double?> fetchMonthlyIncome() => _netWorth.fetchMonthlyIncome();
+
+  /// Change the configured income; the open month moves by the difference.
+  Future<bool> setMonthlyIncome(double newValue) async {
+    final open = await _netWorth.setMonthlyIncome(newValue);
+    if (open == null) return false;
+    return _budget.syncIncome(open);
+  }
+
+  /// Change the open month's income only.
   Future<bool> updateLatestIncome(double newValue) async {
     final updated = await _netWorth.updateLatestIncome(newValue);
     if (updated) {
@@ -158,9 +169,9 @@ class FinanceRepository {
   Future<bool> deleteLifeExpenseRow(String name) =>
       _spending.deleteLifeExpenseRow(name);
 
-  /// Delete a single Spending Log entry by its row offset.
-  Future<bool> deleteSpendingEntryAt(int rowOffset) =>
-      _spending.deleteEntryAt(rowOffset);
+  /// Clear a single Spending Log entry.
+  Future<bool> deleteSpendingEntry(SpendingEntry entry) =>
+      _spending.deleteEntry(entry);
 
   /// Spending categories for the add-entry dropdown.
   Future<List<String>> fetchSpendingCategories() => _spending.fetchCategories();

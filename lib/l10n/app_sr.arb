@@ -175,5 +175,11 @@
   "monthCloseTableFull": "Tabela {table} nema slobodnih redova.",
   "monthCloseChanged": "Podaci su se u međuvremenu promenili. Proverite nove vrednosti i potvrdite ponovo.",
   "monthCloseWriteFailed": "Zatvaranje meseca nije uspelo. Ponovo otvorite stranicu da proverite da li je primenjeno.",
-  "monthCloseInvalidAmount": "Unesite ispravne iznose."
+  "monthCloseInvalidAmount": "Unesite ispravne iznose.",
+  "incomeThisMonth": "Prihod ovog meseca",
+  "incomeThisMonthHint": "Dodavanje i oduzimanje menjaju samo ovaj mesec.",
+  "incomeMonthly": "Mesečni prihod",
+  "incomeMonthlyHint": "Svaki novi mesec počinje ovim iznosom. Promena pomera i tekući mesec za razliku.",
+  "incomeFailed": "Prihod nije mogao da se učita ili sačuva. Pokušajte ponovo.",
+  "spendingLogFull": "Dnevnik troškova je pun. Pokrenite mesečno ažuriranje ili obrišite stavke u tabeli."
 }

@@ -529,4 +529,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get monthCloseInvalidAmount => 'Enter valid amounts.';
+
+  @override
+  String get incomeThisMonth => 'Income this month';
+
+  @override
+  String get incomeThisMonthHint => 'Add and Remove change this month only.';
+
+  @override
+  String get incomeMonthly => 'Monthly income';
+
+  @override
+  String get incomeMonthlyHint =>
+      'Every new month starts with this amount. Changing it also moves the current month by the difference.';
+
+  @override
+  String get incomeFailed =>
+      'Income could not be loaded or saved. Please try again.';
+
+  @override
+  String get spendingLogFull =>
+      'The Spending Log is full. Run the monthly update or delete entries in the sheet.';
 }

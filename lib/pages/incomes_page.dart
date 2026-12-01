@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../l10n/app_localizations.dart';
+import '../utils/amount_input.dart';
+import '../widgets/monthly_income_sheet.dart';
 import '../widgets/settings_button.dart';
 
 class IncomesPage extends StatefulWidget {
@@ -31,8 +34,8 @@ class _IncomesPageState extends State<IncomesPage> {
     try {
       final ok = await _sheetsService.updateLatestIncome(newIncomeEur);
       if (ok) {
-        provider.invalidateNetworthData();
-        await provider.loadNetworthData(forceRefresh: true);
+        provider.invalidateIncome();
+        await provider.loadBudgetPlan(forceRefresh: true);
       }
       messenger.showSnackBar(SnackBar(
         content: Text(ok ? successMsg : 'Failed to update income'),
@@ -45,12 +48,6 @@ class _IncomesPageState extends State<IncomesPage> {
     } finally {
       if (mounted) setState(() => _isUpdating = false);
     }
-  }
-
-  /// Set the absolute income from a value in the selected display currency.
-  Future<void> _setIncome(double absoluteInCurrency) {
-    final eur = AppSettingsService().convertToEur(absoluteInCurrency);
-    return _saveIncomeEur(eur, 'Income updated');
   }
 
   /// Adjust income by a delta (positive = add, negative = remove) given in
@@ -71,12 +68,9 @@ class _IncomesPageState extends State<IncomesPage> {
     required String title,
     required String actionLabel,
     required Color accent,
-    double? initial,
     required ValueChanged<double> onSubmit,
   }) async {
-    final controller = TextEditingController(
-      text: initial != null ? initial.toStringAsFixed(2) : '',
-    );
+    final controller = TextEditingController();
     final symbol = AppSettingsService().currency.symbol;
 
     await showModalBottomSheet<void>(
@@ -160,7 +154,7 @@ class _IncomesPageState extends State<IncomesPage> {
                     ),
                   ),
                   onPressed: () {
-                    final amount = double.tryParse(controller.text.trim());
+                    final amount = parseAmount(controller.text);
                     if (amount == null || amount < 0) return;
                     Navigator.pop(sheetContext);
                     onSubmit(amount);
@@ -248,6 +242,8 @@ class _IncomesPageState extends State<IncomesPage> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 20),
+                    _buildMonthlyIncomeTile(),
                   ],
                 ),
               );
@@ -259,70 +255,59 @@ class _IncomesPageState extends State<IncomesPage> {
   }
 
   Widget _buildHeroCard(double currentIncomeEur) {
-    final settings = AppSettingsService();
-    return Material(
-      color: _card,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
+    final t = AppLocalizations.of(context);
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: _card,
         borderRadius: BorderRadius.circular(20),
-        onTap: () => _showAmountSheet(
-          title: 'Set monthly income',
-          actionLabel: 'Save',
-          accent: _mint,
-          initial: settings.convertFromEur(currentIncomeEur),
-          onSubmit: (v) => _setIncome(v),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Monthly income',
-                    style: TextStyle(
-                      color: _muted,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: _mint.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.edit, color: _mint, size: 16),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                settings.formatCurrency(currentIncomeEur),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 40,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Icon(Icons.sync,
-                      color: _mint.withValues(alpha: 0.7), size: 13),
-                  const SizedBox(width: 6),
-                  const Text(
-                    'Synced with Budget',
-                    style: TextStyle(color: _muted, fontSize: 12),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            t.incomeThisMonth,
+            style: const TextStyle(
+              color: _muted,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            AppSettingsService().formatCurrency(currentIncomeEur),
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 40,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            t.incomeThisMonthHint,
+            style: const TextStyle(color: _muted, fontSize: 12),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMonthlyIncomeTile() {
+    final t = AppLocalizations.of(context);
+    return ListTile(
+      tileColor: _card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      leading: const Icon(Icons.event_repeat, color: _mint),
+      title: Text(
+        t.incomeMonthly,
+        style: const TextStyle(color: Colors.white),
+      ),
+      subtitle: Text(
+        t.incomeMonthlyHint,
+        style: const TextStyle(color: _muted, fontSize: 12),
+      ),
+      trailing: const Icon(Icons.edit, color: _mint, size: 18),
+      onTap: () => showMonthlyIncomeSheet(context),
     );
   }
 

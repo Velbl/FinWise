@@ -3,6 +3,37 @@ import '../sheet_schema.dart';
 import '../sheets_client.dart';
 import 'sheet_values.dart';
 
+/// The log has no room for another entry.
+class SpendingLogFullException implements Exception {
+  @override
+  String toString() => 'The Spending Log is full.';
+}
+
+/// Positions of the next [count] free rows of a log with [capacity] rows;
+/// null when they don't fit. A row is free when all its cells are blank.
+List<int>? freeLogRows(List<List<dynamic>> rows, int capacity, int count) {
+  final free = <int>[];
+  for (var i = 0; i < capacity && free.length < count; i++) {
+    if (i >= rows.length || rows[i].take(4).every(isBlank)) free.add(i);
+  }
+  return free.length == count ? free : null;
+}
+
+/// Position of [entry]: its remembered row if that still holds it, otherwise
+/// another identical row (rows move when a month is closed); -1 if gone.
+int findLogEntry(List<List<dynamic>> rows, SpendingEntry entry) {
+  bool matches(List<dynamic> row) =>
+      asDate(cellAt(row, 0)) == entry.date &&
+      asText(cellAt(row, 1)) == entry.category &&
+      asText(cellAt(row, 2)) == entry.description &&
+      ((asDouble(cellAt(row, 3)) ?? 0) - entry.amount).abs() < 0.005;
+  final offset = entry.rowOffset;
+  if (offset >= 0 && offset < rows.length && matches(rows[offset])) {
+    return offset;
+  }
+  return rows.indexWhere(matches);
+}
+
 /// Adapter between the legacy "life expenses" UI (name -> amount pairs,
 /// updated in place) and the v2026.3 Spending Log (dated, append-only
 /// entries: Date | Category | Description | Amount).
@@ -13,8 +44,8 @@ import 'sheet_values.dart';
 ///    optional Description) — the Phase 4 add dialog uses this directly;
 ///  - editing an amount appends an adjustment entry for the delta — existing
 ///    log rows are never modified;
-///  - deleting ([deleteLifeExpenseRow]) structurally removes the category's
-///    current-month rows, so the result is deterministic;
+///  - deleting clears the entry's cells and never removes sheet rows, which
+///    would also delete the totals that share those rows;
 ///  - closing a month removes its entries (see `MonthCloseService`).
 class SpendingService {
   static final SpendingService _instance = SpendingService._internal();
@@ -29,8 +60,7 @@ class SpendingService {
   static const int _colDescription = 2;
   static const int _colAmount = 3;
 
-  /// Raw data rows including interior holes (the API drops trailing blanks
-  /// but keeps gaps), so `length` is also the next free row offset.
+  /// Raw data rows including interior holes.
   Future<List<List<dynamic>>?> _entries() async {
     final rows = await _client.read(
       SheetSchema.rangeSpendingLogTable,
@@ -177,9 +207,7 @@ class SpendingService {
         [dateOut(date ?? DateTime.now()), category, description, amount],
       ]);
 
-  /// Structurally delete this month's rows of [name]'s category — the rows
-  /// are really gone (no negating entries), so the result is deterministic
-  /// regardless of how the aggregate was built.
+  /// Clear this month's entries of [name]'s category.
   Future<bool> deleteLifeExpenseRow(String name) async {
     final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
     final entries = await _entries();
@@ -192,40 +220,43 @@ class SpendingService {
       if (!_inCurrentMonth(asDate(cellAt(row, _colDate)))) continue;
       matches.add(i);
     }
-    if (matches.isEmpty) return true;
-
-    // Bottom-up so earlier deletions don't shift pending indices.
-    for (final index in matches.reversed) {
-      final ok =
-          await _client.deleteRows(loc.sheetId, loc.startRow + 1 + index, 1);
-      if (!ok) return false;
-    }
-    return true;
+    return _clearRows(loc, matches);
   }
 
-  /// Delete a single Spending Log row by its [rowOffset] (the zero-based
-  /// position within the data rows, as carried on [SpendingEntry]). Uses the
-  /// same coordinate math as [deleteLifeExpenseRow].
-  Future<bool> deleteEntryAt(int rowOffset) async {
+  /// Clear one entry, after checking that its row still holds it.
+  Future<bool> deleteEntry(SpendingEntry entry) async {
     final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
-    if (loc == null) return false;
-    return _client.deleteRows(loc.sheetId, loc.startRow + 1 + rowOffset, 1);
+    final entries = await _entries();
+    if (loc == null || entries == null) return false;
+    final index = findLogEntry(entries, entry);
+    if (index == -1) return false;
+    return _clearRows(loc, [index]);
   }
+
+  Future<bool> _clearRows(NamedRangeLocation loc, List<int> indexes) =>
+      _client.writeBatch({
+        for (final index in indexes)
+          _rowRange(loc, index): const [
+            ['', '', '', ''],
+          ],
+      });
+
+  String _rowRange(NamedRangeLocation loc, int index) => loc.a1(
+        row1: loc.firstDataRow1 + index,
+        row2: loc.firstDataRow1 + index,
+        col1: _colDate,
+        col2: _colAmount,
+      );
 
   Future<bool> _append(List<List<Object?>> rows) async {
     final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
     final entries = await _entries();
     if (loc == null || entries == null) return false;
 
-    final firstFree = loc.startRow + 2 + entries.length; // 1-based
-    return _client.write(
-      loc.a1(
-        row1: firstFree,
-        row2: firstFree + rows.length - 1,
-        col1: _colDate,
-        col2: _colAmount,
-      ),
-      rows,
-    );
+    final free = freeLogRows(entries, loc.dataRowCount, rows.length);
+    if (free == null) throw SpendingLogFullException();
+    return _client.writeBatch({
+      for (var i = 0; i < rows.length; i++) _rowRange(loc, free[i]): [rows[i]],
+    });
   }
 }

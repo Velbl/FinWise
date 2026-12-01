@@ -11,8 +11,7 @@ class SpendingEntry {
   final double amount;
 
   /// Zero-based position of this row within the Spending Log's data rows
-  /// (i.e. excluding the header). Lets the app delete this exact row using
-  /// the same coordinates as [SpendingService.deleteLifeExpenseRow].
+  /// (i.e. excluding the header), used to find the entry again.
   final int rowOffset;
 
   const SpendingEntry({

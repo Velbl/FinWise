@@ -1015,6 +1015,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter valid amounts.'**
   String get monthCloseInvalidAmount;
+
+  /// No description provided for @incomeThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Income this month'**
+  String get incomeThisMonth;
+
+  /// No description provided for @incomeThisMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add and Remove change this month only.'**
+  String get incomeThisMonthHint;
+
+  /// No description provided for @incomeMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly income'**
+  String get incomeMonthly;
+
+  /// No description provided for @incomeMonthlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Every new month starts with this amount. Changing it also moves the current month by the difference.'**
+  String get incomeMonthlyHint;
+
+  /// No description provided for @incomeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Income could not be loaded or saved. Please try again.'**
+  String get incomeFailed;
+
+  /// No description provided for @spendingLogFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The Spending Log is full. Run the monthly update or delete entries in the sheet.'**
+  String get spendingLogFull;
 }
 
 class _AppLocalizationsDelegate

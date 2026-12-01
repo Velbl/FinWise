@@ -62,9 +62,29 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
   final TextEditingController _investmentsAmountController =
       TextEditingController();
 
+  late final FinanceDataProvider _provider;
+
+  /// Plan this page was filled from.
+  Map<String, dynamic>? _shown;
+
+  bool get _edited =>
+      _shown != null &&
+      (_savingsPercent != (_shown!['savingsPercent'] ?? 0.0) ||
+          _investmentsPercent != (_shown!['investmentsPercent'] ?? 0.0));
+
+  /// A new month or income shows up here unless the user is editing.
+  void _onProviderChanged() {
+    final plan = _provider.budgetPlanData;
+    if (!mounted || _isLoading || _isSaving || _edited) return;
+    if (plan == null || identical(plan, _shown)) return;
+    _loadFromProvider();
+  }
+
   @override
   void initState() {
     super.initState();
+    _provider = context.read<FinanceDataProvider>()
+      ..addListener(_onProviderChanged);
     // Load from Provider cache (data already preloaded)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
@@ -73,6 +93,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
 
   @override
   void dispose() {
+    _provider.removeListener(_onProviderChanged);
     _savingsPercentController.dispose();
     _savingsAmountController.dispose();
     _investmentsPercentController.dispose();
@@ -84,6 +105,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
     final provider = context.read<FinanceDataProvider>();
     final planData = provider.budgetPlanData;
 
+    _shown = planData;
     if (planData != null) {
       setState(() {
         _incomes = planData['incomes'] as double? ?? 0.0;
@@ -131,6 +153,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
       }
 
       double? incomes = planData['incomes'] as double?;
+      _shown = planData;
 
       setState(() {
         _incomes = incomes ?? 0.0;

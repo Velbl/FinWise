@@ -5,6 +5,7 @@ import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../utils/amount_input.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
@@ -72,9 +73,31 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     return result;
   }
 
+  late final FinanceDataProvider _provider;
+
+  /// Provider data this page currently shows.
+  Map<String, double>? _shown;
+
+  /// Changes made elsewhere (loan payments, renamed categories) show up here
+  /// unless the user has unsaved edits.
+  void _onProviderChanged() {
+    final data = _provider.fixedExpenses;
+    if (!mounted || _hasChanges || _isLoading) return;
+    if (data == null || identical(data, _shown)) return;
+    _loadFromProvider();
+  }
+
+  @override
+  void dispose() {
+    _provider.removeListener(_onProviderChanged);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _provider = context.read<FinanceDataProvider>()
+      ..addListener(_onProviderChanged);
     // Load from Provider cache (data already preloaded)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
@@ -180,6 +203,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     final provider = context.read<FinanceDataProvider>();
     final cachedExpenses = provider.fixedExpenses;
 
+    _shown = cachedExpenses;
     if (cachedExpenses != null) {
       setState(() {
         _expenses.clear();
@@ -418,7 +442,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           TextButton(
             onPressed: () {
               final trimmed = category.trim();
-              final amount = double.tryParse(amountController.text.trim());
+              final amount = parseAmount(amountController.text);
 
               if (trimmed.isNotEmpty && amount != null && amount > 0) {
                 // Convert from selected currency to EUR
@@ -522,7 +546,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           TextButton(
             onPressed: () {
               final trimmed = newName.trim();
-              final newAmount = double.tryParse(amountController.text.trim());
+              final newAmount = parseAmount(amountController.text);
 
               if (trimmed.isNotEmpty && newAmount != null && newAmount > 0) {
                 // Convert from selected currency to EUR

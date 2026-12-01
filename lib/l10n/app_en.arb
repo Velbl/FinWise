@@ -184,5 +184,11 @@
   "@monthCloseTableFull": {"placeholders":{"table":{"type":"String"}}},
   "monthCloseChanged": "The data changed in the meantime. Check the new values and confirm again.",
   "monthCloseWriteFailed": "Closing the month failed. Reload the page to see whether it was applied.",
-  "monthCloseInvalidAmount": "Enter valid amounts."
+  "monthCloseInvalidAmount": "Enter valid amounts.",
+  "incomeThisMonth": "Income this month",
+  "incomeThisMonthHint": "Add and Remove change this month only.",
+  "incomeMonthly": "Monthly income",
+  "incomeMonthlyHint": "Every new month starts with this amount. Changing it also moves the current month by the difference.",
+  "incomeFailed": "Income could not be loaded or saved. Please try again.",
+  "spendingLogFull": "The Spending Log is full. Run the monthly update or delete entries in the sheet."
 }

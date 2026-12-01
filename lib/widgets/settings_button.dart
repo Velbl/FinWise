@@ -4,6 +4,7 @@ import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/finance_repository.dart';
 import '../services/template_service.dart';
+import 'monthly_income_sheet.dart';
 
 /// Settings button widget for top-right corner
 class SettingsButton extends StatelessWidget {
@@ -216,6 +217,32 @@ class SettingsButton extends StatelessWidget {
                           ? FontWeight.w600
                           : FontWeight.w400,
                     ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        PopupMenuItem<String>(
+          enabled: false,
+          child: InkWell(
+            onTap: () {
+              Navigator.pop(context);
+              showMonthlyIncomeSheet(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                vertical: 8,
+                horizontal: 12,
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.payments_outlined,
+                      color: Colors.white, size: 20),
+                  const SizedBox(width: 12),
+                  Text(
+                    t.incomeMonthly,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
                   ),
                 ],
               ),

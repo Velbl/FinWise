@@ -5,6 +5,8 @@ import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../services/domain/spending_service.dart';
+import '../utils/amount_input.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
@@ -50,9 +52,31 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   /// Empty on the legacy schema, which keeps the old free-text add flow.
   List<String> _categories = const [];
 
+  late final FinanceDataProvider _provider;
+
+  /// Provider data this page currently shows.
+  Map<String, double>? _shown;
+
+  /// Changes made elsewhere (month close, renamed categories) show up here
+  /// unless the user has unsaved edits.
+  void _onProviderChanged() {
+    final data = _provider.lifeExpensesTable;
+    if (!mounted || _hasChanges || _isLoading) return;
+    if (data == null || identical(data, _shown)) return;
+    _loadFromProvider();
+  }
+
+  @override
+  void dispose() {
+    _provider.removeListener(_onProviderChanged);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    _provider = context.read<FinanceDataProvider>()
+      ..addListener(_onProviderChanged);
     // Load from Provider cache (data already preloaded)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
@@ -69,6 +93,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
 
     final cachedTimestamps = provider.lifeExpensesTimestamps;
 
+    _shown = cachedExpenses;
     if (cachedExpenses != null) {
       setState(() {
         _expenses.clear();
@@ -328,7 +353,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           TextButton(
             onPressed: () {
               final category = selectedCategory;
-              final amount = double.tryParse(amountController.text.trim());
+              final amount = parseAmount(amountController.text);
               if (category == null || amount == null || amount <= 0) return;
               Navigator.pop(context);
               _saveSpendingEntry(
@@ -353,6 +378,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     required double amount,
   }) async {
     final messenger = ScaffoldMessenger.of(context);
+    final logFull = AppLocalizations.of(context).spendingLogFull;
     messenger.showSnackBar(
       const SnackBar(
         content: Row(
@@ -394,6 +420,15 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           content: Text('Spending added'),
           backgroundColor: Color(0xFF4ECDC4),
           duration: Duration(seconds: 2),
+        ),
+      );
+    } on SpendingLogFullException {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(logFull),
+          backgroundColor: const Color(0xFFFF6B6B),
+          duration: const Duration(seconds: 6),
         ),
       );
     } catch (e) {
@@ -555,7 +590,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     final provider = context.read<FinanceDataProvider>();
     setState(() => _entries = List.of(_entries)..remove(entry));
     try {
-      final ok = await _sheetsService.deleteSpendingEntryAt(entry.rowOffset);
+      final ok = await _sheetsService.deleteSpendingEntry(entry);
       if (!ok) throw Exception('Delete failed');
       provider.invalidateLifeExpenses();
       await provider.loadLifeExpensesTable(forceRefresh: true);
