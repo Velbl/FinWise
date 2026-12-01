@@ -9,9 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'FinWise';
-
-  @override
   String get navHome => 'Home';
 
   @override
@@ -81,12 +78,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonGetStarted => 'Get started';
 
   @override
-  String get commonCreate => 'Create';
-
-  @override
-  String get commonClose => 'Close';
-
-  @override
   String get commonSort => 'Sort';
 
   @override
@@ -154,12 +145,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortNameDesc => 'Name (Z-A)';
-
-  @override
-  String get sortValueAsc => 'Value (Low to High)';
-
-  @override
-  String get sortValueDesc => 'Value (High to Low)';
 
   @override
   String get sortProgressAsc => 'Progress (Low to High)';
@@ -232,33 +217,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get detailMonthlySavings => 'Monthly Savings';
-
-  @override
-  String get detailMonthsLeft => 'Months Left';
-
-  @override
-  String get detailRemainingAmount => 'Remaining Amount';
-
-  @override
-  String get detailTargetDate => 'Target Date';
-
-  @override
-  String get detailOutstanding => 'Outstanding';
-
-  @override
-  String get detailMonthlyPayment => 'Monthly Payment';
-
-  @override
-  String get detailTotalPaid => 'Total Paid';
-
-  @override
-  String get detailInterestRate => 'Interest Rate';
-
-  @override
-  String get detailNotSet => 'Not set';
-
-  @override
   String get goalDeleteAction => 'Delete goal';
 
   @override
@@ -266,9 +224,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get labelThisMonth => 'This Month';
-
-  @override
-  String get labelTotal => 'Total';
 
   @override
   String get labelLastModified => 'Last Modified';
@@ -351,12 +306,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get upgradeUnrecognizedBody =>
       'FinWise found a spreadsheet in your Drive with \"FinWise\" in its name, but this version of the app can\'t read it. Update the app, or rename that file if it isn\'t your FinWise sheet, then try again.';
-
-  @override
-  String get languageEnglish => 'English';
-
-  @override
-  String get languageSerbian => 'Serbian';
 
   @override
   String get onboardWelcomeTitle => 'Welcome to FinWise';

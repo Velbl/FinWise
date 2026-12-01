@@ -88,19 +88,4 @@ class GoogleDriveService {
       rethrow;
     }
   }
-
-  /// Get file web view link
-  Future<String?> getFileLink(String fileId) async {
-    try {
-      final api = await _driveApi();
-      final file = await api.files.get(
-        fileId,
-        $fields: 'webViewLink',
-      ) as drive.File;
-      return file.webViewLink;
-    } catch (e) {
-      debugPrint('GoogleDriveService: getFileLink failed: $e');
-      return null;
-    }
-  }
 }

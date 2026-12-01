@@ -25,7 +25,6 @@ class GoogleAuthService {
 
   GoogleSignInAccount? _currentUser;
 
-  GoogleSignInAccount? get currentUser => _currentUser;
   bool get isSignedIn => _currentUser != null;
 
   /// Initialize and check for existing sign-in

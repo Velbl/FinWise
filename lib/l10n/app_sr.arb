@@ -1,6 +1,5 @@
 {
   "@@locale": "sr",
-  "appTitle": "FinWise",
 
   "navHome": "Početna",
   "navSpending": "Troškovi",
@@ -27,8 +26,6 @@
   "commonSkip": "Preskoči",
   "commonContinue": "Nastavi",
   "commonGetStarted": "Započni",
-  "commonCreate": "Kreiraj",
-  "commonClose": "Zatvori",
   "commonSort": "Sortiraj",
 
   "dashNetWorth": "NETO VREDNOST",
@@ -56,8 +53,6 @@
 
   "sortNameAsc": "Naziv (A-Š)",
   "sortNameDesc": "Naziv (Š-A)",
-  "sortValueAsc": "Vrednost (rastuće)",
-  "sortValueDesc": "Vrednost (opadajuće)",
   "sortProgressAsc": "Napredak (rastuće)",
   "sortProgressDesc": "Napredak (opadajuće)",
   "sortOutstandingAsc": "Preostalo (rastuće)",
@@ -83,20 +78,10 @@
   "catEntryCount": "{count, plural, =1{1 unos} few{{count} unosa} other{{count} unosa}}",
   "@catEntryCount": { "placeholders": { "count": { "type": "int" } } },
 
-  "detailMonthlySavings": "Mesečna štednja",
-  "detailMonthsLeft": "Preostalo meseci",
-  "detailRemainingAmount": "Preostali iznos",
-  "detailTargetDate": "Ciljni datum",
-  "detailOutstanding": "Preostalo",
-  "detailMonthlyPayment": "Mesečna rata",
-  "detailTotalPaid": "Ukupno plaćeno",
-  "detailInterestRate": "Kamatna stopa",
-  "detailNotSet": "Nije postavljeno",
   "goalDeleteAction": "Obriši cilj",
   "loanDeleteAction": "Obriši kredit",
 
   "labelThisMonth": "Ovog meseca",
-  "labelTotal": "Ukupno",
   "labelLastModified": "Poslednja izmena",
   "labelByCategory": "Po kategoriji",
 
@@ -130,8 +115,6 @@
   "upgradeUnrecognizedTitle": "Tabela nije prepoznata",
   "upgradeUnrecognizedBody": "FinWise je na vašem Drive-u pronašao tabelu koja u nazivu ima \"FinWise\", ali ova verzija aplikacije ne može da je pročita. Ažurirajte aplikaciju ili preimenujte taj fajl ako to nije vaša FinWise tabela, pa pokušajte ponovo.",
 
-  "languageEnglish": "Engleski",
-  "languageSerbian": "Srpski",
 
   "onboardWelcomeTitle": "Dobrodošli u FinWise",
   "onboardWelcomeBody": "Pratite prihode, troškove, ciljeve i ulaganja — sve uz podršku vašeg Google Sheet dokumenta. Hajde da podesimo osnovno. Možete preskočiti i uraditi ovo kasnije u bilo kom trenutku.",

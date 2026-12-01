@@ -6,9 +6,6 @@
 /// formatted-string fallbacks that show up when a cell was typed as text.
 library sheet_values;
 
-/// Google Sheets / Excel date epoch.
-final DateTime sheetsEpoch = DateTime(1899, 12, 30);
-
 double? asDouble(dynamic value) {
   if (value == null) return null;
   if (value is num) return value.toDouble();

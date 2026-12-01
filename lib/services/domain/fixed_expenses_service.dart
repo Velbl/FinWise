@@ -105,11 +105,4 @@ class FixedExpensesService {
     // Auto rows are preserved by updateFixedExpensesInFinances regardless.
     return updateFixedExpensesInFinances(expenses, descriptions: descriptions);
   }
-
-  /// Loan payments flow into Fixed Expenses via the seeded cross-sheet
-  /// formula — the legacy sync write is obsolete.
-  Future<void> addOrUpdateLoanFixedExpense(
-      String loanName, double monthlyPaymentEur) async {}
-
-  Future<void> removeLoanFixedExpense(String loanName) async {}
 }

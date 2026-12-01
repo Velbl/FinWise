@@ -592,11 +592,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
               try {
                 final success = await _sheetsService.deleteLoan(_loan);
 
-                if (success) {
-                  // Remove the matching fixed expense entry (fire-and-forget)
-                  _sheetsService.removeLoanFixedExpense(_loan.name);
-                }
-
                 if (success && mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(

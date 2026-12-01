@@ -34,10 +34,6 @@ class FinanceDataProvider with ChangeNotifier {
   bool _isLoadingNetworthData = false;
   bool _reloadNetworth = false;
 
-  // Plan Savings
-  double? _planSavings;
-  DateTime? _planSavingsTimestamp;
-
   // Plan Life Expenses
   double? _planLife;
   DateTime? _planLifeTimestamp;
@@ -91,7 +87,6 @@ class FinanceDataProvider with ChangeNotifier {
   List<NetworthData>? get networthData => _networthData;
   bool get isLoadingNetworthData => _isLoadingNetworthData;
 
-  double? get planSavings => _planSavings;
   double? get planLife => _planLife;
   double? get actualLifeExpenses => _actualLifeExpenses;
   double? get lastMonthLifeExpenses => _lastMonthLifeExpenses;
@@ -100,58 +95,26 @@ class FinanceDataProvider with ChangeNotifier {
   Map<String, DateTime?>? get lifeExpensesTimestamps => _lifeExpensesTimestamps;
   List<SpendingEntry>? get spendingEntries => _spendingEntries;
   String? get lifeExpensesLastModified => _lifeExpensesLastModified;
-  bool get isLoadingLifeExpenses => _isLoadingLifeExpenses;
 
   Map<String, double>? get fixedExpenses => _fixedExpenses;
   Map<String, String>? get fixedExpenseDescriptions =>
       _fixedExpenseDescriptions;
-  bool get isLoadingFixedExpenses => _isLoadingFixedExpenses;
 
   List<Goal>? get goals => _goals;
-  bool get isLoadingGoals => _isLoadingGoals;
 
   List<Loan>? get loans => _loans;
-  bool get isLoadingLoans => _isLoadingLoans;
 
   PortfolioData? get portfolioData => _portfolioData;
-  bool get isLoadingPortfolio => _isLoadingPortfolio;
 
   Map<String, double>? get investmentHistory => _investmentHistory;
-  bool get isLoadingInvestmentHistory => _isLoadingInvestmentHistory;
 
   Map<String, dynamic>? get budgetPlanData => _budgetPlanData;
   Map<String, dynamic>? get previousMonthPlan => _previousMonthPlan;
-  bool get isLoadingBudgetPlan => _isLoadingBudgetPlan;
 
   // Derived getters
   double? get currentIncome {
     if (_networthData == null || _networthData!.isEmpty) return null;
     return _networthData!.last.incomes;
-  }
-
-  double? get currentSavings {
-    if (_networthData == null || _networthData!.isEmpty) return null;
-    return _networthData!.last.savings;
-  }
-
-  double? get currentPortfolio {
-    if (_networthData == null || _networthData!.isEmpty) return null;
-    return _networthData!.last.portfolio;
-  }
-
-  double? get currentAssets {
-    if (_networthData == null || _networthData!.isEmpty) return null;
-    return _networthData!.last.assets;
-  }
-
-  double? get currentExpenses {
-    if (_networthData == null || _networthData!.isEmpty) return null;
-    return _networthData!.last.expenses;
-  }
-
-  double? get currentLifeExpenses {
-    if (_networthData == null || _networthData!.isEmpty) return null;
-    return _networthData!.last.life;
   }
 
   double? get currentNetWorth {
@@ -192,22 +155,6 @@ class FinanceDataProvider with ChangeNotifier {
     } finally {
       _isLoadingNetworthData = false;
       notifyListeners();
-    }
-  }
-
-  /// Load plan savings with caching
-  Future<void> loadPlanSavings({bool forceRefresh = false}) async {
-    if (!forceRefresh && _isCacheValid(_planSavingsTimestamp)) {
-      return;
-    }
-
-    try {
-      _planSavings = await _sheetsService.fetchLatestPlanSavings();
-      _planSavingsTimestamp = DateTime.now();
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading plan savings: $e');
-      rethrow;
     }
   }
 
@@ -451,7 +398,6 @@ class FinanceDataProvider with ChangeNotifier {
   Future<void> loadAnalyticsData({bool forceRefresh = false}) async {
     await Future.wait([
       loadNetworthData(forceRefresh: forceRefresh),
-      loadPlanSavings(forceRefresh: forceRefresh),
       loadPlanLife(forceRefresh: forceRefresh),
       loadActualLifeExpenses(forceRefresh: forceRefresh),
       loadPortfolio(forceRefresh: forceRefresh),
@@ -472,7 +418,6 @@ class FinanceDataProvider with ChangeNotifier {
   /// Invalidate specific cache when data is modified
   void invalidateNetworthData() {
     _networthDataTimestamp = null;
-    _planSavingsTimestamp = null;
     _planLifeTimestamp = null;
     _actualLifeExpensesTimestamp = null;
   }
@@ -532,8 +477,6 @@ class FinanceDataProvider with ChangeNotifier {
   void clearAllCache() {
     _networthData = null;
     _networthDataTimestamp = null;
-    _planSavings = null;
-    _planSavingsTimestamp = null;
     _planLife = null;
     _planLifeTimestamp = null;
     _actualLifeExpenses = null;
@@ -559,11 +502,5 @@ class FinanceDataProvider with ChangeNotifier {
     _previousMonthPlan = null;
     _budgetPlanDataTimestamp = null;
     notifyListeners();
-  }
-
-  /// Manual refresh all data
-  Future<void> refreshAll() async {
-    clearAllCache();
-    await loadAnalyticsData(forceRefresh: true);
   }
 }

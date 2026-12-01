@@ -138,8 +138,6 @@ class FinanceRepository {
         planStructure: planStructure,
       );
 
-  Future<double?> fetchLatestPlanSavings() => _budget.fetchLatestPlanSavings();
-
   Future<double?> fetchLatestPlanLife() => _budget.fetchLatestPlanLife();
 
   // -------------------------------------------------------------------
@@ -170,9 +168,6 @@ class FinanceRepository {
 
   Future<String?> fetchLifeExpensesTimestamp() =>
       _spending.fetchLifeExpensesTimestamp();
-
-  Future<bool> deleteLifeExpenseRow(String name) =>
-      _spending.deleteLifeExpenseRow(name);
 
   /// Clear a single Spending Log entry.
   Future<bool> deleteSpendingEntry(SpendingEntry entry) =>
@@ -233,13 +228,6 @@ class FinanceRepository {
 
   Future<bool> deleteFixedExpenseRow(String name) =>
       _fixedExpenses.deleteFixedExpenseRow(name);
-
-  Future<void> addOrUpdateLoanFixedExpense(
-          String loanName, double monthlyPaymentEur) =>
-      _fixedExpenses.addOrUpdateLoanFixedExpense(loanName, monthlyPaymentEur);
-
-  Future<void> removeLoanFixedExpense(String loanName) =>
-      _fixedExpenses.removeLoanFixedExpense(loanName);
 
   // -------------------------------------------------------------------
   // Goals

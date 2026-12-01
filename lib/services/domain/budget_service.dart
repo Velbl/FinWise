@@ -162,12 +162,6 @@ class BudgetService {
     );
   }
 
-  Future<double?> fetchLatestPlanSavings() async {
-    final data = await _dataRows();
-    if (data == null || data.isEmpty) return null;
-    return asDouble(cellAt(data.last, _colSavings)) ?? 0.0;
-  }
-
   Future<double?> fetchLatestPlanLife() async {
     final data = await _dataRows();
     if (data == null || data.isEmpty) return null;

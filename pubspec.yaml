@@ -38,5 +38,4 @@ flutter:
   generate: true
 
   assets:
-    - images/app_logo.png
     - images/f_logo.png

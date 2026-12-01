@@ -235,22 +235,12 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         elevation: 0,
                       ),
-                      child: Row(
+                      child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Image.asset(
-                            'images/google_logo.png',
-                            height: 24,
-                            width: 24,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(
-                                Icons.login,
-                                size: 24,
-                              );
-                            },
-                          ),
-                          const SizedBox(width: 12),
-                          const Text(
+                          Icon(Icons.login, size: 24),
+                          SizedBox(width: 12),
+                          Text(
                             'Continue with Google',
                             style: TextStyle(
                               fontSize: 16,

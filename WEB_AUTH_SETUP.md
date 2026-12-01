@@ -1,10 +1,9 @@
 # Google Sign-In Web Authentication Setup
 
-## Issue: Sign-in doesn't work in Chrome
+Web sign-in uses Google Identity Services (loaded in `web/index.html`) and needs
+an OAuth client configured for the web.
 
-The app has been updated to include the Google Identity Services library, but you may need to configure your OAuth client ID for web platforms.
-
-## Quick Fix Steps
+## Setup
 
 ### 1. Verify OAuth Client Configuration
 Go to [Google Cloud Console - Credentials](https://console.cloud.google.com/apis/credentials)
@@ -63,7 +62,8 @@ If the current client ID is Android-only, create a new **Web application** OAuth
 3. Select "Web application"
 4. Add authorized JavaScript origins (see step 2)
 5. Copy the new Client ID
-6. Update `web/index.html` line 24 with the new web client ID:
+6. Update the meta tag in `web/index.html` and `clientId` in
+   `lib/services/google_auth_service.dart` with the new web client ID:
    ```html
    <meta name="google-signin-client_id" content="YOUR-NEW-WEB-CLIENT-ID.apps.googleusercontent.com">
    ```
@@ -89,17 +89,10 @@ Run this in Chrome DevTools Console (F12) on your app:
 console.log(window.location.origin); // This URL must be in authorized origins
 ```
 
-## Files Modified
-- `/web/index.html` - Added Google Identity Services script (line 25)
-
-## Current Setup
+## Current setup
 - Client ID: `24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com`
-- Scopes: email, spreadsheets (full access), drive.file
-- Meta tag: Already configured in web/index.html
-- GIS Library: Now loaded (web/index.html line 25)
+- Scopes: email, spreadsheets, drive.readonly, drive.file (see
+  `EXPORT_TROUBLESHOOTING.md`)
 
-## Next Steps
-1. Configure Google Cloud Console as described above
-2. Rebuild: `flutter clean && flutter build web`
-3. Test: `flutter run -d chrome`
-4. Check browser console (F12) for any error messages
+On web, tax data is kept in encrypted browser storage, which is weaker
+protection than on a phone.

@@ -132,10 +132,6 @@ class LoanScenario {
     return payments.fold(0.0, (sum, payment) => sum + payment.totalPayment);
   }
 
-  double get totalEarlyPayments {
-    return payments.fold(0.0, (sum, payment) => sum + payment.oneTimePayment);
-  }
-
   int get actualTermMonths => payments.length;
 
   double get monthlySavings {
@@ -379,9 +375,4 @@ class LoanComparison {
     return standardScenario.actualTermMonths -
         reducePaymentScenario.actualTermMonths;
   }
-
-  // Legacy getters for backward compatibility
-  double get interestSavings => reduceTermInterestSavings;
-  int get timeSavedMonths => reduceTermTimeSaved;
-  double get totalSavings => interestSavings;
 }

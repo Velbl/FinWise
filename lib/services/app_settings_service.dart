@@ -152,11 +152,6 @@ class AppSettingsService extends ChangeNotifier {
     }
   }
 
-  /// Format percentage (always visible even when hiding values)
-  String formatPercentage(double value) {
-    return formatCurrency(value, isPercentage: true);
-  }
-
   /// Get number formatter for current currency
   NumberFormat _getFormatter() {
     return NumberFormat('#,##0.00', _currency.locale);

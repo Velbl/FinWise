@@ -9,9 +9,6 @@ class AppLocalizationsSr extends AppLocalizations {
   AppLocalizationsSr([String locale = 'sr']) : super(locale);
 
   @override
-  String get appTitle => 'FinWise';
-
-  @override
   String get navHome => 'Početna';
 
   @override
@@ -81,12 +78,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get commonGetStarted => 'Započni';
 
   @override
-  String get commonCreate => 'Kreiraj';
-
-  @override
-  String get commonClose => 'Zatvori';
-
-  @override
   String get commonSort => 'Sortiraj';
 
   @override
@@ -154,12 +145,6 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get sortNameDesc => 'Naziv (Š-A)';
-
-  @override
-  String get sortValueAsc => 'Vrednost (rastuće)';
-
-  @override
-  String get sortValueDesc => 'Vrednost (opadajuće)';
 
   @override
   String get sortProgressAsc => 'Napredak (rastuće)';
@@ -233,33 +218,6 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
-  String get detailMonthlySavings => 'Mesečna štednja';
-
-  @override
-  String get detailMonthsLeft => 'Preostalo meseci';
-
-  @override
-  String get detailRemainingAmount => 'Preostali iznos';
-
-  @override
-  String get detailTargetDate => 'Ciljni datum';
-
-  @override
-  String get detailOutstanding => 'Preostalo';
-
-  @override
-  String get detailMonthlyPayment => 'Mesečna rata';
-
-  @override
-  String get detailTotalPaid => 'Ukupno plaćeno';
-
-  @override
-  String get detailInterestRate => 'Kamatna stopa';
-
-  @override
-  String get detailNotSet => 'Nije postavljeno';
-
-  @override
   String get goalDeleteAction => 'Obriši cilj';
 
   @override
@@ -267,9 +225,6 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get labelThisMonth => 'Ovog meseca';
-
-  @override
-  String get labelTotal => 'Ukupno';
 
   @override
   String get labelLastModified => 'Poslednja izmena';
@@ -352,12 +307,6 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get upgradeUnrecognizedBody =>
       'FinWise je na vašem Drive-u pronašao tabelu koja u nazivu ima \"FinWise\", ali ova verzija aplikacije ne može da je pročita. Ažurirajte aplikaciju ili preimenujte taj fajl ako to nije vaša FinWise tabela, pa pokušajte ponovo.';
-
-  @override
-  String get languageEnglish => 'Engleski';
-
-  @override
-  String get languageSerbian => 'Srpski';
 
   @override
   String get onboardWelcomeTitle => 'Dobrodošli u FinWise';

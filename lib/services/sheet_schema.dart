@@ -531,41 +531,8 @@ class LegacySchema {
 
   static const String sheetFinances = 'Finances';
   static const String sheetPlan = 'Plan';
-  static const String sheetPerformance = 'Performance';
-  static const String sheetCompoundingPlan = 'Compounding Plan';
-  static const String sheetCompoundingPerformance = 'Compounding Performance';
 
-  // Finances sheet: three tables side by side.
-  /// Networth table at A1:H — Period, Incomes, Savings, Portfolio, Assets,
-  /// Expenses, Life, Networth(=C+D+E).
-  static const String financesNetworthRange = 'Finances!A:H';
 
-  /// Life Expenses at J:L — J names, K amounts, L2 app-written total,
-  /// M2 app-written global timestamp, N per-row app-written timestamps.
-  static const String financesLifeExpensesRange = 'Finances!J:N';
-  static const String financesLifeExpensesTotalCell = 'Finances!L2';
-
-  /// Portfolio at T1:X — Name, Balance, Total Invested, Total Balance, Profit.
-  static const String financesPortfolioAnchor = 'Finances!T1';
-
-  // Plan sheet: four stacked tables at fixed row anchors.
-  static const int planBudgetHeaderRow = 1;
+  /// Plan holds four stacked tables; Fixed Expenses ends the first one.
   static const int planFixedExpensesHeaderRow = 55;
-  static const int planGoalsHeaderRow = 85;
-  static const int planLoansHeaderRow = 125;
-
-  /// Performance sheet is transposed: categories in rows 2-11, months as
-  /// columns from B onward.
-  static const List<String> performanceRowLabels = [
-    'Incomes Plan',
-    'Incomes Actual',
-    'Savings Plan',
-    'Savings Actual',
-    'Investments Plan',
-    'Investments Actual',
-    'Expenses Plan',
-    'Expenses Actual',
-    'Life Plan',
-    'Life Actual',
-  ];
 }

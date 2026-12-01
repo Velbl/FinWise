@@ -196,22 +196,6 @@ class SpendingService {
         [dateOut(date ?? DateTime.now()), category, description, amount],
       ]);
 
-  /// Clear this month's entries of [name]'s category.
-  Future<bool> deleteLifeExpenseRow(String name) async {
-    final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
-    final entries = await _entries();
-    if (loc == null || entries == null) return false;
-
-    final matches = <int>[];
-    for (var i = 0; i < entries.length; i++) {
-      final row = entries[i];
-      if (asText(cellAt(row, _colCategory)) != name) continue;
-      if (!_inCurrentMonth(asDate(cellAt(row, _colDate)))) continue;
-      matches.add(i);
-    }
-    return _clearRows(loc, matches);
-  }
-
   /// Clear one entry, after checking that its row still holds it.
   Future<bool> deleteEntry(SpendingEntry entry) async {
     final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);

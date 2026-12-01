@@ -374,21 +374,3 @@ class CompoundingYearBreakdown {
     required this.totalValue,
   });
 }
-
-/// Combined data for Plan vs Performance comparison
-class CompoundingComparison {
-  final List<CompoundingPlanYear> planData;
-  final List<CompoundingPerformanceYear> performanceData;
-
-  CompoundingComparison({
-    required this.planData,
-    required this.performanceData,
-  });
-
-  /// Get years that have both plan and performance data
-  List<int> get overlappingYears {
-    final planYears = planData.map((e) => e.calendarYear).toSet();
-    final perfYears = performanceData.map((e) => e.calendarYear).toSet();
-    return planYears.intersection(perfYears).toList()..sort();
-  }
-}

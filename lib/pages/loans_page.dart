@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -337,14 +336,6 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
 
                   // Use insertDimension to add row properly within the table
                   final success = await _sheetsService.addLoan(newLoan);
-
-                  if (success) {
-                    // Auto-create matching fixed expense for this loan's monthly payment
-                    unawaited(_sheetsService.addOrUpdateLoanFixedExpense(
-                      newLoan.name,
-                      newLoan.monthlyPayment,
-                    ));
-                  }
 
                   if (success && mounted) {
                     // Refresh the loans list

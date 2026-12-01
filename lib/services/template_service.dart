@@ -1332,29 +1332,6 @@ class TemplateService {
     return true;
   }
 
-  /// One-off: rewrite the Net Worth sheet's H (Net Worth) column on the
-  /// ACTIVE spreadsheet with the current schema formula
-  /// (`=C+D+E-SUM('Loans'!G2:G21)`), so an existing sheet generated before
-  /// the loans-subtraction change matches the app and the Dashboard hero
-  /// (which both read column H). Only the FORMULA column is touched — INPUT
-  /// columns are left untouched. Safe to run repeatedly (idempotent).
-  Future<bool> rewriteNetWorthFormulaOnActiveSheet() async {
-    final client = await _authService.getAuthenticatedClient();
-    if (client == null) return false;
-    final spreadsheetId = await SheetsClient().activeSpreadsheetId();
-    if (spreadsheetId == null) return false;
-    final api = sheets.SheetsApi(client);
-
-    await api.spreadsheets.values.batchUpdate(
-      sheets.BatchUpdateValuesRequest(
-        valueInputOption: 'USER_ENTERED',
-        data: _netWorthValues(),
-      ),
-      spreadsheetId,
-    );
-    return true;
-  }
-
   /// In-place upgrade of an ALREADY-v2026.3 sheet to the contributions model
   /// (template 2026.4.0): adds the Contributions ledger sheet + named range,
   /// widens Fixed Expenses to include the Description column, and switches

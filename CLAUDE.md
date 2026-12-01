@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-FinWise is a personal finance app built with Flutter that uses a **Google Sheets spreadsheet as its database**. The user signs in with Google; the app finds (or generates) a spreadsheet named "FinWise" in their Drive and reads/writes all financial data there. Only UI preferences (currency, language, hide-values, fixed-expenses last-modified date) are stored locally, in `shared_preferences`.
+FinWise is a personal finance app built with Flutter that uses a **Google Sheets spreadsheet as its database**. The user signs in with Google; the app finds (or generates) a spreadsheet named "FinWise" in their Drive and reads/writes all financial data there. Only UI preferences (currency, language, hide-values, fixed-expenses last-modified date) are stored locally, in `shared_preferences`; personal data for tax returns is in `flutter_secure_storage`.
 
-**Strategic direction:** the spreadsheet is a polished standalone product (free template, paid app) and the app is a thin UI layer over it. The v2026.3 redesign (Phases 0–5) is implemented and the app reads/writes **only the v2026.3 schema**. Later work (contributions ledger, sheet Dashboard redesign, emergency fund, onboarding, EN/SR localization) builds on it without changing the schema version. Remaining: operational (publish the public template, store listing) and polish.
+**Strategic direction:** the spreadsheet is a polished standalone product (free template, paid app) and the app is a thin UI layer over it. The v2026.3 redesign (Phases 0–5) is implemented and the app reads/writes **only the v2026.3 schema**. Later work (contributions ledger, sheet Dashboard redesign, emergency fund, onboarding, EN/SR localization, live open month with atomic month close, categories, IBKR import and tax return) builds on it without changing the schema version. Remaining: operational (publish the public template, store listing) and polish.
 
 Three independent version numbers — don't confuse them:
 
@@ -23,7 +23,7 @@ Docs:
 - `docs/v2026.3-redesign-plan.md` — audit, architecture, phased plan (historical; some status notes are outdated)
 - `docs/v2026.2-excel-template-spec.md` — legacy layout, migration reference only
 - `DESIGN_SYSTEM.md` — colors/typography
-- `WEB_AUTH_SETUP.md` — OAuth setup for web; `EXPORT_TROUBLESHOOTING.md` — loan export and required scopes
+- `WEB_AUTH_SETUP.md` — OAuth setup for web; `EXPORT_TROUBLESHOOTING.md` — Drive exports (loans, tax) and required scopes
 
 ## Development Commands
 
@@ -39,8 +39,8 @@ dart format lib/ test/       # format code
 flutter build apk            # Android build (also: appbundle, ios, web, ...)
 ```
 
-- **Analyzer baseline is not clean:** 439 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. Most `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (137, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, XML), and widget tests for the upgrade screen and sign-out. Nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
+- **Analyzer baseline is not clean:** 163 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
+- **Tests are offline only** (137, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, XML), and widget tests for the upgrade screen and sign-out. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
@@ -55,17 +55,17 @@ pages / widgets ── FinanceDataProvider (cache) ──┐
                                                               └─► SheetsClient ─► Google Sheets / Drive API
 ```
 
-- `FinanceDataProvider` caches each domain for 5 minutes; `load*()` methods take `forceRefresh`, and `invalidate*()` methods drop a cache. After writing through the repository, a page must invalidate/reload the affected provider domains.
+- `FinanceDataProvider` caches each domain for 5 minutes; `load*()` methods take `forceRefresh`, and `invalidate*()` methods drop a cache. After writing through the repository, a page must invalidate/reload the affected provider domains. Most `invalidate*()` methods also re-read Net Worth, because the open month depends on every domain.
 - `SheetsClient` caches the spreadsheet ID and named ranges for the process lifetime. Call `invalidate()` whenever the active sheet can change; `batchUpdate()` already drops cached named ranges.
 - `SheetsClient` calls catch API errors and return `null`/`false` (logged with `debugPrint`). Callers must check results — failures don't throw. The exceptions are `discoverSpreadsheetOrThrow()` and `compatibility()`, used at login where a network error must not look like "no sheet" or "legacy sheet".
 - **Sign-out** goes through `FinanceRepository.signOut()`: it clears caches and bumps `GoogleAuthService.sessionEpoch`, which re-keys the app root (fresh provider and navigation stack). New per-account state must be cleared there too.
 - **Discovery:** Drive files whose name contains "FinWise", excluding names containing `archive`, `preview` or `migrat`; an exact "FinWise" wins, else the oldest match. Titles are therefore load-bearing.
 
-**Data-access rule:** UI code (pages, provider) reads and writes financial data only through `FinanceRepository`. Domain services address the sheet exclusively through named ranges (`SheetsClient.namedRange`, then `NamedRangeLocation.a1` for sub-ranges) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns.
+**Data-access rule:** UI code (pages, provider) reads and writes financial data only through `FinanceRepository`. Domain services address the sheet exclusively through named ranges (`SheetsClient.namedRange`, then `NamedRangeLocation.a1` for sub-ranges) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns. Exceptions: `LiveMonth` formulas (some cells are addressed directly), the ticker probe in `Contributions!N1`, and the app-managed Realized Profit column.
 
 ### App shell
 
-`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users; existing sheets are classified by `SheetSchema.classify` and anything but `current` goes to `SheetUpgradePage`, which runs the migration for v2026.2 sheets and the in-place upgrade for sheets older than `minTemplateVersion`) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
+`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users; existing sheets are classified by `SheetSchema.classify` and anything but `current` goes to `SheetUpgradePage`, which runs the migration for v2026.2 sheets and `SheetUpgradeService` for sheets older than `minTemplateVersion`) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
 
 | Tab | Content |
 |---|---|
@@ -104,8 +104,8 @@ lib/
 │   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly, drive.file)
 │   ├── google_drive_service.dart  # Drive uploads (loan export, tax documents)
 │   ├── loan_export_service.dart   # loan calculator Excel export
-│   └── google_sheets_service.dart # ~6.2k-line legacy v2026.2 reader; migration ONLY
-├── utils/month_date.dart          # months-from-now → date, for goals/loans
+│   └── google_sheets_service.dart # legacy v2026.2 reader; migration ONLY
+├── utils/                         # month_date (goals/loans), amount_input (parseAmount)
 └── widgets/                       # charts (fl_chart), summary/action bars, cards, settings
 test/
 ├── pages/                         # widget tests (upgrade screen, sign-out)
@@ -135,18 +135,18 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 ## Conventions & Constraints
 
 - **Schema changes:** update `sheet_schema.dart` and `docs/v2026.3-sheet-schema.md` in the same commit; `sheet_schema_test.dart` guards integrity.
-- **Template changes:** bump `templateVersion`, add a `docs/template-changelog.md` entry, and consider sheets already in use — they need an in-place upgrade (see `upgradeActiveSheetToContributions` and the other `*ActiveSheet*` methods; keep them idempotent).
-- **Dev actions** (generate template, rebuild Dashboard, rewrite net-worth formula, upgrade to contributions) are in the settings menu (`settings_button.dart`), `kDebugMode` only.
+- **Template changes:** bump `templateVersion`, add a `docs/template-changelog.md` entry, and consider sheets already in use — they need an in-place upgrade: raise `SheetSchema.minTemplateVersion` and extend `SheetUpgradeService` / `buildUpgradePlan` (validate first, back up, write `TemplateVersion` last; keep it repeatable).
+- **Dev actions** (generate template, rebuild Dashboard) are in the settings menu (`settings_button.dart`), `kDebugMode` only.
 - **Currency:** values are EUR in the sheet, models and provider. Convert only at the UI edge: `formatCurrency()` already converts from EUR (passing it a converted value double-converts), and `convertToEur()` applies to user input. EUR/USD/RSD with hardcoded rates; use `formatCurrency` so hide-values works. `Currency` must match `TemplateService.currencyCodes`.
-- **Localization:** new UI strings go in **both** `.arb` files, then `flutter gen-l10n`; use `AppLocalizations.of(context)`. Coverage is partial (budget, incomes, portfolio, projection, statistics, login, monthly update, net-worth breakdown and loan calculator pages are not localized yet).
-- Services are singletons (factory constructor). Use `debugPrint`, never `print`.
+- **Localization:** new UI strings go in **both** `.arb` files, then `flutter gen-l10n`; use `AppLocalizations.of(context)`. Coverage is partial (budget, incomes, portfolio, projection, statistics, login, net-worth breakdown and loan calculator pages are not localized yet).
+- Services are singletons (factory constructor). Use `debugPrint`, never `print`. Parse typed amounts with `parseAmount` (accepts comma and dot).
 - Lints in `analysis_options.yaml`: const constructors/literals, final fields, `avoid_print`. Use `withValues(alpha:)`, not `withOpacity`.
 - Dark UI per `DESIGN_SYSTEM.md` (accent `#4ECDC4`, background `#14161F`, cards `#1E2432`). `ThemeData` in `main.dart` is still the light default, so pages set colors explicitly.
 - SDK `>=2.19.4 <4.0.0`; package name `fin_wise`.
 
 ## Legacy Layout (v2026.2 — migration only)
 
-Read by `google_sheets_service.dart` on behalf of `migration_service`, which is the only code allowed to import it. Anchors are in `LegacySchema`; row/column positions are load-bearing.
+Read by `google_sheets_service.dart` on behalf of `migration_service`, which is the only code allowed to import it. Row/column positions are load-bearing.
 
 | Sheet | Contents |
 |---|---|
@@ -163,4 +163,6 @@ Migration copies into a fresh template, verifies counts and totals, then renames
 - Tax: no options, short sales, splits, carried losses or dividends (PP OPO). The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals.
 - Personal tax data lives only in `flutter_secure_storage` (`TaxProfileStore`), never in the sheet.
 - The template's currency number formats are hardcoded to €.
+- The in-place upgrade of a sheet without Contributions isn't repeatable if it is interrupted right after that sheet is added; restore the backup.
+- While a past month is still open, purchases of the new month raise Portfolio before they lower Savings.
 - Error handling is basic; raw error strings can surface in snackbars.

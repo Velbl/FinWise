@@ -98,12 +98,6 @@ abstract class AppLocalizations {
     Locale('sr')
   ];
 
-  /// No description provided for @appTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'FinWise'**
-  String get appTitle;
-
   /// No description provided for @navHome.
   ///
   /// In en, this message translates to:
@@ -241,18 +235,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get started'**
   String get commonGetStarted;
-
-  /// No description provided for @commonCreate.
-  ///
-  /// In en, this message translates to:
-  /// **'Create'**
-  String get commonCreate;
-
-  /// No description provided for @commonClose.
-  ///
-  /// In en, this message translates to:
-  /// **'Close'**
-  String get commonClose;
 
   /// No description provided for @commonSort.
   ///
@@ -392,18 +374,6 @@ abstract class AppLocalizations {
   /// **'Name (Z-A)'**
   String get sortNameDesc;
 
-  /// No description provided for @sortValueAsc.
-  ///
-  /// In en, this message translates to:
-  /// **'Value (Low to High)'**
-  String get sortValueAsc;
-
-  /// No description provided for @sortValueDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Value (High to Low)'**
-  String get sortValueDesc;
-
   /// No description provided for @sortProgressAsc.
   ///
   /// In en, this message translates to:
@@ -518,60 +488,6 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
   String catEntryCount(int count);
 
-  /// No description provided for @detailMonthlySavings.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly Savings'**
-  String get detailMonthlySavings;
-
-  /// No description provided for @detailMonthsLeft.
-  ///
-  /// In en, this message translates to:
-  /// **'Months Left'**
-  String get detailMonthsLeft;
-
-  /// No description provided for @detailRemainingAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Remaining Amount'**
-  String get detailRemainingAmount;
-
-  /// No description provided for @detailTargetDate.
-  ///
-  /// In en, this message translates to:
-  /// **'Target Date'**
-  String get detailTargetDate;
-
-  /// No description provided for @detailOutstanding.
-  ///
-  /// In en, this message translates to:
-  /// **'Outstanding'**
-  String get detailOutstanding;
-
-  /// No description provided for @detailMonthlyPayment.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly Payment'**
-  String get detailMonthlyPayment;
-
-  /// No description provided for @detailTotalPaid.
-  ///
-  /// In en, this message translates to:
-  /// **'Total Paid'**
-  String get detailTotalPaid;
-
-  /// No description provided for @detailInterestRate.
-  ///
-  /// In en, this message translates to:
-  /// **'Interest Rate'**
-  String get detailInterestRate;
-
-  /// No description provided for @detailNotSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Not set'**
-  String get detailNotSet;
-
   /// No description provided for @goalDeleteAction.
   ///
   /// In en, this message translates to:
@@ -589,12 +505,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This Month'**
   String get labelThisMonth;
-
-  /// No description provided for @labelTotal.
-  ///
-  /// In en, this message translates to:
-  /// **'Total'**
-  String get labelTotal;
 
   /// No description provided for @labelLastModified.
   ///
@@ -745,18 +655,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'FinWise found a spreadsheet in your Drive with \"FinWise\" in its name, but this version of the app can\'t read it. Update the app, or rename that file if it isn\'t your FinWise sheet, then try again.'**
   String get upgradeUnrecognizedBody;
-
-  /// No description provided for @languageEnglish.
-  ///
-  /// In en, this message translates to:
-  /// **'English'**
-  String get languageEnglish;
-
-  /// No description provided for @languageSerbian.
-  ///
-  /// In en, this message translates to:
-  /// **'Serbian'**
-  String get languageSerbian;
 
   /// No description provided for @onboardWelcomeTitle.
   ///

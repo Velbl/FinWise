@@ -1,6 +1,5 @@
 {
   "@@locale": "en",
-  "appTitle": "FinWise",
 
   "navHome": "Home",
   "navSpending": "Spending",
@@ -27,8 +26,6 @@
   "commonSkip": "Skip",
   "commonContinue": "Continue",
   "commonGetStarted": "Get started",
-  "commonCreate": "Create",
-  "commonClose": "Close",
   "commonSort": "Sort",
 
   "dashNetWorth": "NET WORTH",
@@ -56,8 +53,6 @@
 
   "sortNameAsc": "Name (A-Z)",
   "sortNameDesc": "Name (Z-A)",
-  "sortValueAsc": "Value (Low to High)",
-  "sortValueDesc": "Value (High to Low)",
   "sortProgressAsc": "Progress (Low to High)",
   "sortProgressDesc": "Progress (High to Low)",
   "sortOutstandingAsc": "Outstanding (Low to High)",
@@ -83,20 +78,10 @@
   "catEntryCount": "{count, plural, =1{1 entry} other{{count} entries}}",
   "@catEntryCount": { "placeholders": { "count": { "type": "int" } } },
 
-  "detailMonthlySavings": "Monthly Savings",
-  "detailMonthsLeft": "Months Left",
-  "detailRemainingAmount": "Remaining Amount",
-  "detailTargetDate": "Target Date",
-  "detailOutstanding": "Outstanding",
-  "detailMonthlyPayment": "Monthly Payment",
-  "detailTotalPaid": "Total Paid",
-  "detailInterestRate": "Interest Rate",
-  "detailNotSet": "Not set",
   "goalDeleteAction": "Delete goal",
   "loanDeleteAction": "Delete loan",
 
   "labelThisMonth": "This Month",
-  "labelTotal": "Total",
   "labelLastModified": "Last Modified",
   "labelByCategory": "By category",
 
@@ -130,8 +115,6 @@
   "upgradeUnrecognizedTitle": "Spreadsheet not recognized",
   "upgradeUnrecognizedBody": "FinWise found a spreadsheet in your Drive with \"FinWise\" in its name, but this version of the app can't read it. Update the app, or rename that file if it isn't your FinWise sheet, then try again.",
 
-  "languageEnglish": "English",
-  "languageSerbian": "Serbian",
 
   "onboardWelcomeTitle": "Welcome to FinWise",
   "onboardWelcomeBody": "Track your income, spending, goals and investments — all backed by your own Google Sheet. Let's set up the essentials. You can skip and do this later anytime.",

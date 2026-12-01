@@ -1,4 +1,4 @@
-# Publishing the FinWise Template (Phase 5)
+# Publishing the FinWise Template
 
 How to produce and ship the **pristine public template** — the free product
 a stranger can copy and use end-to-end without the app.
@@ -13,16 +13,21 @@ formulas and empty input rows), so generation = a pristine copy.
    `TemplateService.generateTemplate()` and creates a spreadsheet titled
    *"FinWise (v2026.3 preview)"*.
 3. Open it, rename to **"FinWise Template `<version>`"** (e.g.
-   `FinWise Template 2026.3.0`, matching `TemplateService.templateVersion`).
-4. Optionally run the dev **"Add dashboard charts"** action if charts aren't
-   already present (new templates include them).
+   `FinWise Template 2026.6.0`, matching `TemplateService.templateVersion`).
+4. New templates include the Dashboard charts; the dev **"Add dashboard
+   charts"** action rebuilds them if needed.
+
+A template starts with the month it was generated in as its open month. Set
+Net Worth A2 and Budget A2 to the release month before sharing.
 
 ## 2. Sanity-check before sharing
 - Start Here reads cleanly; **Template version** line matches the release.
 - Settings dropdowns work (currency, categories); category dropdown drives
   the Spending Log.
-- Enter a couple of sample rows in Net Worth / Budget / Spending Log and
-  confirm the Dashboard + charts populate, then **delete the samples**.
+- Enter sample rows in Budget / Spending Log / Contributions and confirm that
+  the open Net Worth month, Dashboard and charts follow, then **clear the
+  sample cells**. Don't delete rows and don't type over the formulas of the
+  open month.
 - Confirm `_App` tab is hidden.
 
 ## 3. Share it
@@ -50,6 +55,8 @@ formulas and empty input rows), so generation = a pristine copy.
 ## 5. Release discipline
 - Bump `TemplateService.templateVersion`, add a `docs/template-changelog.md`
   entry, regenerate, re-share — all in the same change.
+- When the app needs the new layout, raise `SheetSchema.minTemplateVersion` and
+  extend `SheetUpgradeService`, so existing sheets are offered the upgrade.
 - Keep `SheetSchema.version` (schema contract) and `templateVersion`
   (published artifact) in step: a schema change is MAJOR/MINOR and usually
   needs a migration; template-only polish is a PATCH bump.
