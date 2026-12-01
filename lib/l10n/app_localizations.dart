@@ -829,6 +829,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The upgrade did not finish. If a backup is listed below, it holds your data from before the upgrade. You can try again.'**
   String get upgradeInPlaceFailed;
+
+  /// No description provided for @monthCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly update'**
+  String get monthCloseTitle;
+
+  /// No description provided for @monthCloseIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Closes {month} and opens {next}. Check the values before you confirm.'**
+  String monthCloseIntro(String month, String next);
+
+  /// No description provided for @monthCloseIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get monthCloseIncome;
+
+  /// No description provided for @monthCloseFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed expenses'**
+  String get monthCloseFixed;
+
+  /// No description provided for @monthCloseVariable.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable expenses'**
+  String get monthCloseVariable;
+
+  /// No description provided for @monthCloseSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get monthCloseSavings;
+
+  /// No description provided for @monthCloseLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans outstanding'**
+  String get monthCloseLoans;
+
+  /// No description provided for @monthCloseAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get monthCloseAssets;
+
+  /// No description provided for @monthClosePortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get monthClosePortfolio;
+
+  /// No description provided for @monthCloseCorrectSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Correct savings to match the bank'**
+  String get monthCloseCorrectSavings;
+
+  /// No description provided for @monthCloseCorrectSavingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only if your real balance differs from the calculated one.'**
+  String get monthCloseCorrectSavingsHint;
+
+  /// No description provided for @monthCloseBudgetRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget'**
+  String get monthCloseBudgetRow;
+
+  /// No description provided for @monthCloseBudgetCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'New row, same percentages'**
+  String get monthCloseBudgetCopied;
+
+  /// No description provided for @monthCloseBudgetExists.
+  ///
+  /// In en, this message translates to:
+  /// **'Already exists'**
+  String get monthCloseBudgetExists;
+
+  /// No description provided for @monthCloseLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending Log'**
+  String get monthCloseLog;
+
+  /// No description provided for @monthCloseLogDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries removed'**
+  String get monthCloseLogDeleted;
+
+  /// No description provided for @monthCloseLogKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Entries kept'**
+  String get monthCloseLogKept;
+
+  /// No description provided for @monthCloseUndated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} entry without a valid date is kept.} other{{count} entries without a valid date are kept.}}'**
+  String monthCloseUndated(int count);
+
+  /// No description provided for @monthCloseOlder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} entry from an earlier month is kept; it is not part of this month.} other{{count} entries from earlier months are kept; they are not part of this month.}}'**
+  String monthCloseOlder(int count);
+
+  /// No description provided for @monthCloseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {month}'**
+  String monthCloseAction(String month);
+
+  /// No description provided for @monthCloseConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Close {month}?'**
+  String monthCloseConfirmTitle(String month);
+
+  /// No description provided for @monthCloseConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its total is saved in Net Worth and {count} entries are removed from the Spending Log. This can\'t be undone in the app.'**
+  String monthCloseConfirmBody(int count);
+
+  /// No description provided for @monthCloseDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{month} is closed.'**
+  String monthCloseDone(String month);
+
+  /// No description provided for @monthCloseInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'This month is still in progress. You can close it once it has ended.'**
+  String get monthCloseInProgress;
+
+  /// No description provided for @monthCloseNoMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth has no month to close.'**
+  String get monthCloseNoMonth;
+
+  /// No description provided for @monthCloseUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The sheet could not be read. Check your connection and try again.'**
+  String get monthCloseUnreadable;
+
+  /// No description provided for @monthCloseInvalidPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t read this period: {detail}'**
+  String monthCloseInvalidPeriod(String detail);
+
+  /// No description provided for @monthCloseTableFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The {table} table has no free rows.'**
+  String monthCloseTableFull(String table);
+
+  /// No description provided for @monthCloseChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The data changed in the meantime. Check the new values and confirm again.'**
+  String get monthCloseChanged;
+
+  /// No description provided for @monthCloseWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closing the month failed. Reload the page to see whether it was applied.'**
+  String get monthCloseWriteFailed;
+
+  /// No description provided for @monthCloseInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid amounts.'**
+  String get monthCloseInvalidAmount;
 }
 
 class _AppLocalizationsDelegate

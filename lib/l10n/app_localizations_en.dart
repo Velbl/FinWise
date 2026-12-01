@@ -399,4 +399,134 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get upgradeInPlaceFailed =>
       'The upgrade did not finish. If a backup is listed below, it holds your data from before the upgrade. You can try again.';
+
+  @override
+  String get monthCloseTitle => 'Monthly update';
+
+  @override
+  String monthCloseIntro(String month, String next) {
+    return 'Closes $month and opens $next. Check the values before you confirm.';
+  }
+
+  @override
+  String get monthCloseIncome => 'Income';
+
+  @override
+  String get monthCloseFixed => 'Fixed expenses';
+
+  @override
+  String get monthCloseVariable => 'Variable expenses';
+
+  @override
+  String get monthCloseSavings => 'Savings';
+
+  @override
+  String get monthCloseLoans => 'Loans outstanding';
+
+  @override
+  String get monthCloseAssets => 'Assets';
+
+  @override
+  String get monthClosePortfolio => 'Portfolio';
+
+  @override
+  String get monthCloseCorrectSavings => 'Correct savings to match the bank';
+
+  @override
+  String get monthCloseCorrectSavingsHint =>
+      'Only if your real balance differs from the calculated one.';
+
+  @override
+  String get monthCloseBudgetRow => 'Budget';
+
+  @override
+  String get monthCloseBudgetCopied => 'New row, same percentages';
+
+  @override
+  String get monthCloseBudgetExists => 'Already exists';
+
+  @override
+  String get monthCloseLog => 'Spending Log';
+
+  @override
+  String get monthCloseLogDeleted => 'Entries removed';
+
+  @override
+  String get monthCloseLogKept => 'Entries kept';
+
+  @override
+  String monthCloseUndated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries without a valid date are kept.',
+      one: '$count entry without a valid date is kept.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monthCloseOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count entries from earlier months are kept; they are not part of this month.',
+      one:
+          '$count entry from an earlier month is kept; it is not part of this month.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monthCloseAction(String month) {
+    return 'Close $month';
+  }
+
+  @override
+  String monthCloseConfirmTitle(String month) {
+    return 'Close $month?';
+  }
+
+  @override
+  String monthCloseConfirmBody(int count) {
+    return 'Its total is saved in Net Worth and $count entries are removed from the Spending Log. This can\'t be undone in the app.';
+  }
+
+  @override
+  String monthCloseDone(String month) {
+    return '$month is closed.';
+  }
+
+  @override
+  String get monthCloseInProgress =>
+      'This month is still in progress. You can close it once it has ended.';
+
+  @override
+  String get monthCloseNoMonth => 'Net Worth has no month to close.';
+
+  @override
+  String get monthCloseUnreadable =>
+      'The sheet could not be read. Check your connection and try again.';
+
+  @override
+  String monthCloseInvalidPeriod(String detail) {
+    return 'Can\'t read this period: $detail';
+  }
+
+  @override
+  String monthCloseTableFull(String table) {
+    return 'The $table table has no free rows.';
+  }
+
+  @override
+  String get monthCloseChanged =>
+      'The data changed in the meantime. Check the new values and confirm again.';
+
+  @override
+  String get monthCloseWriteFailed =>
+      'Closing the month failed. Reload the page to see whether it was applied.';
+
+  @override
+  String get monthCloseInvalidAmount => 'Enter valid amounts.';
 }

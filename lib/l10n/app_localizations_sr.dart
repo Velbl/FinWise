@@ -400,4 +400,137 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get upgradeInPlaceFailed =>
       'Nadogradnja nije završena. Ako je ispod navedena rezervna kopija, u njoj su podaci od pre nadogradnje. Možete pokušati ponovo.';
+
+  @override
+  String get monthCloseTitle => 'Mesečno ažuriranje';
+
+  @override
+  String monthCloseIntro(String month, String next) {
+    return 'Zatvara $month i otvara $next. Proverite vrednosti pre potvrde.';
+  }
+
+  @override
+  String get monthCloseIncome => 'Prihod';
+
+  @override
+  String get monthCloseFixed => 'Fiksni troškovi';
+
+  @override
+  String get monthCloseVariable => 'Varijabilni troškovi';
+
+  @override
+  String get monthCloseSavings => 'Štednja';
+
+  @override
+  String get monthCloseLoans => 'Preostali dug';
+
+  @override
+  String get monthCloseAssets => 'Imovina';
+
+  @override
+  String get monthClosePortfolio => 'Portfolio';
+
+  @override
+  String get monthCloseCorrectSavings => 'Uskladi štednju sa bankom';
+
+  @override
+  String get monthCloseCorrectSavingsHint =>
+      'Samo ako se stvarno stanje razlikuje od izračunatog.';
+
+  @override
+  String get monthCloseBudgetRow => 'Budžet';
+
+  @override
+  String get monthCloseBudgetCopied => 'Novi red, isti procenti';
+
+  @override
+  String get monthCloseBudgetExists => 'Već postoji';
+
+  @override
+  String get monthCloseLog => 'Dnevnik troškova';
+
+  @override
+  String get monthCloseLogDeleted => 'Uklonjenih stavki';
+
+  @override
+  String get monthCloseLogKept => 'Zadržanih stavki';
+
+  @override
+  String monthCloseUndated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zadržava se $count stavki bez ispravnog datuma.',
+      few: 'Zadržavaju se $count stavke bez ispravnog datuma.',
+      one: 'Zadržava se $count stavka bez ispravnog datuma.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monthCloseOlder(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Zadržava se $count stavki iz ranijih meseci; ne ulaze u ovaj mesec.',
+      few:
+          'Zadržavaju se $count stavke iz ranijih meseci; ne ulaze u ovaj mesec.',
+      one:
+          'Zadržava se $count stavka iz ranijeg meseca; ne ulazi u ovaj mesec.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String monthCloseAction(String month) {
+    return 'Zatvori $month';
+  }
+
+  @override
+  String monthCloseConfirmTitle(String month) {
+    return 'Zatvoriti $month?';
+  }
+
+  @override
+  String monthCloseConfirmBody(int count) {
+    return 'Ukupan iznos se čuva u Net Worth, a iz dnevnika troškova se uklanja stavki: $count. U aplikaciji se ovo ne može poništiti.';
+  }
+
+  @override
+  String monthCloseDone(String month) {
+    return '$month je zatvoren.';
+  }
+
+  @override
+  String get monthCloseInProgress =>
+      'Ovaj mesec još traje. Možete ga zatvoriti kada se završi.';
+
+  @override
+  String get monthCloseNoMonth => 'U Net Worth nema meseca za zatvaranje.';
+
+  @override
+  String get monthCloseUnreadable =>
+      'Tabela nije mogla da se pročita. Proverite vezu i pokušajte ponovo.';
+
+  @override
+  String monthCloseInvalidPeriod(String detail) {
+    return 'Period ne može da se pročita: $detail';
+  }
+
+  @override
+  String monthCloseTableFull(String table) {
+    return 'Tabela $table nema slobodnih redova.';
+  }
+
+  @override
+  String get monthCloseChanged =>
+      'Podaci su se u međuvremenu promenili. Proverite nove vrednosti i potvrdite ponovo.';
+
+  @override
+  String get monthCloseWriteFailed =>
+      'Zatvaranje meseca nije uspelo. Ponovo otvorite stranicu da proverite da li je primenjeno.';
+
+  @override
+  String get monthCloseInvalidAmount => 'Unesite ispravne iznose.';
 }

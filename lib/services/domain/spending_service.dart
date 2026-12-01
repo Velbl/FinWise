@@ -15,8 +15,7 @@ import 'sheet_values.dart';
 ///    log rows are never modified;
 ///  - deleting ([deleteLifeExpenseRow]) structurally removes the category's
 ///    current-month rows, so the result is deterministic;
-///  - the legacy month-end "clear" is a no-op: the sheet's `This Month`
-///    SUMIFS total rolls over by date automatically.
+///  - closing a month removes its entries (see `MonthCloseService`).
 class SpendingService {
   static final SpendingService _instance = SpendingService._internal();
   factory SpendingService() => _instance;
@@ -77,26 +76,6 @@ class SpendingService {
     if (value == null) return null;
     if (value.isEmpty || value.first.isEmpty) return 0.0;
     return asDouble(value.first.first) ?? 0.0;
-  }
-
-  /// Total spending logged in the previous calendar month (the sheet's
-  /// `This Month` total only covers the current month), used for the Home
-  /// dashboard's month-over-month comparison.
-  Future<double?> fetchLastMonthLifeExpenses() async {
-    final entries = await _entries();
-    if (entries == null) return null;
-
-    final now = DateTime.now();
-    final lastMonth = DateTime(now.year, now.month - 1, 1);
-    var total = 0.0;
-    for (final row in entries) {
-      final date = asDate(cellAt(row, _colDate));
-      if (date == null) continue;
-      if (date.year == lastMonth.year && date.month == lastMonth.month) {
-        total += asDouble(cellAt(row, _colAmount)) ?? 0;
-      }
-    }
-    return total;
   }
 
   /// Individual current-month log entries (newest first), preserving each
@@ -232,10 +211,6 @@ class SpendingService {
     if (loc == null) return false;
     return _client.deleteRows(loc.sheetId, loc.startRow + 1 + rowOffset, 1);
   }
-
-  /// Month-end reset is implicit in v3 (the log keeps real dates and the
-  /// month total filters by date), so there is nothing to clear.
-  Future<bool> clearLifeExpensesTable() async => true;
 
   Future<bool> _append(List<List<Object?>> rows) async {
     final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);

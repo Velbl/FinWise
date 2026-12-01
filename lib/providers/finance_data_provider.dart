@@ -86,11 +86,6 @@ class FinanceDataProvider with ChangeNotifier {
   DateTime? _budgetPlanDataTimestamp;
   bool _isLoadingBudgetPlan = false;
 
-  // Monthly Update Data
-  Map<String, dynamic>? _monthlyUpdateData;
-  DateTime? _monthlyUpdateDataTimestamp;
-  bool _isLoadingMonthlyUpdate = false;
-
   // Getters
   List<NetworthData>? get networthData => _networthData;
   bool get isLoadingNetworthData => _isLoadingNetworthData;
@@ -126,9 +121,6 @@ class FinanceDataProvider with ChangeNotifier {
   Map<String, dynamic>? get budgetPlanData => _budgetPlanData;
   Map<String, dynamic>? get previousMonthPlan => _previousMonthPlan;
   bool get isLoadingBudgetPlan => _isLoadingBudgetPlan;
-
-  Map<String, dynamic>? get monthlyUpdateData => _monthlyUpdateData;
-  bool get isLoadingMonthlyUpdate => _isLoadingMonthlyUpdate;
 
   // Derived getters
   double? get currentIncome {
@@ -447,30 +439,6 @@ class FinanceDataProvider with ChangeNotifier {
     }
   }
 
-  /// Load monthly update data with caching
-  Future<void> loadMonthlyUpdateData({bool forceRefresh = false}) async {
-    if (!forceRefresh && _isCacheValid(_monthlyUpdateDataTimestamp)) {
-      return;
-    }
-
-    if (_isLoadingMonthlyUpdate) return;
-
-    _isLoadingMonthlyUpdate = true;
-    notifyListeners();
-
-    try {
-      final data = await _sheetsService.fetchCurrentMonthNetworth();
-      _monthlyUpdateData = data;
-      _monthlyUpdateDataTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading monthly update data: $e');
-      rethrow;
-    } finally {
-      _isLoadingMonthlyUpdate = false;
-      notifyListeners();
-    }
-  }
-
   /// Load all analytics data (for Analytics page)
   Future<void> loadAnalyticsData({bool forceRefresh = false}) async {
     await Future.wait([
@@ -482,6 +450,16 @@ class FinanceDataProvider with ChangeNotifier {
       loadInvestmentHistory(forceRefresh: forceRefresh),
     ]);
   }
+
+  /// Reload everything that depends on the open month.
+  Future<void> reloadMonth() => Future.wait([
+        loadAnalyticsData(forceRefresh: true),
+        loadBudgetPlan(forceRefresh: true),
+        loadLifeExpensesTable(forceRefresh: true),
+        loadFixedExpenses(forceRefresh: true),
+        loadGoals(forceRefresh: true),
+        loadLoans(forceRefresh: true),
+      ]);
 
   /// Invalidate specific cache when data is modified
   void invalidateNetworthData() {
@@ -522,13 +500,6 @@ class FinanceDataProvider with ChangeNotifier {
     invalidateNetworthData();
   }
 
-  void invalidateMonthlyUpdate() {
-    _monthlyUpdateDataTimestamp = null;
-    // Also invalidate networth and other related data
-    invalidateNetworthData();
-    invalidateBudgetPlan();
-  }
-
   /// Clear all cache
   void clearAllCache() {
     _networthData = null;
@@ -559,8 +530,6 @@ class FinanceDataProvider with ChangeNotifier {
     _budgetPlanData = null;
     _previousMonthPlan = null;
     _budgetPlanDataTimestamp = null;
-    _monthlyUpdateData = null;
-    _monthlyUpdateDataTimestamp = null;
     notifyListeners();
   }
 

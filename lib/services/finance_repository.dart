@@ -8,6 +8,8 @@ import 'domain/budget_service.dart';
 import 'domain/fixed_expenses_service.dart';
 import 'domain/goals_service.dart';
 import 'domain/loans_service.dart';
+import 'domain/month_close.dart';
+import 'domain/month_close_service.dart';
 import 'domain/net_worth_service.dart';
 import 'domain/portfolio_service.dart';
 import 'domain/projection_service.dart';
@@ -32,6 +34,7 @@ class FinanceRepository {
   final SheetsClient client = SheetsClient();
 
   final NetWorthService _netWorth = NetWorthService();
+  final MonthCloseService _monthClose = MonthCloseService();
   final BudgetService _budget = BudgetService();
   final SpendingService _spending = SpendingService();
   final FixedExpensesService _fixedExpenses = FixedExpensesService();
@@ -64,30 +67,24 @@ class FinanceRepository {
   Future<List<NetworthData>?> fetchNetworthData() =>
       _netWorth.fetchNetworthData();
 
-  Future<Map<String, dynamic>?> fetchCurrentMonthNetworth() =>
-      _netWorth.fetchCurrentMonthNetworth();
-
-  Future<Map<String, Map<String, double>>?> calculateNetworthDifferences({
-    required double savings,
-    required double assets,
-    required double portfolio,
-    required double lifeExpenses,
-    required double fixedExpenses,
+  /// What closing the open month would do (see [MonthClosePlan]).
+  Future<MonthClosePlan> previewMonthClose({
+    double? savings,
+    double? portfolio,
+    double? assets,
   }) =>
-      _netWorth.calculateNetworthDifferences(
-        savings: savings,
-        assets: assets,
-        portfolio: portfolio,
-        lifeExpenses: lifeExpenses,
-        fixedExpenses: fixedExpenses,
-      );
+      _monthClose.plan(
+          savings: savings, portfolio: portfolio, assets: assets);
 
-  Future<bool> clearNetworthReferences(
-          Map<String, Map<String, double>>? differences) =>
-      _netWorth.clearNetworthReferences(differences);
-
-  Future<bool> addNewMonthColumn(String newMonthPeriod) =>
-      _netWorth.addNewMonthColumn(newMonthPeriod);
+  /// Close the month the user reviewed; null on success.
+  Future<MonthCloseBlock?> closeMonth(
+    MonthClosePlan reviewed, {
+    double? savings,
+    double? portfolio,
+    double? assets,
+  }) =>
+      _monthClose.close(reviewed,
+          savings: savings, portfolio: portfolio, assets: assets);
 
   // -------------------------------------------------------------------
   // Incomes / budget plan
@@ -136,8 +133,11 @@ class FinanceRepository {
   Future<double?> fetchActualLifeExpenses() =>
       _spending.fetchActualLifeExpenses();
 
-  Future<double?> fetchLastMonthLifeExpenses() =>
-      _spending.fetchLastMonthLifeExpenses();
+  /// Spending of the previous calendar month, from Net Worth.
+  Future<double?> fetchLastMonthLifeExpenses() {
+    final now = DateTime.now();
+    return _netWorth.variableExpensesOf(DateTime(now.year, now.month - 1));
+  }
 
   Future<List<Map<String, dynamic>>?> fetchLifeExpensesTable() =>
       _spending.fetchLifeExpensesTable();
@@ -151,8 +151,6 @@ class FinanceRepository {
     Map<String, DateTime?>? timestamps,
   }) =>
       _spending.updateLifeExpensesTableBatch(expenses, timestamps: timestamps);
-
-  Future<bool> clearLifeExpensesTable() => _spending.clearLifeExpensesTable();
 
   Future<String?> fetchLifeExpensesTimestamp() =>
       _spending.fetchLifeExpensesTimestamp();
@@ -274,13 +272,6 @@ class FinanceRepository {
 
   Future<double?> resolveTickerPrice(String ticker) =>
       _portfolio.resolveTickerPrice(ticker);
-
-  // -------------------------------------------------------------------
-  // Performance — entirely formula-driven in v2026.3 (rows activate as Net
-  // Worth periods appear), so there is nothing to write.
-  // -------------------------------------------------------------------
-
-  Future<bool> updatePerformanceTable([String? newPeriod]) async => true;
 
   // -------------------------------------------------------------------
   // Projection (compounding)

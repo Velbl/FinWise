@@ -1,0 +1,311 @@
+import 'live_month.dart';
+import 'sheet_values.dart';
+
+/// Why a month can't be closed.
+enum MonthCloseBlock {
+  /// The sheet (or a range in it) could not be read.
+  unreadable,
+
+  /// Net Worth has no month to close.
+  noMonth,
+
+  /// A Period cell isn't a month; see [MonthClosePlan.detail].
+  invalidPeriod,
+
+  /// The open month hasn't ended yet.
+  inProgress,
+
+  /// Net Worth or Budget has no free row left.
+  tableFull,
+
+  /// The data changed after the preview; it must be reviewed again.
+  changed,
+
+  /// Google Sheets rejected the update; nothing was changed.
+  writeFailed,
+}
+
+/// Everything closing the open month writes, computed without any API call.
+/// Row indices are zero-based within the table's data rows.
+class MonthClosePlan {
+  final MonthCloseBlock? blocked;
+  final String detail;
+
+  /// Month being closed, and the Net Worth row it lives in.
+  final DateTime month;
+  final int index;
+
+  // Frozen values of the closed month.
+  final double income;
+  final double savings;
+
+  /// Savings as computed, before a manual correction.
+  final double computedSavings;
+  final double portfolio;
+  final double assets;
+  final double fixed;
+  final double variable;
+  final double loans;
+
+  /// Income configured for the next month.
+  final double nextIncome;
+
+  /// Budget row to add, or null when the next month already has one.
+  final int? budgetIndex;
+
+  /// Savings %, investments % and fixed % of the new Budget row.
+  final List<double> budgetPercents;
+
+  /// Spending Log after the cleanup: rows of [Date, Category, Description,
+  /// Amount] as read, from the first data row down.
+  final List<List<Object>> keptEntries;
+
+  /// Rows the log occupied before the cleanup (all get rewritten).
+  final int logRows;
+  final int deletedEntries;
+
+  /// Kept entries that need the user's attention.
+  final int undatedEntries;
+  final int olderEntries;
+
+  const MonthClosePlan({
+    required this.month,
+    required this.index,
+    required this.income,
+    required this.savings,
+    required this.computedSavings,
+    required this.portfolio,
+    required this.assets,
+    required this.fixed,
+    required this.variable,
+    required this.loans,
+    required this.nextIncome,
+    required this.budgetIndex,
+    required this.budgetPercents,
+    required this.keptEntries,
+    required this.logRows,
+    required this.deletedEntries,
+    required this.undatedEntries,
+    required this.olderEntries,
+  })  : blocked = null,
+        detail = '';
+
+  MonthClosePlan.blocked(this.blocked, {this.detail = '', DateTime? month})
+      : month = month ?? DateTime(1970),
+        index = 0,
+        income = 0,
+        savings = 0,
+        computedSavings = 0,
+        portfolio = 0,
+        assets = 0,
+        fixed = 0,
+        variable = 0,
+        loans = 0,
+        nextIncome = 0,
+        budgetIndex = null,
+        budgetPercents = const [],
+        keptEntries = const [],
+        logRows = 0,
+        deletedEntries = 0,
+        undatedEntries = 0,
+        olderEntries = 0;
+
+  DateTime get next => nextMonth(month);
+
+  double get netWorth => savings + portfolio + assets - loans;
+
+  /// Whether [other] would write the same thing the user reviewed.
+  bool sameOutcome(MonthClosePlan other) {
+    // Live prices move between preview and confirmation; everything that
+    // decides what gets deleted or summed must match.
+    bool near(double a, double b) => (a - b).abs() < 0.005;
+    return blocked == other.blocked &&
+        month == other.month &&
+        index == other.index &&
+        near(income, other.income) &&
+        near(savings, other.savings) &&
+        near(fixed, other.fixed) &&
+        near(variable, other.variable) &&
+        deletedEntries == other.deletedEntries &&
+        keptEntries.length == other.keptEntries.length;
+  }
+}
+
+/// [netWorth], [budget] and [log] are data rows read unformatted. The
+/// overrides replace the sheet's value of the closing month.
+MonthClosePlan buildMonthClosePlan({
+  required List<List<dynamic>> netWorth,
+  required List<List<dynamic>> budget,
+  required List<List<dynamic>> log,
+  required double monthlyIncome,
+  required int netWorthCapacity,
+  required int budgetCapacity,
+  required DateTime now,
+  double? savings,
+  double? portfolio,
+  double? assets,
+}) {
+  final months = netWorth.take(firstFreeIndex(netWorth)).toList();
+  if (months.isEmpty) return MonthClosePlan.blocked(MonthCloseBlock.noMonth);
+  final row = months.last;
+  final month = parsePeriod(row[0]);
+  if (month == null) {
+    return MonthClosePlan.blocked(
+      MonthCloseBlock.invalidPeriod,
+      detail: 'Net Worth ${months.length + 1}: "${asText(row[0])}"',
+    );
+  }
+  final next = nextMonth(month);
+  if (now.isBefore(next)) {
+    return MonthClosePlan.blocked(MonthCloseBlock.inProgress, month: month);
+  }
+  if (months.length >= netWorthCapacity) {
+    return MonthClosePlan.blocked(MonthCloseBlock.tableFull,
+        detail: 'Net Worth', month: month);
+  }
+
+  final budgetRows = budget.take(firstFreeIndex(budget)).toList();
+  var hasNextBudget = false;
+  for (var i = 0; i < budgetRows.length; i++) {
+    final period = parsePeriod(budgetRows[i][0]);
+    if (period == null) {
+      return MonthClosePlan.blocked(
+        MonthCloseBlock.invalidPeriod,
+        detail: 'Budget ${i + 2}: "${asText(budgetRows[i][0])}"',
+        month: month,
+      );
+    }
+    if (period == next) hasNextBudget = true;
+  }
+  if (!hasNextBudget && budgetRows.length >= budgetCapacity) {
+    return MonthClosePlan.blocked(MonthCloseBlock.tableFull,
+        detail: 'Budget', month: month);
+  }
+
+  double value(List<dynamic> cells, int col) =>
+      asDouble(cellAt(cells, col)) ?? 0;
+
+  var variable = 0.0;
+  var deleted = 0;
+  var undated = 0;
+  var older = 0;
+  var lastUsed = 0;
+  final kept = <List<Object>>[];
+  for (var i = 0; i < log.length; i++) {
+    final cells = [for (var c = 0; c < 4; c++) cellAt(log[i], c)];
+    if (cells.every(isBlank)) continue;
+    lastUsed = i + 1;
+    final date = asDate(cells[0]);
+    if (date != null && sameMonth(date, month)) {
+      variable += value(cells, 3);
+      deleted++;
+      continue;
+    }
+    if (date == null) {
+      undated++;
+    } else if (date.isBefore(month)) {
+      older++;
+    }
+    kept.add([for (final cell in cells) (cell as Object?) ?? '']);
+  }
+
+  // The sheet's Savings already subtracts its own variable total, which skips
+  // dates typed as text; use the total that is actually written.
+  final computed = value(row, 2) + value(row, 6) - variable;
+
+  return MonthClosePlan(
+    month: month,
+    index: months.length - 1,
+    income: value(row, 1),
+    savings: savings ?? computed,
+    computedSavings: computed,
+    portfolio: portfolio ?? value(row, 3),
+    assets: assets ?? value(row, 4),
+    fixed: value(row, 5),
+    variable: variable,
+    loans: value(row, 8),
+    nextIncome: monthlyIncome,
+    budgetIndex: hasNextBudget ? null : budgetRows.length,
+    budgetPercents: [
+      for (final col in const [2, 4, 6])
+        budgetRows.isEmpty ? 0 : value(budgetRows.last, col),
+    ],
+    keptEntries: kept,
+    logRows: lastUsed,
+    deletedEntries: deleted,
+    undatedEntries: undated,
+    olderEntries: older,
+  );
+}
+
+/// One block of cells of the atomic update: numbers, text, or formulas
+/// (text starting with '=', unless [literal]). Empty text clears the cell.
+class CellBlock {
+  final String range;
+  final int row; // zero-based data row
+  final int col; // zero-based table column
+  final List<List<Object>> values;
+  final bool literal;
+  const CellBlock(this.range, this.row, this.col, this.values,
+      {this.literal = false});
+}
+
+/// The plan as cell writes. Savings of the new month starts from the frozen
+/// row above it, so the order inside the batch doesn't matter.
+List<CellBlock> monthCloseWrites(
+  MonthClosePlan plan, {
+  required String netWorthRange,
+  required String budgetRange,
+  required String logRange,
+  required int netWorthFirstRow1,
+}) {
+  final newIndex = plan.index + 1;
+  final newRow1 = netWorthFirstRow1 + newIndex;
+  final month = dateSerial(plan.next);
+  final budgetIndex = plan.budgetIndex;
+  return [
+    // Closed month: values only.
+    CellBlock(netWorthRange, plan.index, 1, [
+      [
+        plan.income,
+        plan.savings,
+        plan.portfolio,
+        plan.assets,
+        plan.fixed,
+        plan.variable,
+      ],
+    ]),
+    CellBlock(netWorthRange, plan.index, 8, [
+      [plan.loans],
+    ]),
+    // New open month: live formulas.
+    CellBlock(netWorthRange, newIndex, 0, [
+      [
+        month,
+        ...LiveMonth.inputs(newRow1,
+            income: plan.nextIncome, assets: plan.assets),
+      ],
+    ]),
+    CellBlock(netWorthRange, newIndex, 8, const [
+      [LiveMonth.loans],
+    ]),
+    if (budgetIndex != null) ...[
+      CellBlock(budgetRange, budgetIndex, 0, [
+        [month, plan.nextIncome, plan.budgetPercents[0]],
+      ]),
+      CellBlock(budgetRange, budgetIndex, 4, [
+        [plan.budgetPercents[1]],
+      ]),
+      CellBlock(budgetRange, budgetIndex, 6, [
+        [plan.budgetPercents[2]],
+      ]),
+    ],
+    if (plan.logRows > 0)
+      CellBlock(logRange, 0, 0, [
+        for (var i = 0; i < plan.logRows; i++)
+          i < plan.keptEntries.length
+              ? plan.keptEntries[i]
+              : const ['', '', '', ''],
+      ], literal: true),
+  ];
+}
