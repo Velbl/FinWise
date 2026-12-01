@@ -3,6 +3,7 @@ import 'package:googleapis/sheets/v4.dart' as sheets;
 import '../../models/portfolio_data.dart';
 import '../sheet_schema.dart';
 import '../sheets_client.dart';
+import 'ledger.dart';
 import 'sheet_values.dart';
 
 /// v2026.3 Portfolio sheet access (named ranges `Portfolio_Table`,
@@ -146,7 +147,24 @@ class PortfolioService {
     final row = loc.firstDataRow1 + index;
 
     final hasTicker = !isBlank(cellAt(rows[index], _colTicker));
+    // Units and Invested are looked up by name, so the ledger follows a rename.
+    final ledgerCells = <String, List<List<Object?>>>{};
+    if (updatedInvestment.name != oldName) {
+      final ledger =
+          await _client.namedRange(SheetSchema.rangeContributionsTable);
+      final entries = await _contributionRows();
+      if (ledger == null || entries == null) return false;
+      for (var i = 0; i < entries.length; i++) {
+        if (asText(cellAt(entries[i], 1)) != oldName) continue;
+        final entryRow = ledger.firstDataRow1 + i;
+        ledgerCells[ledger.a1(
+            row1: entryRow, row2: entryRow, col1: 1, col2: 1)] = [
+          [updatedInvestment.name],
+        ];
+      }
+    }
     return _client.writeBatch({
+      ...ledgerCells,
       loc.a1(row1: row, row2: row, col1: _colName, col2: _colName): [
         [updatedInvestment.name],
       ],
@@ -228,37 +246,103 @@ class PortfolioService {
     return rows.length <= 1 ? <List<dynamic>>[] : rows.skip(1).toList();
   }
 
-  /// Append one raw ledger entry: Date | Holding | Amount | Units | Price |
-  /// Commission. Amount (total cash incl. commission) and units are signed
-  /// (negative = a sale/withdrawal); price & commission are positive and
-  /// stored for the tax blotter. The caller supplies exact figures.
-  Future<bool> appendLedgerEntry({
-    required String holding,
-    required double amountEur,
-    required double units,
-    double price = 0,
-    double commission = 0,
-    DateTime? date,
-  }) async {
+  /// All readable ledger rows, in sheet order; null when unreadable.
+  Future<List<LedgerTrade>?> fetchLedger() async {
+    final rows = await _contributionRows();
+    return rows
+        ?.map(LedgerTrade.fromRow)
+        .whereType<LedgerTrade>()
+        .toList(growable: false);
+  }
+
+  /// Append one entry and bring the Realized Profit column up to date.
+  Future<bool> appendLedgerEntry(LedgerTrade trade) async {
     final loc = await _client.namedRange(SheetSchema.rangeContributionsTable);
     final rows = await _contributionRows();
     if (loc == null || rows == null) return false;
     final index = firstFreeIndex(rows);
     if (index >= loc.dataRowCount) return false; // ledger full
-    final firstFree = loc.firstDataRow1 + index;
-    return _client.write(
-      loc.a1(row1: firstFree, row2: firstFree, col1: 0, col2: 5),
-      [
-        [
-          dateOut(date ?? DateTime.now()),
-          holding,
-          amountEur,
-          units,
-          price,
-          commission
-        ],
+
+    final trades = [
+      for (var i = 0; i < index; i++) LedgerTrade.fromRow(rows[i]),
+      trade,
+    ];
+    final row = loc.firstDataRow1 + index;
+    return _client.writeBatch({
+      loc.a1(row1: row, row2: row, col1: 0, col2: 5): [trade.mainCells],
+      loc.a1(row1: row, row2: row, col1: 8, col2: 11): [trade.originalCells],
+      ..._profitColumn(loc, trades),
+    });
+  }
+
+  /// Add [trades], dropping existing rows of [replacedHoldings] (compared
+  /// case-insensitively). The rest of the ledger keeps its order.
+  Future<bool> importTrades(
+    List<LedgerTrade> trades, {
+    Set<String> replacedHoldings = const {},
+  }) async {
+    final loc = await _client.namedRange(SheetSchema.rangeContributionsTable);
+    final rows = await _contributionRows();
+    if (loc == null || rows == null) return false;
+
+    final replaced = {for (final name in replacedHoldings) name.toLowerCase()};
+    final kept = [
+      for (final row in rows)
+        if (!rowIsEmpty(row) &&
+            !replaced.contains(asText(cellAt(row, 1)).toLowerCase()))
+          row,
+    ];
+    final count = kept.length + trades.length;
+    if (count > loc.dataRowCount) return false; // ledger full
+
+    // Every previously used row is rewritten, so removed ones end up blank.
+    final height = count > rows.length ? count : rows.length;
+    List<Object> cells(int i, int from, int to) {
+      if (i < kept.length) {
+        return [
+          for (var c = from; c <= to; c++) (cellAt(kept[i], c) as Object?) ?? '',
+        ];
+      }
+      if (i < count) {
+        final trade = trades[i - kept.length];
+        return from == 0 ? trade.mainCells : trade.originalCells;
+      }
+      return [for (var c = from; c <= to; c++) ''];
+    }
+
+    String range(int from, int to) => loc.a1(
+          row1: loc.firstDataRow1,
+          row2: loc.firstDataRow1 + height - 1,
+          col1: from,
+          col2: to,
+        );
+    if (height == 0) return true;
+    return _client.writeBatch({
+      range(0, 5): [for (var i = 0; i < height; i++) cells(i, 0, 5)],
+      range(8, 11): [for (var i = 0; i < height; i++) cells(i, 8, 11)],
+      ..._profitColumn(loc, [
+        for (final row in kept) LedgerTrade.fromRow(row),
+        ...trades,
+        for (var i = count; i < height; i++) null,
+      ]),
+    });
+  }
+
+  Map<String, List<List<Object?>>> _profitColumn(
+    NamedRangeLocation loc,
+    List<LedgerTrade?> rows,
+  ) {
+    if (rows.isEmpty) return const {};
+    return {
+      loc.a1(
+        row1: loc.firstDataRow1,
+        row2: loc.firstDataRow1 + rows.length - 1,
+        col1: 7,
+        col2: 7,
+      ): [
+        for (final profit in realizedProfits(rows)) [profit],
       ],
-    );
+    };
   }
 
   /// Total contributed across all holdings in the current calendar month —

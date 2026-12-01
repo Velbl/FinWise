@@ -5,9 +5,14 @@ import '../providers/finance_data_provider.dart';
 import '../models/portfolio_data.dart';
 import '../models/analytics_data.dart';
 import '../services/finance_repository.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
+import '../services/domain/ledger.dart';
+import '../utils/amount_input.dart';
 import '../widgets/settings_button.dart';
 import 'compounding_page.dart';
+import 'contributions_page.dart';
+import 'segmented_domain_page.dart';
 
 class PortfolioPage extends StatefulWidget {
   /// When true, renders without its own AppBar so it can sit inside a
@@ -21,7 +26,8 @@ class PortfolioPage extends StatefulWidget {
   State<PortfolioPage> createState() => _PortfolioPageState();
 }
 
-class _PortfolioPageState extends State<PortfolioPage> {
+class _PortfolioPageState extends State<PortfolioPage>
+    implements SegmentActionHost {
   final FinanceRepository _sheetsService = FinanceRepository();
   PortfolioData? _portfolioData;
   double _investedThisMonth = 0.0;
@@ -53,6 +59,26 @@ class _PortfolioPageState extends State<PortfolioPage> {
       provider.loadNetworthData();
       provider.loadInvestmentHistory();
     });
+  }
+
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) => [
+        IconButton(
+          icon: const Icon(Icons.receipt_long, color: Colors.white),
+          tooltip: AppLocalizations.of(context).ledgerTitle,
+          onPressed: _openLedger,
+        ),
+      ];
+
+  Future<void> _openLedger() async {
+    final provider = context.read<FinanceDataProvider>();
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const ContributionsPage()),
+    );
+    if (changed != true) return;
+    provider.invalidatePortfolio();
+    if (mounted) await _loadPortfolioData();
   }
 
   Future<void> _loadPortfolioData() async {
@@ -122,7 +148,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
     String? error;
 
     double? parse(TextEditingController c) =>
-        double.tryParse(c.text.trim().replaceAll(',', '.'));
+        parseAmount(c.text);
     String two(int n) => n.toString().padLeft(2, '0');
 
     InputDecoration deco(String label, {String? hint, String? prefix}) =>
@@ -225,6 +251,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         ],
                       ),
                     ),
+                  ),
+                  Text(
+                    AppLocalizations.of(context).ledgerOpenMonthHint,
+                    style: const TextStyle(
+                        color: Color(0xFF9CA3AF), fontSize: 12),
                   ),
                   const SizedBox(height: 8),
                   if (hasTicker) ...[
@@ -408,14 +439,17 @@ class _PortfolioPageState extends State<PortfolioPage> {
       if (!created) return false;
       final netEur = settings.convertToEur(netDisplay);
       final commissionEur = settings.convertToEur(commission);
-      await _sheetsService.appendLedgerEntry(
+      await _sheetsService.appendLedgerEntry(LedgerTrade(
         holding: name,
-        amountEur: netEur + commissionEur,
+        amount: netEur + commissionEur,
         units: u,
-        price: u != 0 ? netEur / u : 0,
+        price: netEur / u,
         commission: commissionEur,
         date: date,
-      );
+        currency: settings.currency.code,
+        originalPrice: netDisplay / u,
+        originalCommission: commission,
+      ));
     } else {
       if (manualValue == null || manualValue < 0) return null;
       final valueEur = settings.convertToEur(manualValue);
@@ -424,12 +458,12 @@ class _PortfolioPageState extends State<PortfolioPage> {
           .addInvestment(PortfolioInvestment(name: name, balance: valueEur));
       if (!created) return false;
       if (costEur > 0) {
-        await _sheetsService.appendLedgerEntry(
+        await _sheetsService.appendLedgerEntry(LedgerTrade(
           holding: name,
-          amountEur: costEur,
+          amount: costEur,
           units: 0,
           date: date,
-        );
+        ));
       }
     }
 
@@ -686,7 +720,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
     String? error;
 
     double? parse(TextEditingController c) =>
-        double.tryParse(c.text.trim().replaceAll(',', '.'));
+        parseAmount(c.text);
 
     InputDecoration deco(String label, {String? prefix, String? suffix}) =>
         InputDecoration(
@@ -940,14 +974,17 @@ class _PortfolioPageState extends State<PortfolioPage> {
       // net − commission (proceeds), stored negative to reduce the position.
       final amountEur =
           isBuy ? netEur + commissionEur : -(netEur - commissionEur);
-      final ok = await _sheetsService.appendLedgerEntry(
+      final ok = await _sheetsService.appendLedgerEntry(LedgerTrade(
         holding: investment.name,
-        amountEur: amountEur,
+        amount: amountEur,
         units: isBuy ? units : -units,
         price: priceEur,
         commission: commissionEur,
         date: date,
-      );
+        currency: units != 0 ? settings.currency.code : '',
+        originalPrice: units != 0 ? netDisplay / units : 0,
+        originalCommission: commissionDisplay,
+      ));
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
       if (!ok) {

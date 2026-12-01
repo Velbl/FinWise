@@ -1171,6 +1171,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This row is calculated from Loans or Goals and can\'t be edited here.'**
   String get fixedAutoRow;
+
+  /// No description provided for @ledgerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Contributions'**
+  String get ledgerTitle;
+
+  /// No description provided for @ledgerEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No purchases or sales yet.'**
+  String get ledgerEmpty;
+
+  /// No description provided for @ledgerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Contributions could not be loaded.'**
+  String get ledgerFailed;
+
+  /// No description provided for @ledgerProfitYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Realized in {year}'**
+  String ledgerProfitYear(String year);
+
+  /// No description provided for @ledgerProfitAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Realized in total'**
+  String get ledgerProfitAll;
+
+  /// No description provided for @ledgerNoPurchase.
+  ///
+  /// In en, this message translates to:
+  /// **'no profit'**
+  String get ledgerNoPurchase;
+
+  /// No description provided for @ledgerNoPurchaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The ledger has too few purchased units for this sale, so its profit is unknown.'**
+  String get ledgerNoPurchaseHint;
+
+  /// No description provided for @ledgerOpenMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A purchase dated in the current month is taken from Savings. For a holding you already own, pick the date you bought it.'**
+  String get ledgerOpenMonthHint;
 }
 
 class _AppLocalizationsDelegate

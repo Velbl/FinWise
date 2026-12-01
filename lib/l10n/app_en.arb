@@ -214,5 +214,14 @@
   "categoryMoveTo": "Move entries to {name}",
   "@categoryMoveTo": {"placeholders":{"name":{"type":"String"}}},
   "categorySaveFirst": "Save your changes first.",
-  "fixedAutoRow": "This row is calculated from Loans or Goals and can't be edited here."
+  "fixedAutoRow": "This row is calculated from Loans or Goals and can't be edited here.",
+  "ledgerTitle": "Contributions",
+  "ledgerEmpty": "No purchases or sales yet.",
+  "ledgerFailed": "Contributions could not be loaded.",
+  "ledgerProfitYear": "Realized in {year}",
+  "@ledgerProfitYear": {"placeholders":{"year":{"type":"String"}}},
+  "ledgerProfitAll": "Realized in total",
+  "ledgerNoPurchase": "no profit",
+  "ledgerNoPurchaseHint": "The ledger has too few purchased units for this sale, so its profit is unknown.",
+  "ledgerOpenMonthHint": "A purchase dated in the current month is taken from Savings. For a holding you already own, pick the date you bought it."
 }

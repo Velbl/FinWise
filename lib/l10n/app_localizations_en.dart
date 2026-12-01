@@ -627,4 +627,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get fixedAutoRow =>
       'This row is calculated from Loans or Goals and can\'t be edited here.';
+
+  @override
+  String get ledgerTitle => 'Contributions';
+
+  @override
+  String get ledgerEmpty => 'No purchases or sales yet.';
+
+  @override
+  String get ledgerFailed => 'Contributions could not be loaded.';
+
+  @override
+  String ledgerProfitYear(String year) {
+    return 'Realized in $year';
+  }
+
+  @override
+  String get ledgerProfitAll => 'Realized in total';
+
+  @override
+  String get ledgerNoPurchase => 'no profit';
+
+  @override
+  String get ledgerNoPurchaseHint =>
+      'The ledger has too few purchased units for this sale, so its profit is unknown.';
+
+  @override
+  String get ledgerOpenMonthHint =>
+      'A purchase dated in the current month is taken from Savings. For a holding you already own, pick the date you bought it.';
 }

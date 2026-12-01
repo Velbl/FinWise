@@ -201,5 +201,13 @@
   "categoryKeepName": "Ostavi stavke kakve jesu",
   "categoryMoveTo": "Prebaci stavke u {name}",
   "categorySaveFirst": "Prvo sačuvajte izmene.",
-  "fixedAutoRow": "Ovaj red se računa iz kredita ili ciljeva i ovde se ne menja."
+  "fixedAutoRow": "Ovaj red se računa iz kredita ili ciljeva i ovde se ne menja.",
+  "ledgerTitle": "Uplate i prodaje",
+  "ledgerEmpty": "Još nema kupovina ni prodaja.",
+  "ledgerFailed": "Uplate nisu mogle da se učitaju.",
+  "ledgerProfitYear": "Zarada u {year}.",
+  "ledgerProfitAll": "Ukupna zarada",
+  "ledgerNoPurchase": "bez zarade",
+  "ledgerNoPurchaseHint": "U evidenciji nema dovoljno kupljenih jedinica za ovu prodaju, pa zarada nije poznata.",
+  "ledgerOpenMonthHint": "Kupovina sa datumom u tekućem mesecu skida se sa štednje. Za investiciju koju već imate izaberite datum kada ste je kupili."
 }

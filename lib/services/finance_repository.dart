@@ -8,6 +8,7 @@ import 'domain/budget_service.dart';
 import 'domain/categories_service.dart';
 import 'domain/fixed_expenses_service.dart';
 import 'domain/goals_service.dart';
+import 'domain/ledger.dart';
 import 'domain/loans_service.dart';
 import 'domain/month_close.dart';
 import 'domain/month_close_service.dart';
@@ -282,22 +283,17 @@ class FinanceRepository {
   Future<bool> deleteInvestment(PortfolioInvestment investment) =>
       _portfolio.deleteInvestment(investment);
 
-  Future<bool> appendLedgerEntry({
-    required String holding,
-    required double amountEur,
-    required double units,
-    double price = 0,
-    double commission = 0,
-    DateTime? date,
+  /// The Contributions ledger in sheet order; null when unreadable.
+  Future<List<LedgerTrade>?> fetchLedger() => _portfolio.fetchLedger();
+
+  Future<bool> appendLedgerEntry(LedgerTrade trade) =>
+      _portfolio.appendLedgerEntry(trade);
+
+  Future<bool> importTrades(
+    List<LedgerTrade> trades, {
+    Set<String> replacedHoldings = const {},
   }) =>
-      _portfolio.appendLedgerEntry(
-        holding: holding,
-        amountEur: amountEur,
-        units: units,
-        price: price,
-        commission: commission,
-        date: date,
-      );
+      _portfolio.importTrades(trades, replacedHoldings: replacedHoldings);
 
   Future<double> fetchContributionsThisMonth() =>
       _portfolio.fetchContributionsThisMonth();

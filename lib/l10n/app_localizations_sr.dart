@@ -633,4 +633,32 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get fixedAutoRow =>
       'Ovaj red se računa iz kredita ili ciljeva i ovde se ne menja.';
+
+  @override
+  String get ledgerTitle => 'Uplate i prodaje';
+
+  @override
+  String get ledgerEmpty => 'Još nema kupovina ni prodaja.';
+
+  @override
+  String get ledgerFailed => 'Uplate nisu mogle da se učitaju.';
+
+  @override
+  String ledgerProfitYear(String year) {
+    return 'Zarada u $year.';
+  }
+
+  @override
+  String get ledgerProfitAll => 'Ukupna zarada';
+
+  @override
+  String get ledgerNoPurchase => 'bez zarade';
+
+  @override
+  String get ledgerNoPurchaseHint =>
+      'U evidenciji nema dovoljno kupljenih jedinica za ovu prodaju, pa zarada nije poznata.';
+
+  @override
+  String get ledgerOpenMonthHint =>
+      'Kupovina sa datumom u tekućem mesecu skida se sa štednje. Za investiciju koju već imate izaberite datum kada ste je kupili.';
 }
