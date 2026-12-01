@@ -18,6 +18,7 @@ import 'domain/projection_service.dart';
 import 'app_settings_service.dart';
 import 'domain/spending_service.dart';
 import 'google_auth_service.dart';
+import 'tax/tax_profile.dart';
 import 'sheet_schema.dart';
 import 'sheets_client.dart';
 
@@ -60,6 +61,7 @@ class FinanceRepository {
     await GoogleAuthService().signOut();
     client.invalidate();
     await AppSettingsService().clearAccountData();
+    await TaxProfileStore().clear();
     GoogleAuthService().endSession();
   }
 

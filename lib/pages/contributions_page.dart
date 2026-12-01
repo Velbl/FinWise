@@ -5,6 +5,8 @@ import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/ledger.dart';
 import '../services/finance_repository.dart';
+import 'ibkr_import_page.dart';
+import 'tax_report_page.dart';
 
 /// The Contributions ledger: every purchase and sale, with the profit of each
 /// sale.
@@ -50,6 +52,14 @@ class _ContributionsPageState extends State<ContributionsPage> {
     });
   }
 
+  Future<void> _openImport() async {
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const IbkrImportPage()),
+    );
+    if (mounted) await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -63,6 +73,21 @@ class _ContributionsPageState extends State<ContributionsPage> {
           t.ledgerTitle,
           style: const TextStyle(color: Colors.white, fontSize: 20),
         ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.upload_file, color: Colors.white),
+            tooltip: t.ibkrTitle,
+            onPressed: _openImport,
+          ),
+          IconButton(
+            icon: const Icon(Icons.request_quote, color: Colors.white),
+            tooltip: t.taxTitle,
+            onPressed: () => Navigator.push<void>(
+              context,
+              MaterialPageRoute(builder: (_) => const TaxReportPage()),
+            ),
+          ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: _mint))

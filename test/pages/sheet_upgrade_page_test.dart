@@ -9,14 +9,18 @@ import 'package:fin_wise/services/google_auth_service.dart';
 import 'package:fin_wise/services/sheet_schema.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:fin_wise/services/tax/tax_profile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   const signInChannel = MethodChannel('plugins.flutter.io/google_sign_in');
 
   setUp(() async {
+    // JMBG and address must not outlive the session.
+    FlutterSecureStorage.setMockInitialValues({'taxProfile': '{"jmbg":"1"}'});
     SharedPreferences.setMockInitialValues({
       'currency': 'RSD',
       'fixedExpensesLastModified': '2026-01-01',
@@ -115,5 +119,6 @@ void main() {
 
     expect(AppSettingsService().fixedExpensesLastModified, isNull);
     expect(AppSettingsService().currency, Currency.rsd);
+    expect((await TaxProfileStore().load()).jmbg, isEmpty);
   });
 }

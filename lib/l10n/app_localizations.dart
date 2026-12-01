@@ -1219,6 +1219,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A purchase dated in the current month is taken from Savings. For a holding you already own, pick the date you bought it.'**
   String get ledgerOpenMonthHint;
+
+  /// No description provided for @ibkrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from IBKR'**
+  String get ibkrTitle;
+
+  /// No description provided for @ibkrIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick an Activity Statement in CSV (English). Stocks and ETFs from the Trades section are imported. For correct tax, import every year since the first purchase.'**
+  String get ibkrIntro;
+
+  /// No description provided for @ibkrPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose CSV file'**
+  String get ibkrPick;
+
+  /// No description provided for @ibkrNotRecognized.
+  ///
+  /// In en, this message translates to:
+  /// **'This file has no Trades section of an IBKR Activity Statement.'**
+  String get ibkrNotRecognized;
+
+  /// No description provided for @ibkrHoldingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Holding {name} could not be added. No trades were imported.'**
+  String ibkrHoldingFailed(String name);
+
+  /// No description provided for @ibkrWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The trades were not imported. The Contributions table may be full.'**
+  String get ibkrWriteFailed;
+
+  /// No description provided for @ibkrDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Trades imported'**
+  String get ibkrDone;
+
+  /// No description provided for @ibkrCorporate.
+  ///
+  /// In en, this message translates to:
+  /// **'The file contains corporate actions (splits, mergers). They are not imported, so check the units of those holdings and file their taxes manually.'**
+  String get ibkrCorporate;
+
+  /// No description provided for @ibkrSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'These rows will not be imported:'**
+  String get ibkrSkipped;
+
+  /// No description provided for @ibkrSavingsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Trades dated in the current month change Savings.'**
+  String get ibkrSavingsNote;
+
+  /// No description provided for @ibkrImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import trades: {count}'**
+  String ibkrImport(int count);
+
+  /// No description provided for @ibkrCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'New: {fresh}  ·  already imported: {known}'**
+  String ibkrCounts(int fresh, int known);
+
+  /// No description provided for @ibkrSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get ibkrSkip;
+
+  /// No description provided for @ibkrNewHolding.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (new)'**
+  String ibkrNewHolding(String name);
+
+  /// No description provided for @ibkrReplaceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} rows of {name} that were not imported will be replaced, so units aren\'t counted twice.'**
+  String ibkrReplaceNote(int count, String name);
+
+  /// No description provided for @taxTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Capital gains tax'**
+  String get taxTitle;
+
+  /// No description provided for @taxDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Informational calculation, not tax advice. It covers stocks and ETFs in the Contributions ledger, using the dates and prices recorded there. Options, short sales, splits, losses from earlier years and dividends are not supported. Check everything before filing.'**
+  String get taxDisclaimer;
+
+  /// No description provided for @taxCalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate'**
+  String get taxCalculate;
+
+  /// No description provided for @taxProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'The documents can\'t be made until these sales are fixed, e.g. by importing the missing purchases.'**
+  String get taxProblems;
+
+  /// No description provided for @taxExcluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Not included (no units recorded):'**
+  String get taxExcluded;
+
+  /// No description provided for @taxRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'This half-year isn\'t over yet, so the tax return can\'t be made.'**
+  String get taxRunning;
+
+  /// No description provided for @taxNoSales.
+  ///
+  /// In en, this message translates to:
+  /// **'No sales in this period.'**
+  String get taxNoSales;
+
+  /// No description provided for @taxExempt.
+  ///
+  /// In en, this message translates to:
+  /// **'exempt (10 years)'**
+  String get taxExempt;
+
+  /// No description provided for @taxGain.
+  ///
+  /// In en, this message translates to:
+  /// **'Total gain'**
+  String get taxGain;
+
+  /// No description provided for @taxLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Total loss'**
+  String get taxLoss;
+
+  /// No description provided for @taxBase.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax base'**
+  String get taxBase;
+
+  /// No description provided for @taxDue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tax (15%)'**
+  String get taxDue;
+
+  /// No description provided for @taxDeadline.
+  ///
+  /// In en, this message translates to:
+  /// **'Filing deadline: {date}'**
+  String taxDeadline(String date);
+
+  /// No description provided for @taxXml.
+  ///
+  /// In en, this message translates to:
+  /// **'Make PPDG-3R (XML)'**
+  String get taxXml;
+
+  /// No description provided for @taxExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Make overview (Excel)'**
+  String get taxExcel;
+
+  /// No description provided for @taxSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'{file} saved to Google Drive, folder {folder}'**
+  String taxSaved(String file, String folder);
+
+  /// No description provided for @taxSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be saved to Google Drive.'**
+  String get taxSaveFailed;
+
+  /// No description provided for @taxRateMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No NBS rate for {currency} on {date}.'**
+  String taxRateMissing(String currency, String date);
+
+  /// No description provided for @taxRatesFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The NBS rates could not be loaded. Check the connection and try again.'**
+  String get taxRatesFailed;
+
+  /// No description provided for @taxProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Taxpayer data'**
+  String get taxProfile;
+
+  /// No description provided for @taxProfileNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Remembered only on this device and deleted when you sign out. The XML contains this data and is saved to your Google Drive, folder {folder}.'**
+  String taxProfileNote(String folder);
+
+  /// No description provided for @taxProfileIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in every field: JMBG has 13 digits, the municipality code 3.'**
+  String get taxProfileIncomplete;
+
+  /// No description provided for @taxName.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get taxName;
+
+  /// No description provided for @taxAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get taxAddress;
+
+  /// No description provided for @taxCity.
+  ///
+  /// In en, this message translates to:
+  /// **'Municipality code'**
+  String get taxCity;
+
+  /// No description provided for @taxPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get taxPhone;
 }
 
 class _AppLocalizationsDelegate

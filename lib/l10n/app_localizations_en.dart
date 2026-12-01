@@ -655,4 +655,155 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ledgerOpenMonthHint =>
       'A purchase dated in the current month is taken from Savings. For a holding you already own, pick the date you bought it.';
+
+  @override
+  String get ibkrTitle => 'Import from IBKR';
+
+  @override
+  String get ibkrIntro =>
+      'Pick an Activity Statement in CSV (English). Stocks and ETFs from the Trades section are imported. For correct tax, import every year since the first purchase.';
+
+  @override
+  String get ibkrPick => 'Choose CSV file';
+
+  @override
+  String get ibkrNotRecognized =>
+      'This file has no Trades section of an IBKR Activity Statement.';
+
+  @override
+  String ibkrHoldingFailed(String name) {
+    return 'Holding $name could not be added. No trades were imported.';
+  }
+
+  @override
+  String get ibkrWriteFailed =>
+      'The trades were not imported. The Contributions table may be full.';
+
+  @override
+  String get ibkrDone => 'Trades imported';
+
+  @override
+  String get ibkrCorporate =>
+      'The file contains corporate actions (splits, mergers). They are not imported, so check the units of those holdings and file their taxes manually.';
+
+  @override
+  String get ibkrSkipped => 'These rows will not be imported:';
+
+  @override
+  String get ibkrSavingsNote =>
+      'Trades dated in the current month change Savings.';
+
+  @override
+  String ibkrImport(int count) {
+    return 'Import trades: $count';
+  }
+
+  @override
+  String ibkrCounts(int fresh, int known) {
+    return 'New: $fresh  ·  already imported: $known';
+  }
+
+  @override
+  String get ibkrSkip => 'Skip';
+
+  @override
+  String ibkrNewHolding(String name) {
+    return '$name (new)';
+  }
+
+  @override
+  String ibkrReplaceNote(int count, String name) {
+    return '$count rows of $name that were not imported will be replaced, so units aren\'t counted twice.';
+  }
+
+  @override
+  String get taxTitle => 'Capital gains tax';
+
+  @override
+  String get taxDisclaimer =>
+      'Informational calculation, not tax advice. It covers stocks and ETFs in the Contributions ledger, using the dates and prices recorded there. Options, short sales, splits, losses from earlier years and dividends are not supported. Check everything before filing.';
+
+  @override
+  String get taxCalculate => 'Calculate';
+
+  @override
+  String get taxProblems =>
+      'The documents can\'t be made until these sales are fixed, e.g. by importing the missing purchases.';
+
+  @override
+  String get taxExcluded => 'Not included (no units recorded):';
+
+  @override
+  String get taxRunning =>
+      'This half-year isn\'t over yet, so the tax return can\'t be made.';
+
+  @override
+  String get taxNoSales => 'No sales in this period.';
+
+  @override
+  String get taxExempt => 'exempt (10 years)';
+
+  @override
+  String get taxGain => 'Total gain';
+
+  @override
+  String get taxLoss => 'Total loss';
+
+  @override
+  String get taxBase => 'Tax base';
+
+  @override
+  String get taxDue => 'Tax (15%)';
+
+  @override
+  String taxDeadline(String date) {
+    return 'Filing deadline: $date';
+  }
+
+  @override
+  String get taxXml => 'Make PPDG-3R (XML)';
+
+  @override
+  String get taxExcel => 'Make overview (Excel)';
+
+  @override
+  String taxSaved(String file, String folder) {
+    return '$file saved to Google Drive, folder $folder';
+  }
+
+  @override
+  String get taxSaveFailed => 'The file could not be saved to Google Drive.';
+
+  @override
+  String taxRateMissing(String currency, String date) {
+    return 'No NBS rate for $currency on $date.';
+  }
+
+  @override
+  String get taxRatesFailed =>
+      'The NBS rates could not be loaded. Check the connection and try again.';
+
+  @override
+  String get taxProfile => 'Taxpayer data';
+
+  @override
+  String taxProfileNote(String folder) {
+    return 'Remembered only on this device and deleted when you sign out. The XML contains this data and is saved to your Google Drive, folder $folder.';
+  }
+
+  @override
+  String get taxProfileIncomplete =>
+      'Fill in every field: JMBG has 13 digits, the municipality code 3.';
+
+  @override
+  String get taxName => 'Full name';
+
+  @override
+  String get taxAddress => 'Address';
+
+  @override
+  String get taxCity => 'Municipality code';
+
+  @override
+  String get taxPhone => 'Phone';
 }

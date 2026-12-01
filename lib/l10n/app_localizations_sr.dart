@@ -661,4 +661,155 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get ledgerOpenMonthHint =>
       'Kupovina sa datumom u tekućem mesecu skida se sa štednje. Za investiciju koju već imate izaberite datum kada ste je kupili.';
+
+  @override
+  String get ibkrTitle => 'Uvoz iz IBKR';
+
+  @override
+  String get ibkrIntro =>
+      'Izaberite Activity Statement u CSV formatu (na engleskom). Uvoze se akcije i ETF-ovi iz dela Trades. Za tačan porez uvezite sve godine od prve kupovine.';
+
+  @override
+  String get ibkrPick => 'Izaberi CSV fajl';
+
+  @override
+  String get ibkrNotRecognized =>
+      'Fajl nema deo Trades iz IBKR Activity Statement-a.';
+
+  @override
+  String ibkrHoldingFailed(String name) {
+    return 'Investicija $name nije mogla da se doda. Nijedna transakcija nije uvezena.';
+  }
+
+  @override
+  String get ibkrWriteFailed =>
+      'Transakcije nisu uvezene. Tabela Contributions je možda puna.';
+
+  @override
+  String get ibkrDone => 'Transakcije su uvezene';
+
+  @override
+  String get ibkrCorporate =>
+      'Fajl sadrži korporativne akcije (split, spajanje). One se ne uvoze, pa proverite broj jedinica i prijavu za te hartije uradite ručno.';
+
+  @override
+  String get ibkrSkipped => 'Ovi redovi neće biti uvezeni:';
+
+  @override
+  String get ibkrSavingsNote =>
+      'Transakcije iz tekućeg meseca menjaju štednju.';
+
+  @override
+  String ibkrImport(int count) {
+    return 'Uvezi transakcije: $count';
+  }
+
+  @override
+  String ibkrCounts(int fresh, int known) {
+    return 'Novo: $fresh  ·  već uvezeno: $known';
+  }
+
+  @override
+  String get ibkrSkip => 'Preskoči';
+
+  @override
+  String ibkrNewHolding(String name) {
+    return '$name (novo)';
+  }
+
+  @override
+  String ibkrReplaceNote(int count, String name) {
+    return 'Broj redova za $name koji nisu uvezeni i biće zamenjeni, da se jedinice ne dupliraju: $count.';
+  }
+
+  @override
+  String get taxTitle => 'Porez na kapitalni dobitak';
+
+  @override
+  String get taxDisclaimer =>
+      'Obračun je informativan i nije poreski savet. Obuhvata akcije i ETF-ove iz Contributions, po upisanim datumima i cenama. Opcije, short prodaje, splitovi, gubici iz ranijih godina i dividende nisu podržani. Proverite sve pre podnošenja.';
+
+  @override
+  String get taxCalculate => 'Izračunaj';
+
+  @override
+  String get taxProblems =>
+      'Dokumenti ne mogu da se naprave dok se ove prodaje ne srede, npr. uvozom kupovina koje nedostaju.';
+
+  @override
+  String get taxExcluded => 'Nije uključeno (nema broja jedinica):';
+
+  @override
+  String get taxRunning =>
+      'Polugodište još traje, pa prijava ne može da se napravi.';
+
+  @override
+  String get taxNoSales => 'Nema prodaja u ovom periodu.';
+
+  @override
+  String get taxExempt => 'oslobođeno (10 godina)';
+
+  @override
+  String get taxGain => 'Ukupan dobitak';
+
+  @override
+  String get taxLoss => 'Ukupan gubitak';
+
+  @override
+  String get taxBase => 'Osnovica';
+
+  @override
+  String get taxDue => 'Porez (15%)';
+
+  @override
+  String taxDeadline(String date) {
+    return 'Rok za podnošenje: $date';
+  }
+
+  @override
+  String get taxXml => 'Napravi PPDG-3R (XML)';
+
+  @override
+  String get taxExcel => 'Napravi pregled (Excel)';
+
+  @override
+  String taxSaved(String file, String folder) {
+    return '$file je sačuvan na Google Drive, folder $folder';
+  }
+
+  @override
+  String get taxSaveFailed => 'Fajl nije mogao da se sačuva na Google Drive.';
+
+  @override
+  String taxRateMissing(String currency, String date) {
+    return 'Nema kursa NBS za $currency na dan $date.';
+  }
+
+  @override
+  String get taxRatesFailed =>
+      'Kursevi NBS nisu mogli da se učitaju. Proverite vezu i pokušajte ponovo.';
+
+  @override
+  String get taxProfile => 'Podaci o obvezniku';
+
+  @override
+  String taxProfileNote(String folder) {
+    return 'Pamti se samo na ovom uređaju i briše se kada se odjavite. XML sadrži ove podatke i čuva se na vašem Google Drive-u, folder $folder.';
+  }
+
+  @override
+  String get taxProfileIncomplete =>
+      'Popunite sva polja: JMBG ima 13 cifara, šifra opštine 3.';
+
+  @override
+  String get taxName => 'Ime i prezime';
+
+  @override
+  String get taxAddress => 'Adresa';
+
+  @override
+  String get taxCity => 'Šifra opštine';
+
+  @override
+  String get taxPhone => 'Telefon';
 }

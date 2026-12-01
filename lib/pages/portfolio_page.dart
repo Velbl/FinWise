@@ -71,13 +71,11 @@ class _PortfolioPageState extends State<PortfolioPage>
       ];
 
   Future<void> _openLedger() async {
-    final provider = context.read<FinanceDataProvider>();
-    final changed = await Navigator.push<bool>(
+    await Navigator.push<void>(
       context,
       MaterialPageRoute(builder: (_) => const ContributionsPage()),
     );
-    if (changed != true) return;
-    provider.invalidatePortfolio();
+    // An import may have changed units and holdings.
     if (mounted) await _loadPortfolioData();
   }
 

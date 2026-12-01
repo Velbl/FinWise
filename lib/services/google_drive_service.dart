@@ -10,7 +10,10 @@ class GoogleDriveService {
 
   final GoogleAuthService _authService = GoogleAuthService();
 
-  static const String _folderName = 'Loan Offers';
+  static const String loanFolder = 'Loan Offers';
+  static const String taxFolder = 'Tax documents';
+  static const String excelMimeType =
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
   Future<drive.DriveApi> _driveApi() async {
     final client = await _authService.getAuthenticatedClient();
@@ -20,13 +23,13 @@ class GoogleDriveService {
     return drive.DriveApi(client);
   }
 
-  /// Create or get the "Loan Offers" folder in Google Drive.
+  /// Create or get a folder in Google Drive.
   ///
   /// drive.readonly lists every folder with that name, but drive.file can
   /// only write into ones this app created, so others are skipped.
-  Future<String> _getOrCreateLoanOffersFolder(drive.DriveApi api) async {
+  Future<String> _getOrCreateFolder(drive.DriveApi api, String name) async {
     final existing = await api.files.list(
-      q: "name='$_folderName' and "
+      q: "name='$name' and "
           "mimeType='application/vnd.google-apps.folder' and trashed=false",
       spaces: 'drive',
       $fields: 'files(id, isAppAuthorized)',
@@ -39,11 +42,11 @@ class GoogleDriveService {
 
     final created = await api.files.create(
       drive.File()
-        ..name = _folderName
+        ..name = name
         ..mimeType = 'application/vnd.google-apps.folder',
     );
     final id = created.id;
-    if (id == null) throw Exception('Failed to create $_folderName folder');
+    if (id == null) throw Exception('Failed to create $name folder');
     return id;
   }
 
@@ -51,17 +54,29 @@ class GoogleDriveService {
   Future<String?> uploadExcelFile({
     required Uint8List fileBytes,
     required String fileName,
+  }) =>
+      uploadFile(
+        fileBytes: fileBytes,
+        fileName: fileName,
+        mimeType: excelMimeType,
+        folder: loanFolder,
+      );
+
+  Future<String?> uploadFile({
+    required Uint8List fileBytes,
+    required String fileName,
+    required String mimeType,
+    required String folder,
   }) async {
     try {
       final api = await _driveApi();
-      final folderId = await _getOrCreateLoanOffersFolder(api);
+      final folderId = await _getOrCreateFolder(api, folder);
 
       final uploaded = await api.files.create(
         drive.File()
           ..name = fileName
           ..parents = [folderId]
-          ..mimeType =
-              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ..mimeType = mimeType,
         uploadMedia: drive.Media(
           Stream.fromIterable([fileBytes]),
           fileBytes.length,

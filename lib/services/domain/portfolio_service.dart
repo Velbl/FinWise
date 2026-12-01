@@ -275,8 +275,9 @@ class PortfolioService {
     });
   }
 
-  /// Add [trades], dropping existing rows of [replacedHoldings] (compared
-  /// case-insensitively). The rest of the ledger keeps its order.
+  /// Add [trades], dropping the rows of [replacedHoldings] (compared
+  /// case-insensitively) that have no Trade ID, i.e. weren't imported. The
+  /// rest of the ledger keeps its order.
   Future<bool> importTrades(
     List<LedgerTrade> trades, {
     Set<String> replacedHoldings = const {},
@@ -289,7 +290,8 @@ class PortfolioService {
     final kept = [
       for (final row in rows)
         if (!rowIsEmpty(row) &&
-            !replaced.contains(asText(cellAt(row, 1)).toLowerCase()))
+            !(isBlank(cellAt(row, 11)) &&
+                replaced.contains(asText(cellAt(row, 1)).toLowerCase())))
           row,
     ];
     final count = kept.length + trades.length;
