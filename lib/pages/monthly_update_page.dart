@@ -197,6 +197,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
         return t.monthCloseNoMonth;
       case MonthCloseBlock.invalidPeriod:
         return t.monthCloseInvalidPeriod(detail);
+      case MonthCloseBlock.invalidValue:
+        return t.monthCloseInvalidValue(detail);
       case MonthCloseBlock.inProgress:
         return t.monthCloseInProgress;
       case MonthCloseBlock.tableFull:

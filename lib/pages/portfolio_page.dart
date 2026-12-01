@@ -413,6 +413,7 @@ class _PortfolioPageState extends State<PortfolioPage>
   }) async {
     final settings = AppSettingsService();
     final messenger = ScaffoldMessenger.of(context);
+    var recorded = true;
 
     if (ticker.isNotEmpty) {
       final livePrice = await _sheetsService.resolveTickerPrice(ticker);
@@ -434,10 +435,10 @@ class _PortfolioPageState extends State<PortfolioPage>
 
       final created = await _sheetsService.addInvestment(
           PortfolioInvestment(name: name, balance: 0, ticker: ticker));
-      if (!created) return false;
+      if (!created) return _addFailed(messenger);
       final netEur = settings.convertToEur(netDisplay);
       final commissionEur = settings.convertToEur(commission);
-      await _sheetsService.appendLedgerEntry(LedgerTrade(
+      recorded = await _sheetsService.appendLedgerEntry(LedgerTrade(
         holding: name,
         amount: netEur + commissionEur,
         units: u,
@@ -454,9 +455,9 @@ class _PortfolioPageState extends State<PortfolioPage>
       final costEur = settings.convertToEur(manualCost ?? manualValue);
       final created = await _sheetsService
           .addInvestment(PortfolioInvestment(name: name, balance: valueEur));
-      if (!created) return false;
+      if (!created) return _addFailed(messenger);
       if (costEur > 0) {
-        await _sheetsService.appendLedgerEntry(LedgerTrade(
+        recorded = await _sheetsService.appendLedgerEntry(LedgerTrade(
           holding: name,
           amount: costEur,
           units: 0,
@@ -469,12 +470,23 @@ class _PortfolioPageState extends State<PortfolioPage>
       final provider = context.read<FinanceDataProvider>();
       provider.invalidatePortfolio();
       await _loadPortfolioData();
+      if (!recorded) return _addFailed(messenger);
       messenger.showSnackBar(const SnackBar(
         content: Text('Investment added'),
         backgroundColor: _portfolioColor,
       ));
     }
     return true;
+  }
+
+  bool _addFailed(ScaffoldMessengerState messenger) {
+    if (mounted) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(AppLocalizations.of(context).ledgerAddFailed),
+        backgroundColor: _lossRedColor,
+      ));
+    }
+    return false;
   }
 
   void _showEditInvestmentDialog(PortfolioInvestment investment) {
@@ -1794,6 +1806,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                     ),
                   ),
                   actions: [
+                    ...buildSegmentActions(context),
                     // Compounding feature icon
                     IconButton(
                       icon:

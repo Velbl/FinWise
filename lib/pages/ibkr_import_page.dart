@@ -43,7 +43,15 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
       XTypeGroup(
         label: 'CSV',
         extensions: ['csv'],
-        mimeTypes: ['text/csv', 'text/comma-separated-values', 'text/plain'],
+        // Android file providers disagree on the type of a .csv file.
+        mimeTypes: [
+          'text/csv',
+          'text/comma-separated-values',
+          'text/plain',
+          'application/csv',
+          'application/vnd.ms-excel',
+          'application/octet-stream',
+        ],
         uniformTypeIdentifiers: ['public.comma-separated-values-text'],
       ),
     ]);
@@ -124,6 +132,8 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
         ));
         if (!created) error = t.ibkrHoldingFailed(name);
         if (error != null) break;
+        // A retry must not create the holding again.
+        _tickers = {..._tickers, name: price == null ? '' : item.symbol};
       }
       if (error == null) {
         final ok = await repository.importTrades(

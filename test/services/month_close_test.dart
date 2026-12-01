@@ -55,6 +55,13 @@ void main() {
     [serial(2026, 12, 4), 'Fun', 'd', 7],
   ];
 
+  test('an error cell blocks the close instead of freezing 0', () {
+    final row = netWorthRow(2026, 11)..[3] = '#N/A';
+    final p = plan(netWorth: [row]);
+    expect(p.blocked, MonthCloseBlock.invalidValue);
+    expect(p.detail, 'Net Worth D2: "#N/A"');
+  });
+
   test('closing November on 5 December keeps December at the top', () {
     final p = plan(
       netWorth: [netWorthRow(2026, 11, savings: 5000, variable: 15.5)],

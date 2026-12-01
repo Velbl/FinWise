@@ -1495,6 +1495,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{row} (cancelled)'**
   String ibkrCancelled(String row);
+
+  /// No description provided for @monthCloseInvalidValue.
+  ///
+  /// In en, this message translates to:
+  /// **'This cell shows an error or text instead of an amount: {detail}. If it is a portfolio price, wait a little and try again.'**
+  String monthCloseInvalidValue(String detail);
+
+  /// No description provided for @ledgerAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The holding or its purchase could not be saved. The table may be full.'**
+  String get ledgerAddFailed;
 }
 
 class _AppLocalizationsDelegate

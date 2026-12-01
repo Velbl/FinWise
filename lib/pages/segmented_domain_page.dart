@@ -79,8 +79,18 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
     return const [];
   }
 
+  /// Labels never wrap; a narrow phone shrinks them instead.
+  Widget _label(String text) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(text, maxLines: 1, softWrap: false),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final actions = _activeActions();
+    // Icons would leave no room for the labels on a phone.
+    final showIcons =
+        actions.length < 2 || MediaQuery.of(context).size.width >= 480;
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -92,13 +102,13 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
           segments: [
             ButtonSegment(
               value: 0,
-              icon: Icon(widget.leftIcon, size: 18),
-              label: Text(widget.leftLabel),
+              icon: showIcons ? Icon(widget.leftIcon, size: 18) : null,
+              label: _label(widget.leftLabel),
             ),
             ButtonSegment(
               value: 1,
-              icon: Icon(widget.rightIcon, size: 18),
-              label: Text(widget.rightLabel),
+              icon: showIcons ? Icon(widget.rightIcon, size: 18) : null,
+              label: _label(widget.rightLabel),
             ),
           ],
           selected: {_index},
@@ -122,7 +132,7 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
           ),
         ),
         actions: [
-          ..._activeActions(),
+          ...actions,
           const SettingsButton(),
         ],
       ),

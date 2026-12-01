@@ -255,5 +255,7 @@
   "taxNoOriginal": "{sale}: nema originalne cene za {dates}.",
   "ibkrUnsupported": "{row} (nije podržano)",
   "ibkrUnreadable": "{row} (nečitljivo)",
-  "ibkrCancelled": "{row} (otkazano)"
+  "ibkrCancelled": "{row} (otkazano)",
+  "monthCloseInvalidValue": "Ova ćelija prikazuje grešku ili tekst umesto iznosa: {detail}. Ako je u pitanju cena iz portfolija, sačekajte malo i pokušajte ponovo.",
+  "ledgerAddFailed": "Investicija ili njena kupovina nije sačuvana. Tabela je možda puna."
 }

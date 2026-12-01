@@ -263,9 +263,10 @@ class PortfolioService {
     final index = firstFreeIndex(rows);
     if (index >= loc.dataRowCount) return false; // ledger full
 
+    // Rows below a gap count too.
     final trades = [
-      for (var i = 0; i < index; i++) LedgerTrade.fromRow(rows[i]),
-      trade,
+      for (var i = 0; i < rows.length || i <= index; i++)
+        i == index ? trade : LedgerTrade.fromRow(rows[i]),
     ];
     final row = loc.firstDataRow1 + index;
     return _client.writeBatch({

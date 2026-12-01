@@ -40,7 +40,7 @@ flutter build apk            # Android build (also: appbundle, ios, web, ...)
 ```
 
 - **Analyzer baseline is not clean:** 439 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. Most `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (136, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, XML), and widget tests for the upgrade screen and sign-out. Nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
+- **Tests are offline only** (137, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, XML), and widget tests for the upgrade screen and sign-out. Nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 

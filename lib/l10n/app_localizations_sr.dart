@@ -837,4 +837,13 @@ class AppLocalizationsSr extends AppLocalizations {
   String ibkrCancelled(String row) {
     return '$row (otkazano)';
   }
+
+  @override
+  String monthCloseInvalidValue(String detail) {
+    return 'Ova ćelija prikazuje grešku ili tekst umesto iznosa: $detail. Ako je u pitanju cena iz portfolija, sačekajte malo i pokušajte ponovo.';
+  }
+
+  @override
+  String get ledgerAddFailed =>
+      'Investicija ili njena kupovina nije sačuvana. Tabela je možda puna.';
 }

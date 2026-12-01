@@ -831,4 +831,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String ibkrCancelled(String row) {
     return '$row (cancelled)';
   }
+
+  @override
+  String monthCloseInvalidValue(String detail) {
+    return 'This cell shows an error or text instead of an amount: $detail. If it is a portfolio price, wait a little and try again.';
+  }
+
+  @override
+  String get ledgerAddFailed =>
+      'The holding or its purchase could not be saved. The table may be full.';
 }

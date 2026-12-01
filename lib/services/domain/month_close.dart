@@ -12,6 +12,10 @@ enum MonthCloseBlock {
   /// A Period cell isn't a month; see [MonthClosePlan.detail].
   invalidPeriod,
 
+  /// A cell to be frozen holds an error (e.g. #N/A from a price lookup) or
+  /// text; freezing it as 0 would lose the value. See [MonthClosePlan.detail].
+  invalidValue,
+
   /// The open month hasn't ended yet.
   inProgress,
 
@@ -162,6 +166,18 @@ MonthClosePlan buildMonthClosePlan({
   if (months.length >= netWorthCapacity) {
     return MonthClosePlan.blocked(MonthCloseBlock.tableFull,
         detail: 'Net Worth', month: month);
+  }
+
+  for (final col in const [1, 2, 3, 4, 5, 6, 8]) {
+    final cell = cellAt(row, col);
+    if (!isBlank(cell) && asDouble(cell) == null) {
+      return MonthClosePlan.blocked(
+        MonthCloseBlock.invalidValue,
+        detail: 'Net Worth ${colLetter(col)}${months.length + 1}: '
+            '"${asText(cell)}"',
+        month: month,
+      );
+    }
   }
 
   final budgetRows = budget.take(firstFreeIndex(budget)).toList();

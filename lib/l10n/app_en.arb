@@ -283,5 +283,8 @@
   "ibkrUnreadable": "{row} (unreadable)",
   "@ibkrUnreadable": {"placeholders":{"row":{"type":"String"}}},
   "ibkrCancelled": "{row} (cancelled)",
-  "@ibkrCancelled": {"placeholders":{"row":{"type":"String"}}}
+  "@ibkrCancelled": {"placeholders":{"row":{"type":"String"}}},
+  "monthCloseInvalidValue": "This cell shows an error or text instead of an amount: {detail}. If it is a portfolio price, wait a little and try again.",
+  "@monthCloseInvalidValue": {"placeholders":{"detail":{"type":"String"}}},
+  "ledgerAddFailed": "The holding or its purchase could not be saved. The table may be full."
 }
