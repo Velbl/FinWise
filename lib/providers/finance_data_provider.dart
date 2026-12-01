@@ -73,7 +73,7 @@ class FinanceDataProvider with ChangeNotifier {
   bool _isLoadingPortfolio = false;
 
   // Investment History (for Portfolio trend chart)
-  Map<String, double>? _investmentHistory;
+  Map<DateTime, double>? _investmentHistory;
   DateTime? _investmentHistoryTimestamp;
   bool _isLoadingInvestmentHistory = false;
 
@@ -106,7 +106,7 @@ class FinanceDataProvider with ChangeNotifier {
 
   PortfolioData? get portfolioData => _portfolioData;
 
-  Map<String, double>? get investmentHistory => _investmentHistory;
+  Map<DateTime, double>? get investmentHistory => _investmentHistory;
 
   Map<String, dynamic>? get budgetPlanData => _budgetPlanData;
   Map<String, dynamic>? get previousMonthPlan => _previousMonthPlan;
@@ -464,6 +464,10 @@ class FinanceDataProvider with ChangeNotifier {
 
   void invalidatePortfolio() {
     _portfolioTimestamp = null;
+    _investmentHistoryTimestamp = null;
+    loadInvestmentHistory().catchError((Object e) {
+      debugPrint('Investment history refresh failed: $e');
+    });
     _refreshOpenMonth();
   }
 

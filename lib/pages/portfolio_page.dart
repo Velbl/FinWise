@@ -8,6 +8,7 @@ import '../services/finance_repository.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/ledger.dart';
+import '../services/domain/sheet_values.dart' show parsePeriod;
 import '../utils/amount_input.dart';
 import '../widgets/settings_button.dart';
 import 'compounding_page.dart';
@@ -145,8 +146,7 @@ class _PortfolioPageState extends State<PortfolioPage>
     var busy = false;
     String? error;
 
-    double? parse(TextEditingController c) =>
-        parseAmount(c.text);
+    double? parse(TextEditingController c) => parseAmount(c.text);
     String two(int n) => n.toString().padLeft(2, '0');
 
     InputDecoration deco(String label, {String? hint, String? prefix}) =>
@@ -252,8 +252,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                   ),
                   Text(
                     AppLocalizations.of(context).ledgerOpenMonthHint,
-                    style: const TextStyle(
-                        color: Color(0xFF9CA3AF), fontSize: 12),
+                    style:
+                        const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
                   ),
                   const SizedBox(height: 8),
                   if (hasTicker) ...[
@@ -729,8 +729,7 @@ class _PortfolioPageState extends State<PortfolioPage>
     final commissionCtrl = TextEditingController();
     String? error;
 
-    double? parse(TextEditingController c) =>
-        parseAmount(c.text);
+    double? parse(TextEditingController c) => parseAmount(c.text);
 
     InputDecoration deco(String label, {String? prefix, String? suffix}) =>
         InputDecoration(
@@ -1116,12 +1115,15 @@ class _PortfolioPageState extends State<PortfolioPage>
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            _formatCurrency(summary.totalBalance),
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 32,
-              fontWeight: FontWeight.bold,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              _formatCurrency(summary.totalBalance),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -1147,12 +1149,15 @@ class _PortfolioPageState extends State<PortfolioPage>
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      _formatCurrency(summary.totalInvested),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w600,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        _formatCurrency(summary.totalInvested),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ],
@@ -1961,17 +1966,14 @@ class _PortfolioPageState extends State<PortfolioPage>
                               );
                             }).toList();
 
-                            // Build invested history matching the same periods (cumulative sum)
-                            double cumulativeInvested = 0.0;
+                            // Invested up to the end of each of those months
                             final allInvestedHistory =
                                 networthData.asMap().entries.map((entry) {
                               final period = entry.value.period;
-                              final monthlyInvested =
-                                  investmentHistoryMap[period] ?? 0.0;
-                              cumulativeInvested += monthlyInvested;
                               return ChartPoint(
                                 entry.key.toDouble(),
-                                cumulativeInvested,
+                                investedThrough(
+                                    investmentHistoryMap, parsePeriod(period)),
                                 label: period,
                               );
                             }).toList();

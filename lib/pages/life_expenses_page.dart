@@ -622,8 +622,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         _loadFromProvider();
         messenger.showSnackBar(
           SnackBar(
-            content: Text(
-                AppLocalizations.of(context).spendingDeleteFailed(e)),
+            content: Text(AppLocalizations.of(context).spendingDeleteFailed(e)),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -891,18 +890,12 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                               children: [
                                 // Total + last-modified summary at the top
                                 DomainSummaryHeader(
-                                  totalLabel:
-                                      AppLocalizations.of(context).labelThisMonth,
+                                  totalLabel: AppLocalizations.of(context)
+                                      .labelThisMonth,
                                   total: _expenses.values
                                       .fold<double>(0.0, (sum, v) => sum + v),
                                   accent: const Color(0xFFFF6B6B),
                                   lastModified: _lastModified,
-                                ),
-                                // Ranked spending-by-category breakdown. Tap a
-                                // category to drill into its entries (F3).
-                                CategoryBarChart(
-                                  data: _expenses,
-                                  onCategoryTap: _openCategory,
                                 ),
                                 // Individual logged expenses for this month.
                                 Expanded(
@@ -942,12 +935,18 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                           ),
                                         )
                                       : ListView(
-                                          padding: const EdgeInsets.fromLTRB(
-                                              16, 4, 16, 96),
+                                          padding:
+                                              const EdgeInsets.only(bottom: 96),
                                           children: [
+                                            // Tap a category to drill in (F3).
+                                            CategoryBarChart(
+                                              data: _expenses,
+                                              onCategoryTap: _openCategory,
+                                            ),
                                             Padding(
-                                              padding: const EdgeInsets.only(
-                                                  left: 4, top: 8, bottom: 8),
+                                              padding:
+                                                  const EdgeInsets.fromLTRB(
+                                                      20, 8, 16, 8),
                                               child: Text(
                                                 AppLocalizations.of(context)
                                                     .spendingAllExpenses,
@@ -960,13 +959,17 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                             ),
                                             for (final entry
                                                 in _getSortedEntries())
-                                              SpendingEntryTile(
-                                                entry: entry,
-                                                accent:
-                                                    const Color(0xFFFF6B6B),
-                                                onDelete: () =>
-                                                    _deleteEntry(entry),
-                                              ),
+                                              Padding(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 16),
+                                                  child: SpendingEntryTile(
+                                                    entry: entry,
+                                                    accent:
+                                                        const Color(0xFFFF6B6B),
+                                                    onDelete: () =>
+                                                        _deleteEntry(entry),
+                                                  )),
                                           ],
                                         ),
                                 ),

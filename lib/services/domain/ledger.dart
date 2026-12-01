@@ -96,8 +96,7 @@ class SaleMatch {
 
   const SaleMatch(this.sale, this.lots, this.unmatchedUnits);
 
-  bool get complete =>
-      unmatchedUnits <= kUnitEpsilon && lots.isNotEmpty;
+  bool get complete => unmatchedUnits <= kUnitEpsilon && lots.isNotEmpty;
 
   /// EUR profit after commissions; null when purchases are missing. Treating
   /// the missing part as free would invent a profit.
@@ -116,9 +115,7 @@ class SaleMatch {
 List<SaleMatch> matchSales(List<LedgerTrade> trades) {
   final byHolding = <String, List<LedgerTrade>>{};
   for (final trade in trades) {
-    byHolding
-        .putIfAbsent(trade.holding.toLowerCase(), () => [])
-        .add(trade);
+    byHolding.putIfAbsent(trade.holding.toLowerCase(), () => []).add(trade);
   }
 
   final results = <SaleMatch>[];
@@ -168,7 +165,29 @@ List<Object> realizedProfits(List<LedgerTrade?> rows) {
     profits[match.sale] = match.profit;
   }
   return [
-    for (final row in rows)
-      (row == null ? null : profits[row]) ?? '',
+    for (final row in rows) (row == null ? null : profits[row]) ?? '',
   ];
+}
+
+/// Net amount per month. Undated rows still count as invested, so they are
+/// filed before every real month.
+Map<DateTime, double> investedByMonth(
+    Iterable<MapEntry<DateTime?, double>> rows) {
+  final result = <DateTime, double>{};
+  for (final row in rows) {
+    final date = row.key;
+    final month = date == null ? DateTime(0) : DateTime(date.year, date.month);
+    result[month] = (result[month] ?? 0) + row.value;
+  }
+  return result;
+}
+
+/// Total invested up to the end of [month].
+double investedThrough(Map<DateTime, double> byMonth, DateTime? month) {
+  if (month == null) return 0;
+  var total = 0.0;
+  byMonth.forEach((m, amount) {
+    if (!m.isAfter(month)) total += amount;
+  });
+  return total;
 }

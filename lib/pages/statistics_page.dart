@@ -800,69 +800,75 @@ class _StatisticsPageState extends State<StatisticsPage> {
         final balanceFontSize = (constraints.maxWidth * 0.08).clamp(28.0, 36.0);
 
         return Container(
-          height: chartHeight,
           decoration: BoxDecoration(
             color: const Color(0xFF1E2432),
             borderRadius: BorderRadius.circular(20),
           ),
           padding: const EdgeInsets.all(20),
-          child: Stack(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_selectedMetric == 'all')
-                MultiLineChart(
-                  data: _filteredAnalyticsData.rawData,
-                  selectedIndex: _selectedDataIndex,
-                  onTouchCallback: (index) {
-                    setState(() {
-                      _selectedDataIndex = index;
-                    });
-                    if (index != null) {
-                      _scrollToSelectedItem(index);
-                    }
-                  },
-                )
-              else if (chartData.isNotEmpty)
-                AnalyticsChart(
-                  data: chartData,
-                  lineColor:
-                      _metricColors[_selectedMetric] ?? const Color(0xFF4ECDC4),
-                  selectedIndex: _selectedDataIndex,
-                  onTouchCallback: (index) {
-                    setState(() {
-                      _selectedDataIndex = index;
-                    });
-                    if (index != null) {
-                      _scrollToSelectedItem(index);
-                    }
-                  },
+              // For 'all' metrics, show Net Worth; for others, current value
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  _selectedMetric == 'all'
+                      ? formatNumber(_filteredAnalyticsData.netWorth)
+                      : formatNumber(currentValue),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: balanceFontSize,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
-              // Show value and change info for all metrics (including 'all')
-              Positioned(
-                top: 0,
-                left: 0,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // For 'all' metrics, show Net Worth; for others, show current value
-                    Text(
-                      _selectedMetric == 'all'
-                          ? formatNumber(_filteredAnalyticsData.netWorth)
-                          : formatNumber(currentValue),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: balanceFontSize,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    _buildChangeInfo(),
-                  ],
-                ),
+              ),
+              const SizedBox(height: 4),
+              _buildChangeInfo(),
+              const SizedBox(height: 16),
+              SizedBox(
+                height: chartHeight - 40,
+                width: double.infinity,
+                child: _buildMetricChart(chartData),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  Widget _buildMetricChart(List<ChartPoint> chartData) {
+    return Stack(
+      children: [
+        if (_selectedMetric == 'all')
+          MultiLineChart(
+            data: _filteredAnalyticsData.rawData,
+            selectedIndex: _selectedDataIndex,
+            onTouchCallback: (index) {
+              setState(() {
+                _selectedDataIndex = index;
+              });
+              if (index != null) {
+                _scrollToSelectedItem(index);
+              }
+            },
+          )
+        else if (chartData.isNotEmpty)
+          AnalyticsChart(
+            data: chartData,
+            lineColor:
+                _metricColors[_selectedMetric] ?? const Color(0xFF4ECDC4),
+            selectedIndex: _selectedDataIndex,
+            onTouchCallback: (index) {
+              setState(() {
+                _selectedDataIndex = index;
+              });
+              if (index != null) {
+                _scrollToSelectedItem(index);
+              }
+            },
+          ),
+      ],
     );
   }
 

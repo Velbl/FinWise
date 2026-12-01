@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/analytics_data.dart';
+import '../models/goal.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
@@ -91,7 +92,7 @@ class DashboardHomePage extends StatelessWidget {
     final savingsRate = savingsPct + investPct;
     final savingsColor =
         savingsRate >= 20 ? _green : (savingsRate >= 10 ? _amber : _red);
-    // Absolute saved this month = planned savings + investments amounts.
+    // Planned savings + investments amounts.
     final savedAmount = ((plan?['savings'] as double?) ?? 0) +
         ((plan?['investments'] as double?) ?? 0);
 
@@ -114,7 +115,9 @@ class DashboardHomePage extends StatelessWidget {
 
     // --- Portfolio / goals / loans ---
     final portfolio = provider.portfolioData;
-    final goals = provider.goals ?? const [];
+    final goals = (provider.goals ?? const <Goal>[])
+        .where((g) => !g.isEmergencyFund)
+        .toList();
     final loans = provider.loans ?? const [];
 
     return RefreshIndicator(
@@ -166,12 +169,15 @@ class DashboardHomePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: _goalsTile(context, goals)),
-              const SizedBox(width: 12),
-              Expanded(child: _loansTile(context, settings, loans)),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _goalsTile(context, goals)),
+                const SizedBox(width: 12),
+                Expanded(child: _loansTile(context, settings, loans)),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
           _monthlyUpdateButton(context),
@@ -200,13 +206,13 @@ class DashboardHomePage extends StatelessWidget {
         burnOver ? Icons.warning_amber_rounded : Icons.check_circle,
       ));
     }
-    chips.add(_chip(
-      savingsRate >= 20
-          ? 'Saving ${savingsRate.round()}%'
-          : 'Low ${savingsRate.round()}%',
-      savingsColor,
-      savingsRate >= 20 ? Icons.trending_up : Icons.trending_down,
-    ));
+    if (savingsRate > 0) {
+      chips.add(_chip(
+        t.dashSavingsPlanChip(savingsRate.round()),
+        savingsColor,
+        savingsRate >= 20 ? Icons.trending_up : Icons.trending_down,
+      ));
+    }
     if (portfolio != null && portfolio.summary.totalInvested > 0) {
       final pos = portfolio.summary.isPositive;
       chips.add(_chip(
@@ -216,6 +222,7 @@ class DashboardHomePage extends StatelessWidget {
       ));
     }
     // Single line; scrolls horizontally rather than wrapping to a 2nd row.
+    if (chips.isEmpty) return const SizedBox.shrink();
     return SizedBox(
       height: 32,
       child: ListView.separated(
@@ -275,58 +282,30 @@ class DashboardHomePage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Title + value on the left; month-over-month change top-right.
-          // The left column keeps the value directly under the title even
-          // though the MoM block is taller.
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(AppLocalizations.of(context).dashNetWorth,
-                        style: const TextStyle(
-                            color: _muted,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 8),
-                    Text(
-                      settings.formatCurrency(netWorth),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 34,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ],
+          Text(AppLocalizations.of(context).dashNetWorth,
+              style: const TextStyle(
+                  color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 8),
+          _amount(settings.formatCurrency(netWorth), 34),
+          if (mom != 0) ...[
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  '${up ? '+' : '−'}${settings.formatCurrency(mom.abs())} '
+                  '(${up ? '+' : '−'}${momPct.abs().toStringAsFixed(1)}%)',
+                  style: TextStyle(
+                      color: changeColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600),
                 ),
-              ),
-              if (mom != 0)
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(AppLocalizations.of(context).dashVsLastMonth,
-                        style: const TextStyle(color: _muted, fontSize: 11)),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${up ? '+' : '−'}${settings.formatCurrency(mom.abs())}',
-                      style: TextStyle(
-                          color: changeColor,
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      '${up ? '+' : '−'}${momPct.abs().toStringAsFixed(1)}%',
-                      style: TextStyle(
-                          color: changeColor,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-            ],
-          ),
+                Text(AppLocalizations.of(context).dashVsLastMonth,
+                    style: const TextStyle(color: _muted, fontSize: 11)),
+              ],
+            ),
+          ],
           if (trend.length >= 2) ...[
             const SizedBox(height: 14),
             SizedBox(
@@ -404,11 +383,14 @@ class DashboardHomePage extends StatelessWidget {
                             initialMetric: 'savings',
                           ),
                         ),
-                title: AppLocalizations.of(context).dashSavingsRate,
+                title: AppLocalizations.of(context).dashSavingsPlan,
                 bigValue: '${savingsRate.round()}%',
                 barColor: savingsColor,
                 barValue: savingsRate / 100,
-                captions: ['${settings.formatCurrency(savedAmount)} saved'],
+                captions: [
+                  AppLocalizations.of(context)
+                      .dashPlanned(settings.formatCurrency(savedAmount)),
+                ],
                 // Savings: a higher rate than last month is good.
                 delta: _momDelta(
                     value: savingsDeltaPp, unit: '%', goodWhenUp: true),
@@ -513,11 +495,7 @@ class DashboardHomePage extends StatelessWidget {
         children: [
           _tileHeader(Icons.pie_chart, 'PORTFOLIO', const Color(0xFFB084CC)),
           const SizedBox(height: 12),
-          Text(settings.formatCurrency(balance),
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold)),
+          _amount(settings.formatCurrency(balance), 20),
           const SizedBox(height: 4),
           Row(
             children: [
@@ -582,6 +560,17 @@ class DashboardHomePage extends StatelessWidget {
       ),
     );
   }
+
+  /// An amount that shrinks to its tile instead of breaking mid-number.
+  Widget _amount(String text, double fontSize) => FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Text(text,
+            style: TextStyle(
+                color: Colors.white,
+                fontSize: fontSize,
+                fontWeight: FontWeight.bold)),
+      );
 
   Widget _seg(double frac, Color color) => Expanded(
         flex: (frac * 1000).round().clamp(1, 1000),
@@ -651,11 +640,7 @@ class DashboardHomePage extends StatelessWidget {
         children: [
           _tileHeader(Icons.account_balance, 'LOANS', const Color(0xFF9B59B6)),
           const SizedBox(height: 12),
-          Text(settings.formatCurrency(outstanding),
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold)),
+          _amount(settings.formatCurrency(outstanding), 18),
           const SizedBox(height: 8),
           _progressBar(avg, const Color(0xFF9B59B6)),
           const SizedBox(height: 4),

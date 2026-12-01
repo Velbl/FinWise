@@ -69,8 +69,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   Future<void> _openCategories() async {
     if (_hasChanges) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(AppLocalizations.of(context).categorySaveFirst)),
+        SnackBar(content: Text(AppLocalizations.of(context).categorySaveFirst)),
       );
       return;
     }
@@ -91,6 +90,26 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     );
     return true;
   }
+
+  /// Category breakdown above the list; scrolls with it. Tap a category to
+  /// drill into it (F3).
+  Widget _listHeader() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CategoryBarChart(data: _expenses, onCategoryTap: _openCategory),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+            child: Text(
+              AppLocalizations.of(context).fixedAllExpenses,
+              style: const TextStyle(
+                color: Color(0xFF9CA3AF),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      );
 
   late final FinanceDataProvider _provider;
 
@@ -994,12 +1013,6 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 accent: const Color(0xFF4ECDC4),
                 lastModified: AppSettingsService().fixedExpensesLastModified,
               ),
-              // Ranked breakdown of fixed expenses by category. Tap a category
-              // to drill into it (F3).
-              CategoryBarChart(
-                data: _expenses,
-                onCategoryTap: _openCategory,
-              ),
             ],
             Expanded(
               child: ListenableBuilder(
@@ -1047,23 +1060,6 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                               ),
                             )
                           : Column(children: [
-                              if (_expenses.isNotEmpty)
-                                Padding(
-                                  padding:
-                                      const EdgeInsets.fromLTRB(20, 8, 16, 4),
-                                  child: Align(
-                                    alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      AppLocalizations.of(context)
-                                          .fixedAllExpenses,
-                                      style: const TextStyle(
-                                        color: Color(0xFF9CA3AF),
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
                               Expanded(
                                 child: _expenses.isEmpty
                                     ? Center(
@@ -1101,19 +1097,22 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                         ),
                                       )
                                     : ListView.builder(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 16),
-                                        itemCount: _expenses.length,
+                                        // Room for the add button
+                                        padding:
+                                            const EdgeInsets.only(bottom: 88),
+                                        itemCount: _expenses.length + 1,
                                         itemBuilder: (context, index) {
+                                          if (index == 0) return _listHeader();
                                           final sortedEntries =
                                               _getSortedExpenses();
-                                          final entry = sortedEntries[index];
+                                          final entry =
+                                              sortedEntries[index - 1];
                                           final category = entry.key;
                                           final amount = entry.value;
 
                                           return Container(
-                                            margin: const EdgeInsets.only(
-                                                bottom: 12),
+                                            margin: const EdgeInsets.fromLTRB(
+                                                16, 0, 16, 12),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFF1E2432),
                                               borderRadius:
@@ -1166,29 +1165,35 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                                     ),
                                                 ],
                                               ),
-                                              trailing: Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: [
-                                                  IconButton(
-                                                    icon: const Icon(
-                                                      Icons.edit,
-                                                      color: Color(0xFF4ECDC4),
+                                              trailing: isAutoCategory(category)
+                                                  ? null
+                                                  : Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        IconButton(
+                                                          icon: const Icon(
+                                                            Icons.edit,
+                                                            color: Color(
+                                                                0xFF4ECDC4),
+                                                          ),
+                                                          onPressed: () =>
+                                                              _editExpense(
+                                                                  category,
+                                                                  amount),
+                                                        ),
+                                                        IconButton(
+                                                          icon: const Icon(
+                                                            Icons.delete,
+                                                            color: Color(
+                                                                0xFF4ECDC4),
+                                                          ),
+                                                          onPressed: () =>
+                                                              _deleteExpense(
+                                                                  category),
+                                                        ),
+                                                      ],
                                                     ),
-                                                    onPressed: () =>
-                                                        _editExpense(
-                                                            category, amount),
-                                                  ),
-                                                  IconButton(
-                                                    icon: const Icon(
-                                                      Icons.delete,
-                                                      color: Color(0xFF4ECDC4),
-                                                    ),
-                                                    onPressed: () =>
-                                                        _deleteExpense(
-                                                            category),
-                                                  ),
-                                                ],
-                                              ),
                                             ),
                                           );
                                         },

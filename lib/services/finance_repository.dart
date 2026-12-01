@@ -260,7 +260,7 @@ class FinanceRepository {
   Future<PortfolioData?> fetchPortfolioInvestments() =>
       _portfolio.fetchPortfolioInvestments();
 
-  Future<Map<String, double>?> fetchInvestmentHistory() =>
+  Future<Map<DateTime, double>?> fetchInvestmentHistory() =>
       _portfolio.fetchInvestmentHistory();
 
   Future<bool> addInvestment(PortfolioInvestment investment) =>

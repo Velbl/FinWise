@@ -254,11 +254,23 @@ abstract class AppLocalizations {
   /// **'BUDGET USED'**
   String get dashBudgetUsed;
 
-  /// No description provided for @dashSavingsRate.
+  /// No description provided for @dashSavingsPlan.
   ///
   /// In en, this message translates to:
-  /// **'SAVINGS RATE'**
-  String get dashSavingsRate;
+  /// **'SAVINGS PLAN'**
+  String get dashSavingsPlan;
+
+  /// No description provided for @dashSavingsPlanChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings plan {percent}%'**
+  String dashSavingsPlanChip(int percent);
+
+  /// No description provided for @dashPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} planned'**
+  String dashPlanned(String amount);
 
   /// No description provided for @dashNoData.
   ///

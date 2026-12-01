@@ -30,7 +30,11 @@
 
   "dashNetWorth": "NETO VREDNOST",
   "dashBudgetUsed": "ISKORIŠĆEN BUDŽET",
-  "dashSavingsRate": "STOPA ŠTEDNJE",
+  "dashSavingsPlan": "PLAN ŠTEDNJE",
+  "dashSavingsPlanChip": "Plan štednje {percent}%",
+  "@dashSavingsPlanChip": {"placeholders": {"percent": {"type": "int"}}},
+  "dashPlanned": "{amount} po planu",
+  "@dashPlanned": {"placeholders": {"amount": {"type": "String"}}},
   "dashNoData": "Još nema podataka",
   "dashNoLoans": "Nema kredita",
   "dashOnBudget": "U okviru budžeta",

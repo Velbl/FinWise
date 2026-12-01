@@ -87,7 +87,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashBudgetUsed => 'BUDGET USED';
 
   @override
-  String get dashSavingsRate => 'SAVINGS RATE';
+  String get dashSavingsPlan => 'SAVINGS PLAN';
+
+  @override
+  String dashSavingsPlanChip(int percent) {
+    return 'Savings plan $percent%';
+  }
+
+  @override
+  String dashPlanned(String amount) {
+    return '$amount planned';
+  }
 
   @override
   String get dashNoData => 'No data yet';

@@ -30,7 +30,11 @@
 
   "dashNetWorth": "NET WORTH",
   "dashBudgetUsed": "BUDGET USED",
-  "dashSavingsRate": "SAVINGS RATE",
+  "dashSavingsPlan": "SAVINGS PLAN",
+  "dashSavingsPlanChip": "Savings plan {percent}%",
+  "@dashSavingsPlanChip": {"placeholders": {"percent": {"type": "int"}}},
+  "dashPlanned": "{amount} planned",
+  "@dashPlanned": {"placeholders": {"amount": {"type": "String"}}},
   "dashNoData": "No data yet",
   "dashNoLoans": "No loans",
   "dashOnBudget": "On budget",

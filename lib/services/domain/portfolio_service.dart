@@ -80,29 +80,15 @@ class PortfolioService {
     return PortfolioData(investments: investments, summary: summary);
   }
 
-  /// Period -> amount invested that month, from the Budget sheet's
-  /// "Investments" amount column (col 5). The Portfolio trend cumulates this
-  /// into an "invested over time" line to compare against the portfolio
-  /// balance (Net Worth Portfolio column); the gap is unrealized gain.
-  ///
-  /// This restores the v2026.2 semantics (legacy read the Plan's monthly
-  /// investment). The Performance "Investments Actual" column is a balance
-  /// delta, so cumulating *it* would just retrace the balance line — wrong.
-  Future<Map<String, double>?> fetchInvestmentHistory() async {
-    final rows = await _client.read(
-      SheetSchema.rangeBudgetTable,
-      unformatted: true,
-    );
-    if (rows == null || rows.isEmpty) return null;
-
-    const investmentsAmount = 5; // Budget col F
-    final history = <String, double>{};
-    for (final row in rows.skip(1)) {
-      if (rowIsEmpty(row)) break;
-      history[periodLabel(row[0])] =
-          asDouble(cellAt(row, investmentsAmount)) ?? 0.0;
-    }
-    return history;
+  /// Net amount moved into investments per month, from the ledger.
+  Future<Map<DateTime, double>?> fetchInvestmentHistory() async {
+    final rows = await _contributionRows();
+    if (rows == null) return null;
+    return investedByMonth([
+      for (final row in rows)
+        MapEntry(asDate(cellAt(row, _cDate)),
+            asDouble(cellAt(row, _cAmount)) ?? 0.0),
+    ]);
   }
 
   /// Add a new holding row. Ticker holdings write Name + Ticker and leave
@@ -157,8 +143,8 @@ class PortfolioService {
       for (var i = 0; i < entries.length; i++) {
         if (asText(cellAt(entries[i], 1)) != oldName) continue;
         final entryRow = ledger.firstDataRow1 + i;
-        ledgerCells[ledger.a1(
-            row1: entryRow, row2: entryRow, col1: 1, col2: 1)] = [
+        ledgerCells[
+            ledger.a1(row1: entryRow, row2: entryRow, col1: 1, col2: 1)] = [
           [updatedInvestment.name],
         ];
       }
@@ -303,7 +289,8 @@ class PortfolioService {
     List<Object> cells(int i, int from, int to) {
       if (i < kept.length) {
         return [
-          for (var c = from; c <= to; c++) (cellAt(kept[i], c) as Object?) ?? '',
+          for (var c = from; c <= to; c++)
+            (cellAt(kept[i], c) as Object?) ?? '',
         ];
       }
       if (i < count) {

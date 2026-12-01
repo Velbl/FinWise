@@ -58,8 +58,7 @@ class EmergencyFundCard extends StatelessWidget {
               onTap: goal == null ? onSetup : onOpen,
               child: Padding(
                 padding: const EdgeInsets.all(16),
-                child:
-                    goal == null ? _buildEmpty(t) : _buildFunded(goal!, t),
+                child: goal == null ? _buildEmpty(t) : _buildFunded(goal!, t),
               ),
             ),
           ),
@@ -73,15 +72,16 @@ class EmergencyFundCard extends StatelessWidget {
       children: [
         const Icon(Icons.shield_outlined, color: _accent, size: 22),
         const SizedBox(width: 8),
-        Text(
-          t.emergencyTitle,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
+        Expanded(
+          child: Text(
+            t.emergencyTitle,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
-        const Spacer(),
         if (trailing != null) trailing,
       ],
     );
@@ -147,8 +147,9 @@ class EmergencyFundCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.end,
+          spacing: 6,
           children: [
             Text(
               settings.formatCurrency(goal.currentAmount),
@@ -158,7 +159,6 @@ class EmergencyFundCard extends StatelessWidget {
                 fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(width: 6),
             Padding(
               padding: const EdgeInsets.only(bottom: 3),
               child: Text(
@@ -179,29 +179,33 @@ class EmergencyFundCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 10),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            if (monthsCovered != null)
-              Text(
-                t.emergencyMonthsCovered(monthsCovered.toStringAsFixed(1)),
-                style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
-              )
-            else
-              const SizedBox.shrink(),
-            Text(
-              fullyFunded
-                  ? t.emergencyTargetReached
-                  : t.emergencyToGo(
-                      settings.formatCurrency(goal.remainingAmount)),
-              style: TextStyle(
-                color: fullyFunded ? _accent : const Color(0xFF9CA3AF),
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
+        SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              children: [
+                if (monthsCovered != null)
+                  Text(
+                    t.emergencyMonthsCovered(monthsCovered.toStringAsFixed(1)),
+                    style:
+                        const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+                  )
+                else
+                  const SizedBox.shrink(),
+                Text(
+                  fullyFunded
+                      ? t.emergencyTargetReached
+                      : t.emergencyToGo(
+                          settings.formatCurrency(goal.remainingAmount)),
+                  style: TextStyle(
+                    color: fullyFunded ? _accent : const Color(0xFF9CA3AF),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            )),
       ],
     );
   }

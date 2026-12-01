@@ -91,8 +91,20 @@ void main() {
     expect(row.mainCells, ['2026-05-04', 'VOO', -90, -1, 92, 2]);
     expect(row.originalCells, ['USD', 100, 2.2, 'T1']);
     expect(LedgerTrade.fromRow(const ['', '']), isNull);
-    expect(
-        LedgerTrade.fromRow(const ['2026-01-01', 'A', 5, 1])!.hasOriginal,
+    expect(LedgerTrade.fromRow(const ['2026-01-01', 'A', 5, 1])!.hasOriginal,
         isFalse);
+  });
+
+  test('invested history includes earlier, undated and sold amounts', () {
+    final byMonth = investedByMonth([
+      const MapEntry(null, 5.0),
+      MapEntry(DateTime(2025, 1, 10), 100.0),
+      MapEntry(DateTime(2025, 3, 2), 50.0),
+      MapEntry(DateTime(2025, 3, 31), -30.0),
+    ]);
+    expect(investedThrough(byMonth, DateTime(2024, 12)), 5);
+    expect(investedThrough(byMonth, DateTime(2025, 2)), 105);
+    expect(investedThrough(byMonth, DateTime(2025, 3)), 125);
+    expect(investedThrough(byMonth, null), 0);
   });
 }
