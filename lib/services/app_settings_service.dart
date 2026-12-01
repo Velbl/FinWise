@@ -99,6 +99,13 @@ class AppSettingsService extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Forget values that describe the signed-in account's data (preferences
+  /// such as currency and language stay).
+  Future<void> clearAccountData() async {
+    await _prefs?.remove('fixedExpensesLastModified');
+    notifyListeners();
+  }
+
   // Exchange rates (relative to EUR as base)
   static const Map<Currency, double> _exchangeRates = {
     Currency.eur: 1.0,

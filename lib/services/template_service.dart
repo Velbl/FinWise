@@ -6,13 +6,9 @@ import 'sheet_schema.dart';
 import 'sheets_client.dart';
 
 /// Generates a complete v2026.3 FinWise spreadsheet from [SheetSchema]:
-/// 13 sheets, named ranges, seeded formulas, data validation, conditional
+/// 14 sheets, named ranges, seeded formulas, data validation, conditional
 /// formatting, warning-only protection, and the Dashboard / Start Here /
 /// Settings / _App content.
-///
-/// The legacy v2026.2 generator (`excel_template_service.dart`) stays in
-/// place until Phase 4; this service is reachable only through the
-/// debug-mode trigger until migration (Phase 3) flips the app over.
 class TemplateService {
   static final TemplateService _instance = TemplateService._internal();
   factory TemplateService() => _instance;
@@ -170,14 +166,14 @@ class TemplateService {
 
   /// New-user onboarding: reuse the existing FinWise spreadsheet if the user
   /// already has one, otherwise generate a fresh v2026.3 template named
-  /// "FinWise". Replaces the legacy `excel_template_service` path so new
-  /// users start on the v2026.3 schema directly.
+  /// "FinWise".
   ///
   /// Returns `true` when a brand-new spreadsheet was created (a first-time
   /// user), so the caller can show the onboarding flow; `false` when an
-  /// existing sheet was found.
+  /// existing sheet was found. A failed Drive search throws: treating it as
+  /// "no sheet" would create a duplicate for an existing user.
   Future<bool> ensureFinWiseSpreadsheetExistsOrThrow() async {
-    final existing = await SheetsClient().activeSpreadsheetId();
+    final existing = await SheetsClient().discoverSpreadsheetOrThrow();
     if (existing != null) return false;
 
     await generateTemplate(title: 'FinWise');

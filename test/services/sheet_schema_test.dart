@@ -3,6 +3,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fin_wise/services/sheet_schema.dart';
 
 void main() {
+  group('SheetSchema.classify', () {
+    SheetCompatibility classify(String? version, List<String> titles) =>
+        SheetSchema.classify(schemaVersion: version, sheetTitles: titles);
+
+    test('current schema version is usable', () {
+      expect(classify(' 2026.3 ', SheetSchema.sheetOrder),
+          SheetCompatibility.current);
+    });
+
+    test('other or blank versions are unrecognized, never legacy', () {
+      expect(classify('2027.1', ['Finances', 'Plan']),
+          SheetCompatibility.unrecognized);
+      expect(
+          classify('', ['Finances', 'Plan']), SheetCompatibility.unrecognized);
+    });
+
+    test('legacy is recognized by its sheet titles', () {
+      expect(classify(null, ['finances', 'Plan', 'Performance']),
+          SheetCompatibility.legacy);
+    });
+
+    test('a missing version alone does not mean legacy', () {
+      expect(classify(null, SheetSchema.sheetOrder),
+          SheetCompatibility.unrecognized);
+      expect(classify(null, ['Sheet1']), SheetCompatibility.unrecognized);
+    });
+  });
+
   group('SheetSchema integrity', () {
     test('tab order and sheet map agree', () {
       expect(SheetSchema.sheetOrder, hasLength(14));

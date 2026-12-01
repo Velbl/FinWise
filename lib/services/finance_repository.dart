@@ -11,7 +11,10 @@ import 'domain/loans_service.dart';
 import 'domain/net_worth_service.dart';
 import 'domain/portfolio_service.dart';
 import 'domain/projection_service.dart';
+import 'app_settings_service.dart';
 import 'domain/spending_service.dart';
+import 'google_auth_service.dart';
+import 'sheet_schema.dart';
 import 'sheets_client.dart';
 
 /// The single data-access seam between the UI layer and the v2026.3
@@ -36,6 +39,23 @@ class FinanceRepository {
   final LoansService _loans = LoansService();
   final PortfolioService _portfolio = PortfolioService();
   final ProjectionService _projection = ProjectionService();
+
+  // -------------------------------------------------------------------
+  // Session
+  // -------------------------------------------------------------------
+
+  /// Whether the app can use the active spreadsheet (throws if unknown).
+  Future<SheetCompatibility> checkCompatibility() => client.compatibility();
+
+  /// Sign out and drop everything tied to the account. The app root rebuilds
+  /// on [GoogleAuthService.sessionEpoch], which discards the provider cache
+  /// and returns to the login page.
+  Future<void> signOut() async {
+    await GoogleAuthService().signOut();
+    client.invalidate();
+    await AppSettingsService().clearAccountData();
+    GoogleAuthService().endSession();
+  }
 
   // -------------------------------------------------------------------
   // Net worth

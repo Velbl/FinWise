@@ -674,6 +674,78 @@ abstract class AppLocalizations {
   /// **'Show Values'**
   String get settingsShowValues;
 
+  /// No description provided for @settingsSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get settingsSignOut;
+
+  /// No description provided for @signOutConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of FinWise? Your data stays in your Google Sheet.'**
+  String get signOutConfirm;
+
+  /// No description provided for @signOutFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not sign out. Please try again.'**
+  String get signOutFailed;
+
+  /// No description provided for @upgradeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your sheet needs an upgrade'**
+  String get upgradeTitle;
+
+  /// No description provided for @upgradeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data will be copied into a new FinWise spreadsheet and checked. The contents of your current sheet are not changed; once everything checks out it is renamed to \"FinWise (archive v2026.2)\". If any check fails, your current sheet stays in place.'**
+  String get upgradeBody;
+
+  /// No description provided for @upgradeAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade now'**
+  String get upgradeAction;
+
+  /// No description provided for @upgradeInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying and checking your data. This can take a few minutes; keep the app open.'**
+  String get upgradeInProgress;
+
+  /// No description provided for @upgradeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The upgrade was not applied. Your data is still in your current sheet.'**
+  String get upgradeFailed;
+
+  /// No description provided for @upgradeDoneTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade complete'**
+  String get upgradeDoneTitle;
+
+  /// No description provided for @upgradeDoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data was copied and verified.'**
+  String get upgradeDoneBody;
+
+  /// No description provided for @upgradeUnrecognizedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreadsheet not recognized'**
+  String get upgradeUnrecognizedTitle;
+
+  /// No description provided for @upgradeUnrecognizedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'FinWise found a spreadsheet in your Drive with \"FinWise\" in its name, but this version of the app can\'t read it. Update the app, or rename that file if it isn\'t your FinWise sheet, then try again.'**
+  String get upgradeUnrecognizedBody;
+
   /// No description provided for @languageEnglish.
   ///
   /// In en, this message translates to:

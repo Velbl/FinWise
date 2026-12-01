@@ -11,6 +11,20 @@ import '../models/spending_entry.dart';
 class FinanceDataProvider with ChangeNotifier {
   final FinanceRepository _sheetsService = FinanceRepository();
 
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  // Sign-out disposes the provider while loads may still be in flight.
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   // Cache duration (5 minutes)
   static const Duration _cacheDuration = Duration(minutes: 5);
 
@@ -527,6 +541,8 @@ class FinanceDataProvider with ChangeNotifier {
     _lastMonthLifeExpenses = null;
     _actualLifeExpensesTimestamp = null;
     _lifeExpensesTable = null;
+    _lifeExpensesTimestamps = null;
+    _spendingEntries = null;
     _lifeExpensesTableTimestamp = null;
     _lifeExpensesLastModified = null;
     _fixedExpenses = null;
@@ -534,6 +550,8 @@ class FinanceDataProvider with ChangeNotifier {
     _fixedExpensesTimestamp = null;
     _goals = null;
     _goalsTimestamp = null;
+    _loans = null;
+    _loansTimestamp = null;
     _portfolioData = null;
     _portfolioTimestamp = null;
     _investmentHistory = null;

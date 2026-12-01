@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import '../services/finance_repository.dart';
 import '../services/google_auth_service.dart';
+import '../services/sheet_schema.dart';
 import '../services/template_service.dart';
 import 'main_navigation.dart';
+import 'sheet_upgrade_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -46,6 +49,21 @@ class _LoginPageState extends State<LoginPage> {
       // Returns true for a brand-new user (fresh sheet) so we can onboard them.
       final isNewUser =
           await _templateService.ensureFinWiseSpreadsheetExistsOrThrow();
+
+      // An existing sheet may still be on an older (or unknown) layout the
+      // app can't read; send the user to the upgrade screen instead.
+      if (!isNewUser) {
+        final compatibility = await FinanceRepository().checkCompatibility();
+        if (compatibility != SheetCompatibility.current) {
+          if (!mounted) return;
+          await Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              builder: (_) => SheetUpgradePage(compatibility: compatibility),
+            ),
+          );
+          return;
+        }
+      }
 
       // Success - navigate to home
       _navigateToHome(isNewUser: isNewUser);

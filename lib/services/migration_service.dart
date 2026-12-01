@@ -142,13 +142,16 @@ class MigrationService {
 
   Future<MigrationReport> migrate() async {
     try {
-      final version = await SheetsClient().schemaVersion();
-      if (version == SheetSchema.version) {
-        return const MigrationReport(
+      final compatibility = await SheetsClient().compatibility();
+      if (compatibility != SheetCompatibility.legacy) {
+        return MigrationReport(
           success: false,
-          error: 'Active spreadsheet is already v2026.3 — nothing to migrate.',
+          error: compatibility == SheetCompatibility.current
+              ? 'Active spreadsheet is already v2026.3 — nothing to migrate.'
+              : 'Active spreadsheet is not a v2026.2 FinWise sheet.',
         );
       }
+      final activeId = await SheetsClient().discoverSpreadsheetOrThrow();
 
       final client = await GoogleAuthService().getAuthenticatedClient();
       if (client == null) {
@@ -157,10 +160,10 @@ class MigrationService {
       final api = sheets.SheetsApi(client);
 
       // ---- 1. Read everything from the old spreadsheet (read-only). ----
-      // Mirror the legacy fetchers' choice (exact name, newest modified)
-      // but list ALL exact matches — duplicate "FinWise" files are a known
-      // historical artifact of the old drive.file scope and would explain
-      // reads landing in an empty copy.
+      // The legacy fetchers pick the newest-modified exact match, while
+      // SheetsClient picks the oldest. Duplicate "FinWise" files (a known
+      // artifact of an old OAuth scope) could therefore migrate the wrong
+      // copy or leave a stale one active, so require exactly one.
       final driveApi = drive.DriveApi(client);
       final exactMatches = (await driveApi.files.list(
             q: "name = '$finalTitle' and "
@@ -177,17 +180,28 @@ class MigrationService {
             success: false,
             error: 'No spreadsheet named exactly "FinWise" found in Drive.');
       }
+      if (exactMatches.length > 1) {
+        return MigrationReport(
+          success: false,
+          error: '${exactMatches.length} spreadsheets are named exactly '
+              '"$finalTitle". Rename or trash the ones you don\'t use, then '
+              'try again.',
+          notes: [
+            for (final file in exactMatches)
+              'docs.google.com/spreadsheets/d/${file.id} '
+                  '(modified ${file.modifiedTime})',
+          ],
+        );
+      }
       final oldFile = exactMatches.first;
-      final duplicateNotes = <String>[
-        if (exactMatches.length > 1)
-          'WARNING: ${exactMatches.length} spreadsheets are named exactly '
-              '"FinWise" — using the most recently modified one '
-              '(id ${oldFile.id}, created ${oldFile.createdTime}). The '
-              'others: ${exactMatches.skip(1).map((f) => 'id ${f.id} '
-                  '(created ${f.createdTime})').join('; ')}. If the report '
-              'below looks wrong, rename or trash the stale duplicate and '
-              're-run.',
-      ];
+      if (oldFile.id != activeId) {
+        return const MigrationReport(
+          success: false,
+          error: 'The spreadsheet the app found is not the one named exactly '
+              '"FinWise". Check your Drive and try again.',
+        );
+      }
+      final duplicateNotes = <String>[];
 
       // Leftovers from earlier attempts: the read-only Drive scope can't
       // trash files, so park them under a name discovery ignores.
@@ -319,7 +333,14 @@ class MigrationService {
 
       // ---- 5. Green report: archive the old file, promote the new. ----
       await _retry(() => _rename(api, oldFile.id!, archiveTitle));
-      await _retry(() => _rename(api, newId, finalTitle));
+      try {
+        await _retry(() => _rename(api, newId, finalTitle));
+      } catch (_) {
+        // Neither file would be discoverable now, and the next login would
+        // generate an empty sheet — put the old name back.
+        await _retry(() => _rename(api, oldFile.id!, finalTitle));
+        rethrow;
+      }
       SheetsClient().invalidate();
 
       notes.add('Old spreadsheet renamed to "$archiveTitle" (data intact). '
@@ -969,7 +990,7 @@ class MigrationService {
   }
 
   /// Rename via the Sheets API — works with the `spreadsheets` scope (our
-  /// Drive scope is read-only on purpose).
+  /// Drive scopes can't modify a file the app didn't create).
   Future<void> _rename(
       sheets.SheetsApi api, String spreadsheetId, String title) async {
     await api.spreadsheets.batchUpdate(

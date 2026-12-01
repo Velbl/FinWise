@@ -23,7 +23,7 @@ Docs:
 - `docs/v2026.3-redesign-plan.md` — audit, architecture, phased plan (historical; some status notes are outdated)
 - `docs/v2026.2-excel-template-spec.md` — legacy layout, migration reference only
 - `DESIGN_SYSTEM.md` — colors/typography
-- `WEB_AUTH_SETUP.md` — OAuth setup for web. `GOALS_DIAGNOSTIC.md` (describes the v2026.2 `Plan` sheet) and `EXPORT_TROUBLESHOOTING.md` (assumes the dropped `drive.file` scope) are **outdated**.
+- `WEB_AUTH_SETUP.md` — OAuth setup for web; `EXPORT_TROUBLESHOOTING.md` — loan export and required scopes
 
 ## Development Commands
 
@@ -39,9 +39,9 @@ dart format lib/ test/       # format code
 flutter build apk            # Android build (also: appbundle, ios, web, ...)
 ```
 
-- **Analyzer baseline is not clean:** 476 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. 359 of the 395 `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (64, all passing): model parsers, schema integrity, value conversion, migration transforms. No widget tests, and nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
-- **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise` and release builds use the debug signing key. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
+- **Analyzer baseline is not clean:** 449 issues (no errors, 3 warnings, rest info) on Flutter 3.47.1. Most `avoid_print` hits and all 3 warnings are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
+- **Tests are offline only** (72, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, and widget tests for the upgrade screen and sign-out. Nothing exercises the domain services or the Sheets API; changes there need a manual run against a real sheet.
+- **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
 ## Architecture
@@ -56,15 +56,16 @@ pages / widgets ── FinanceDataProvider (cache) ──┐
 ```
 
 - `FinanceDataProvider` caches each domain for 5 minutes; `load*()` methods take `forceRefresh`, and `invalidate*()` methods drop a cache. After writing through the repository, a page must invalidate/reload the affected provider domains.
-- `SheetsClient` caches the spreadsheet ID, schema version and named ranges for the process lifetime. Call `invalidate()` whenever the active sheet can change; `batchUpdate()` already drops cached named ranges.
-- `SheetsClient` calls catch API errors and return `null`/`false` (logged with `debugPrint`). Callers must check results — failures don't throw.
+- `SheetsClient` caches the spreadsheet ID and named ranges for the process lifetime. Call `invalidate()` whenever the active sheet can change; `batchUpdate()` already drops cached named ranges.
+- `SheetsClient` calls catch API errors and return `null`/`false` (logged with `debugPrint`). Callers must check results — failures don't throw. The exceptions are `discoverSpreadsheetOrThrow()` and `compatibility()`, used at login where a network error must not look like "no sheet" or "legacy sheet".
+- **Sign-out** goes through `FinanceRepository.signOut()`: it clears caches and bumps `GoogleAuthService.sessionEpoch`, which re-keys the app root (fresh provider and navigation stack). New per-account state must be cleared there too.
 - **Discovery:** Drive files whose name contains "FinWise", excluding names containing `archive`, `preview` or `migrat`; an exact "FinWise" wins, else the oldest match. Titles are therefore load-bearing.
 
 **Data-access rule:** UI code (pages, provider) reads and writes financial data only through `FinanceRepository`. Domain services address the sheet exclusively through named ranges (`SheetsClient.namedRange`, then `NamedRangeLocation.a1` for sub-ranges) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns.
 
 ### App shell
 
-`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
+`main.dart` → `LoginPage` (silent sign-in; `TemplateService.ensureFinWiseSpreadsheetExistsOrThrow()` creates the sheet for new users; existing sheets are classified by `SheetSchema.classify` and anything but `current` goes to `SheetUpgradePage`, which runs the migration for v2026.2 sheets) → `MainNavigation` (plus the skippable `OnboardingPage` for new users). Five tabs in an `IndexedStack`:
 
 | Tab | Content |
 |---|---|
@@ -96,17 +97,16 @@ lib/
 │   ├── domain/                    # net_worth, budget, spending, fixed_expenses, goals,
 │   │                              #   loans, portfolio, projection; sheet_values = parsing
 │   ├── app_settings_service.dart  # currency, language, hide-values (ChangeNotifier)
-│   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly)
+│   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly, drive.file)
 │   ├── google_drive_service.dart, loan_export_service.dart  # loan calculator Excel export
 │   └── google_sheets_service.dart # ~6.2k-line legacy v2026.2 reader; migration ONLY
 ├── utils/month_date.dart          # months-from-now → date, for goals/loans
 └── widgets/                       # charts (fl_chart), summary/action bars, cards, settings
 test/
+├── pages/                         # widget tests (upgrade screen, sign-out)
 ├── models/                        # fixture-based parser tests
 └── services/                      # sheet_schema, sheet_values, migration_service
 ```
-
-Currently unreferenced (don't build on them): `models/fixed_expense.dart`, `widgets/` `bottom_nav_bar`, `info_card`, `networth_chart`, `status_gauge`. Some code comments still mention the deleted `excel_template_service.dart`.
 
 ## Sheet Semantics (v2026.3)
 
@@ -127,7 +127,7 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 
 - **Schema changes:** update `sheet_schema.dart` and `docs/v2026.3-sheet-schema.md` in the same commit; `sheet_schema_test.dart` guards integrity.
 - **Template changes:** bump `templateVersion`, add a `docs/template-changelog.md` entry, and consider sheets already in use — they need an in-place upgrade (see `upgradeActiveSheetToContributions` and the other `*ActiveSheet*` methods; keep them idempotent).
-- **Dev actions** (generate template, rebuild Dashboard, rewrite net-worth formula, upgrade to contributions, migrate) are in the settings menu (`settings_button.dart`), `kDebugMode` only.
+- **Dev actions** (generate template, rebuild Dashboard, rewrite net-worth formula, upgrade to contributions) are in the settings menu (`settings_button.dart`), `kDebugMode` only.
 - **Currency:** values are EUR in the sheet, models and provider. Convert only at the UI edge: `formatCurrency()` already converts from EUR (passing it a converted value double-converts), and `convertToEur()` applies to user input. EUR/USD/RSD with hardcoded rates; use `formatCurrency` so hide-values works. `Currency` must match `TemplateService.currencyCodes`.
 - **Localization:** new UI strings go in **both** `.arb` files, then `flutter gen-l10n`; use `AppLocalizations.of(context)`. Coverage is partial (budget, incomes, portfolio, projection, statistics, login, monthly update, net-worth breakdown and loan calculator pages are not localized yet).
 - Services are singletons (factory constructor). Use `debugPrint`, never `print`.
@@ -146,13 +146,11 @@ Read by `google_sheets_service.dart` on behalf of `migration_service`, which is 
 | `Performance` | Transposed: categories in rows, months in columns |
 | `Compounding Plan` / `Compounding Performance` | Projection plan / actuals |
 
-Migration copies into a fresh template, verifies counts and totals, then renames. The old file's contents are never modified (only its title changes, to "FinWise (archive v2026.2)"); rollback before the renames = delete the new file.
+Migration copies into a fresh template, verifies counts and totals, then renames. The old file's contents are never modified (only its title changes, to "FinWise (archive v2026.2)"); rollback before the renames = delete the new file. It refuses to run when several files are named exactly "FinWise", and restores the old name if promoting the new file fails.
 
 ## Known Limitations
 
 - No offline mode; only the in-memory provider cache.
-- **No runtime schema gate:** `SheetsClient.isV3()` has no callers, and migration is reachable only from the debug menu. In a release build, a user with a v2026.2 sheet gets failed/empty reads instead of a migration prompt.
-- Loan calculator export creates Drive files, but the app requests only `drive.readonly` (no `drive.file`), so the upload is expected to fail.
-- `GoogleAuthService.signOut()` has no UI and doesn't reset `SheetsClient` or provider caches; adding sign-out/account switching requires both.
+- The login gate checks only the schema version. Sheets from a pre-2026.4 template share schema `2026.3` but lack the Contributions ledger, and that upgrade is still a debug-menu action.
 - The template's currency number formats are hardcoded to €.
 - Error handling is basic; raw error strings can surface in snackbars.

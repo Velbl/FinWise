@@ -85,10 +85,44 @@ class SheetSpec {
   });
 }
 
+/// What the app can do with a discovered spreadsheet.
+enum SheetCompatibility {
+  /// Matches [SheetSchema.version]; the app can use it.
+  current,
+
+  /// v2026.2 layout; must be migrated first.
+  legacy,
+
+  /// Neither: a different schema version or not a FinWise sheet at all.
+  unrecognized,
+}
+
 /// v2026.3 schema. One concern per sheet; every app-facing region has a
 /// named range.
 class SheetSchema {
   SheetSchema._();
+
+  /// Classify a spreadsheet from its metadata. [schemaVersion] is the
+  /// `App_SchemaVersion` value, or null when that named range is missing.
+  /// Legacy is recognised by its own sheet titles, so a missing version
+  /// alone never triggers a migration.
+  static SheetCompatibility classify({
+    required String? schemaVersion,
+    required Iterable<String> sheetTitles,
+  }) {
+    if (schemaVersion != null) {
+      return schemaVersion.trim() == version
+          ? SheetCompatibility.current
+          : SheetCompatibility.unrecognized;
+    }
+    final titles = sheetTitles.map((t) => t.trim().toLowerCase()).toSet();
+    final isLegacy =
+        titles.contains(LegacySchema.sheetFinances.toLowerCase()) &&
+            titles.contains(LegacySchema.sheetPlan.toLowerCase());
+    return isLegacy
+        ? SheetCompatibility.legacy
+        : SheetCompatibility.unrecognized;
+  }
 
   /// Stored in `_App!App_SchemaVersion`; bump on any breaking layout change.
   static const String version = '2026.3';
@@ -446,10 +480,9 @@ class SheetSchema {
   };
 }
 
-/// v2026.2 layout, kept only so the migration service (Phase 3) and the
-/// dual-schema transition (Phase 2) have a documented map of the old
-/// spreadsheet. Mirrors `excel_template_service.dart` and the anchors
-/// scattered through `google_sheets_service.dart`.
+/// v2026.2 layout, kept only so the migration service has a documented map
+/// of the old spreadsheet. Mirrors the anchors scattered through
+/// `google_sheets_service.dart`.
 class LegacySchema {
   LegacySchema._();
 

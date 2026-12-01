@@ -116,6 +116,20 @@
   "settingsCurrency": "Currency",
   "settingsHideValues": "Hide Values",
   "settingsShowValues": "Show Values",
+  "settingsSignOut": "Sign out",
+  "signOutConfirm": "Sign out of FinWise? Your data stays in your Google Sheet.",
+  "signOutFailed": "Could not sign out. Please try again.",
+
+  "upgradeTitle": "Your sheet needs an upgrade",
+  "upgradeBody": "Your data will be copied into a new FinWise spreadsheet and checked. The contents of your current sheet are not changed; once everything checks out it is renamed to \"FinWise (archive v2026.2)\". If any check fails, your current sheet stays in place.",
+  "upgradeAction": "Upgrade now",
+  "upgradeInProgress": "Copying and checking your data. This can take a few minutes; keep the app open.",
+  "upgradeFailed": "The upgrade was not applied. Your data is still in your current sheet.",
+  "upgradeDoneTitle": "Upgrade complete",
+  "upgradeDoneBody": "Your data was copied and verified.",
+  "upgradeUnrecognizedTitle": "Spreadsheet not recognized",
+  "upgradeUnrecognizedBody": "FinWise found a spreadsheet in your Drive with \"FinWise\" in its name, but this version of the app can't read it. Update the app, or rename that file if it isn't your FinWise sheet, then try again.",
+
   "languageEnglish": "English",
   "languageSerbian": "Serbian",
 

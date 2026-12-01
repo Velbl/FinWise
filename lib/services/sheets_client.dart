@@ -53,8 +53,8 @@ class NamedRangeLocation {
 /// Responsibilities (and nothing more):
 ///  - resolve the user's active FinWise spreadsheet ONCE and cache it
 ///    (the legacy service re-runs a Drive search on nearly every call);
-///  - detect the schema version via the `App_SchemaVersion` named range
-///    (legacy v2026.2 sheets don't have it);
+///  - classify the sheet's layout ([compatibility]) so the app can refuse or
+///    migrate sheets it can't use;
 ///  - generic read/write by named range, so domain services never touch
 ///    A1 notation outside [SheetSchema].
 class SheetsClient {
@@ -65,13 +65,16 @@ class SheetsClient {
   final GoogleAuthService _authService = GoogleAuthService();
 
   String? _spreadsheetId;
-  String? _schemaVersion;
   Map<String, NamedRangeLocation>? _namedRanges;
+
+  /// Bumped by [invalidate] so a request already in flight can't repopulate
+  /// the cache with the previous account's or sheet's data.
+  int _session = 0;
 
   /// Clear cached discovery (after sign-out, migration, or tests).
   void invalidate() {
+    _session++;
     _spreadsheetId = null;
-    _schemaVersion = null;
     _namedRanges = null;
   }
 
@@ -87,67 +90,87 @@ class SheetsClient {
   ///  - a file named exactly "FinWise" wins (that's what both the legacy
   ///    template and the migration produce);
   ///  - otherwise the oldest remaining match (pre-Phase-3 rule).
+  ///
+  /// Null when there is none or discovery failed; use
+  /// [discoverSpreadsheetOrThrow] where the two must be told apart.
   Future<String?> activeSpreadsheetId() async {
-    if (_spreadsheetId != null) return _spreadsheetId;
-
-    final client = await _authService.getAuthenticatedClient();
-    if (client == null) return null;
-
     try {
-      final response = await drive.DriveApi(client).files.list(
-            q: "name contains 'FinWise' and "
-                "mimeType = 'application/vnd.google-apps.spreadsheet' "
-                'and trashed = false',
-            corpora: 'user',
-            includeItemsFromAllDrives: true,
-            supportsAllDrives: true,
-            orderBy: 'createdTime asc',
-            $fields: 'files(id, name, createdTime)',
-          );
-      final files = (response.files ?? []).where((file) {
-        final name = (file.name ?? '').toLowerCase();
-        return !name.contains('archive') &&
-            !name.contains('preview') &&
-            !name.contains('migrat'); // migrating / migration abandoned
-      }).toList();
-      if (files.isEmpty) return null;
-
-      _spreadsheetId = files
-          .firstWhere((file) => file.name == 'FinWise',
-              orElse: () => files.first)
-          .id;
-      return _spreadsheetId;
+      return await discoverSpreadsheetOrThrow();
     } catch (e) {
       debugPrint('SheetsClient: spreadsheet discovery failed: $e');
       return null;
     }
   }
 
-  /// Schema version of the active spreadsheet: [SheetSchema.version] when
-  /// the `App_SchemaVersion` named range exists, otherwise '2026.2'.
-  Future<String> schemaVersion() async {
-    if (_schemaVersion != null) return _schemaVersion!;
+  /// Like [activeSpreadsheetId], but null means strictly "no such file".
+  Future<String?> discoverSpreadsheetOrThrow() async {
+    if (_spreadsheetId != null) return _spreadsheetId;
 
-    const legacy = '2026.2';
-    final id = await activeSpreadsheetId();
-    final api = await _sheetsApi();
-    if (id == null || api == null) return legacy;
-
-    try {
-      final result = await api.spreadsheets.values.get(
-        id,
-        SheetSchema.rangeAppSchemaVersion,
-      );
-      final value = result.values?.first.first.toString().trim();
-      _schemaVersion = (value == null || value.isEmpty) ? legacy : value;
-    } catch (_) {
-      // Named range doesn't exist -> pre-v2026.3 layout.
-      _schemaVersion = legacy;
+    final session = _session;
+    final client = await _authService.getAuthenticatedClient();
+    if (client == null) {
+      throw Exception('Not authenticated. Please sign in again.');
     }
-    return _schemaVersion!;
+
+    final response = await drive.DriveApi(client).files.list(
+          q: "name contains 'FinWise' and "
+              "mimeType = 'application/vnd.google-apps.spreadsheet' "
+              'and trashed = false',
+          corpora: 'user',
+          includeItemsFromAllDrives: true,
+          supportsAllDrives: true,
+          orderBy: 'createdTime asc',
+          $fields: 'files(id, name, createdTime)',
+        );
+    final files = (response.files ?? []).where((file) {
+      final name = (file.name ?? '').toLowerCase();
+      return !name.contains('archive') &&
+          !name.contains('preview') &&
+          !name.contains('migrat'); // migrating / migration abandoned
+    }).toList();
+    if (files.isEmpty) return null;
+
+    final id = files
+        .firstWhere((file) => file.name == 'FinWise', orElse: () => files.first)
+        .id;
+    if (session == _session) _spreadsheetId = id;
+    return id;
   }
 
-  Future<bool> isV3() async => (await schemaVersion()) == SheetSchema.version;
+  /// Whether the app can use the active spreadsheet. Throws when that can't
+  /// be determined, so a network error is never mistaken for a legacy sheet.
+  Future<SheetCompatibility> compatibility() async {
+    final id = await discoverSpreadsheetOrThrow();
+    if (id == null) throw Exception('No FinWise spreadsheet found.');
+    final api = await _sheetsApi();
+    if (api == null) {
+      throw Exception('Not authenticated. Please sign in again.');
+    }
+
+    final meta = await api.spreadsheets.get(
+      id,
+      $fields: 'sheets.properties.title,namedRanges.name',
+    );
+    String? version;
+    final hasVersion = (meta.namedRanges ?? <sheets.NamedRange>[])
+        .any((range) => range.name == SheetSchema.rangeAppSchemaVersion);
+    if (hasVersion) {
+      final rows = (await api.spreadsheets.values
+              .get(id, SheetSchema.rangeAppSchemaVersion))
+          .values;
+      version = rows == null || rows.isEmpty || rows.first.isEmpty
+          ? ''
+          : rows.first.first.toString();
+    }
+
+    return SheetSchema.classify(
+      schemaVersion: version,
+      sheetTitles: [
+        for (final sheet in meta.sheets ?? <sheets.Sheet>[])
+          sheet.properties?.title ?? '',
+      ],
+    );
+  }
 
   /// Read a named range, or an A1 sub-range derived from one via
   /// [NamedRangeLocation.a1].
@@ -184,6 +207,7 @@ class SheetsClient {
   Future<NamedRangeLocation?> namedRange(String name) async {
     if (_namedRanges != null) return _namedRanges![name];
 
+    final session = _session;
     final id = await activeSpreadsheetId();
     final api = await _sheetsApi();
     if (id == null || api == null) return null;
@@ -199,7 +223,7 @@ class SheetsClient {
           if (sheet.properties?.sheetId != null)
             sheet.properties!.sheetId!: sheet.properties!.title ?? '',
       };
-      _namedRanges = {
+      final resolved = <String, NamedRangeLocation>{
         for (final nr in meta.namedRanges ?? <sheets.NamedRange>[])
           if (nr.name != null && nr.range != null)
             nr.name!: NamedRangeLocation(
@@ -211,7 +235,8 @@ class SheetsClient {
               endCol: nr.range!.endColumnIndex ?? 0,
             ),
       };
-      return _namedRanges![name];
+      if (session == _session) _namedRanges = resolved;
+      return resolved[name];
     } catch (e) {
       debugPrint('SheetsClient: namedRange($name) failed: $e');
       return null;

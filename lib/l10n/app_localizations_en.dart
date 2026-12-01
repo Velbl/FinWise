@@ -312,6 +312,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsShowValues => 'Show Values';
 
   @override
+  String get settingsSignOut => 'Sign out';
+
+  @override
+  String get signOutConfirm =>
+      'Sign out of FinWise? Your data stays in your Google Sheet.';
+
+  @override
+  String get signOutFailed => 'Could not sign out. Please try again.';
+
+  @override
+  String get upgradeTitle => 'Your sheet needs an upgrade';
+
+  @override
+  String get upgradeBody =>
+      'Your data will be copied into a new FinWise spreadsheet and checked. The contents of your current sheet are not changed; once everything checks out it is renamed to \"FinWise (archive v2026.2)\". If any check fails, your current sheet stays in place.';
+
+  @override
+  String get upgradeAction => 'Upgrade now';
+
+  @override
+  String get upgradeInProgress =>
+      'Copying and checking your data. This can take a few minutes; keep the app open.';
+
+  @override
+  String get upgradeFailed =>
+      'The upgrade was not applied. Your data is still in your current sheet.';
+
+  @override
+  String get upgradeDoneTitle => 'Upgrade complete';
+
+  @override
+  String get upgradeDoneBody => 'Your data was copied and verified.';
+
+  @override
+  String get upgradeUnrecognizedTitle => 'Spreadsheet not recognized';
+
+  @override
+  String get upgradeUnrecognizedBody =>
+      'FinWise found a spreadsheet in your Drive with \"FinWise\" in its name, but this version of the app can\'t read it. Update the app, or rename that file if it isn\'t your FinWise sheet, then try again.';
+
+  @override
   String get languageEnglish => 'English';
 
   @override

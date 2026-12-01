@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
-import '../services/migration_service.dart';
+import '../services/finance_repository.dart';
 import '../services/template_service.dart';
 
 /// Settings button widget for top-right corner
@@ -222,6 +222,31 @@ class SettingsButton extends StatelessWidget {
             ),
           ),
         ),
+        PopupMenuItem<String>(
+          enabled: false,
+          child: InkWell(
+            onTap: () {
+              Navigator.pop(context);
+              _confirmSignOut(context);
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                vertical: 8,
+                horizontal: 12,
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.logout, color: Colors.white, size: 20),
+                  const SizedBox(width: 12),
+                  Text(
+                    t.settingsSignOut,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         // Dev-only: generate a v2026.3 preview spreadsheet (Phase 1 of the
         // redesign). Removed from release builds by kDebugMode.
         if (kDebugMode)
@@ -362,42 +387,46 @@ class SettingsButton extends StatelessWidget {
               ),
             ),
           ),
-        // Dev-only: migrate the live v2026.2 sheet to v2026.3 (Phase 3).
-        if (kDebugMode)
-          PopupMenuItem<String>(
-            enabled: false,
-            child: InkWell(
-              onTap: () {
-                Navigator.pop(context);
-                _runMigration(context);
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 8,
-                  horizontal: 12,
-                ),
-                child: const Row(
-                  children: [
-                    Icon(
-                      Icons.drive_file_move_outline,
-                      color: Color(0xFFFFB84D),
-                      size: 20,
-                    ),
-                    SizedBox(width: 12),
-                    Text(
-                      'Migrate sheet to v2026.3 (dev)',
-                      style: TextStyle(
-                        color: Color(0xFFFFB84D),
-                        fontSize: 14,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
       ],
     );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: const Color(0xFF1E2432),
+        content: Text(
+          t.signOutConfirm,
+          style: const TextStyle(color: Colors.white70),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(t.commonCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              t.settingsSignOut,
+              style: const TextStyle(color: Color(0xFF4ECDC4)),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    try {
+      await FinanceRepository().signOut();
+    } catch (e) {
+      debugPrint('Sign out failed: $e');
+      messenger.showSnackBar(
+        SnackBar(content: Text(t.signOutFailed), backgroundColor: Colors.red),
+      );
+    }
   }
 
   Future<void> _addDashboardCharts(BuildContext context) async {
@@ -501,77 +530,6 @@ class SettingsButton extends StatelessWidget {
         ),
       );
     }
-  }
-
-  Future<void> _runMigration(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text('Migrate to v2026.3?',
-            style: TextStyle(color: Colors.white)),
-        content: const Text(
-          'Your data is copied into a new v2026.3 spreadsheet. The current '
-          'sheet is never modified — after a fully verified copy it is only '
-          'renamed to "FinWise (archive v2026.2)". If any check fails, '
-          'nothing changes.',
-          style: TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Migrate',
-                style: TextStyle(color: Color(0xFF4ECDC4))),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Migrating to v2026.3 — reading, copying, verifying…'),
-        duration: Duration(minutes: 2),
-      ),
-    );
-
-    final report = await MigrationService().migrate();
-    messenger.hideCurrentSnackBar();
-    if (!context.mounted) return;
-
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: Text(
-          report.success ? 'Migration complete' : 'Migration not applied',
-          style: TextStyle(
-            color: report.success ? const Color(0xFF4ECDC4) : Colors.red,
-          ),
-        ),
-        content: SingleChildScrollView(
-          child: SelectableText(
-            report.render(),
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-              fontFamily: 'monospace',
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
   }
 
   Future<void> _generatePreviewTemplate(BuildContext context) async {

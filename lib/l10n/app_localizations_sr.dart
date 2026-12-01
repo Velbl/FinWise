@@ -313,6 +313,47 @@ class AppLocalizationsSr extends AppLocalizations {
   String get settingsShowValues => 'Prikaži vrednosti';
 
   @override
+  String get settingsSignOut => 'Odjavi se';
+
+  @override
+  String get signOutConfirm =>
+      'Želite li da se odjavite iz FinWise-a? Vaši podaci ostaju u vašem Google Sheet dokumentu.';
+
+  @override
+  String get signOutFailed => 'Odjava nije uspela. Pokušajte ponovo.';
+
+  @override
+  String get upgradeTitle => 'Vašu tabelu treba nadograditi';
+
+  @override
+  String get upgradeBody =>
+      'Vaši podaci će biti kopirani u novu FinWise tabelu i provereni. Sadržaj trenutne tabele se ne menja; kada sve provere prođu, ona se preimenuje u \"FinWise (archive v2026.2)\". Ako neka provera ne prođe, trenutna tabela ostaje na svom mestu.';
+
+  @override
+  String get upgradeAction => 'Nadogradi sada';
+
+  @override
+  String get upgradeInProgress =>
+      'Kopiranje i provera podataka. Može potrajati nekoliko minuta; ne zatvarajte aplikaciju.';
+
+  @override
+  String get upgradeFailed =>
+      'Nadogradnja nije primenjena. Vaši podaci su i dalje u trenutnoj tabeli.';
+
+  @override
+  String get upgradeDoneTitle => 'Nadogradnja je završena';
+
+  @override
+  String get upgradeDoneBody => 'Vaši podaci su kopirani i provereni.';
+
+  @override
+  String get upgradeUnrecognizedTitle => 'Tabela nije prepoznata';
+
+  @override
+  String get upgradeUnrecognizedBody =>
+      'FinWise je na vašem Drive-u pronašao tabelu koja u nazivu ima \"FinWise\", ali ova verzija aplikacije ne može da je pročita. Ažurirajte aplikaciju ili preimenujte taj fajl ako to nije vaša FinWise tabela, pa pokušajte ponovo.';
+
+  @override
   String get languageEnglish => 'Engleski';
 
   @override

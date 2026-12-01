@@ -21,8 +21,15 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => FinanceDataProvider(),
+    // A new key per session discards the provider cache and the whole
+    // navigation stack on sign-out, so nothing leaks into the next account.
+    return ValueListenableBuilder<int>(
+      valueListenable: GoogleAuthService().sessionEpoch,
+      builder: (context, epoch, child) => ChangeNotifierProvider(
+        key: ValueKey(epoch),
+        create: (_) => FinanceDataProvider(),
+        child: child,
+      ),
       // Rebuild the app when the language (or other settings) changes so the
       // active locale updates live.
       child: ListenableBuilder(

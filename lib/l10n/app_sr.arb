@@ -116,6 +116,20 @@
   "settingsCurrency": "Valuta",
   "settingsHideValues": "Sakrij vrednosti",
   "settingsShowValues": "Prikaži vrednosti",
+  "settingsSignOut": "Odjavi se",
+  "signOutConfirm": "Želite li da se odjavite iz FinWise-a? Vaši podaci ostaju u vašem Google Sheet dokumentu.",
+  "signOutFailed": "Odjava nije uspela. Pokušajte ponovo.",
+
+  "upgradeTitle": "Vašu tabelu treba nadograditi",
+  "upgradeBody": "Vaši podaci će biti kopirani u novu FinWise tabelu i provereni. Sadržaj trenutne tabele se ne menja; kada sve provere prođu, ona se preimenuje u \"FinWise (archive v2026.2)\". Ako neka provera ne prođe, trenutna tabela ostaje na svom mestu.",
+  "upgradeAction": "Nadogradi sada",
+  "upgradeInProgress": "Kopiranje i provera podataka. Može potrajati nekoliko minuta; ne zatvarajte aplikaciju.",
+  "upgradeFailed": "Nadogradnja nije primenjena. Vaši podaci su i dalje u trenutnoj tabeli.",
+  "upgradeDoneTitle": "Nadogradnja je završena",
+  "upgradeDoneBody": "Vaši podaci su kopirani i provereni.",
+  "upgradeUnrecognizedTitle": "Tabela nije prepoznata",
+  "upgradeUnrecognizedBody": "FinWise je na vašem Drive-u pronašao tabelu koja u nazivu ima \"FinWise\", ali ova verzija aplikacije ne može da je pročita. Ažurirajte aplikaciju ili preimenujte taj fajl ako to nije vaša FinWise tabela, pa pokušajte ponovo.",
+
   "languageEnglish": "Engleski",
   "languageSerbian": "Srpski",
 
