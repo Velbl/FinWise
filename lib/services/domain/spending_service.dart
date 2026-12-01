@@ -185,17 +185,6 @@ class SpendingService {
     return _append(adjustments);
   }
 
-  /// Categories offered for new entries (the sheet's Settings list, which
-  /// also drives the Spending Log's dropdown validation).
-  Future<List<String>> fetchCategories() async {
-    final rows = await _client.read(SheetSchema.rangeSettingsExpenseCategories);
-    if (rows == null) return const [];
-    return [
-      for (final row in rows)
-        if (row.isNotEmpty && asText(row[0]).isNotEmpty) asText(row[0]),
-    ];
-  }
-
   /// Append one real log entry (Date | Category | Description | Amount).
   Future<bool> addEntry({
     required String category,

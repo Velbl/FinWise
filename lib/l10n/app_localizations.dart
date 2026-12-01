@@ -1051,6 +1051,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The Spending Log is full. Run the monthly update or delete entries in the sheet.'**
   String get spendingLogFull;
+
+  /// No description provided for @categoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// No description provided for @categoriesSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get categoriesSpending;
+
+  /// No description provided for @categoriesFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed expenses'**
+  String get categoriesFixed;
+
+  /// No description provided for @categoriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories yet.'**
+  String get categoriesEmpty;
+
+  /// No description provided for @categoryName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get categoryName;
+
+  /// No description provided for @categoryAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add category'**
+  String get categoryAdd;
+
+  /// No description provided for @categoryRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename category'**
+  String get categoryRename;
+
+  /// No description provided for @categoryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This name can\'t be used. Avoid * ? ~ < > and a leading = + - @ \', and \"(auto)\" at the end.'**
+  String get categoryInvalid;
+
+  /// No description provided for @categoryDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'A category with this name already exists.'**
+  String get categoryDuplicate;
+
+  /// No description provided for @categoryFull.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no room for more categories (30).'**
+  String get categoryFull;
+
+  /// No description provided for @categoryMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'This category no longer exists.'**
+  String get categoryMissing;
+
+  /// No description provided for @categoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories could not be loaded or saved. Please try again.'**
+  String get categoryFailed;
+
+  /// No description provided for @categoryDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{name}\"?'**
+  String categoryDeleteTitle(String name);
+
+  /// No description provided for @categoryDeleteUnused.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing uses this category.'**
+  String get categoryDeleteUnused;
+
+  /// No description provided for @categoryDeleteEntries.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} entry uses it ({amount}).} other{{count} entries use it ({amount}).}}'**
+  String categoryDeleteEntries(int count, String amount);
+
+  /// No description provided for @categoryDeleteFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Its fixed expense of {amount} is deleted too.'**
+  String categoryDeleteFixed(String amount);
+
+  /// No description provided for @categoryKeepName.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave the entries as they are'**
+  String get categoryKeepName;
+
+  /// No description provided for @categoryMoveTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Move entries to {name}'**
+  String categoryMoveTo(String name);
+
+  /// No description provided for @categorySaveFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Save your changes first.'**
+  String get categorySaveFirst;
+
+  /// No description provided for @fixedAutoRow.
+  ///
+  /// In en, this message translates to:
+  /// **'This row is calculated from Loans or Goals and can\'t be edited here.'**
+  String get fixedAutoRow;
 }
 
 class _AppLocalizationsDelegate

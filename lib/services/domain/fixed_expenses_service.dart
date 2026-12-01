@@ -81,6 +81,7 @@ class FixedExpensesService {
           [entry.key, entry.value, descriptions?[entry.key] ?? ''],
       ...autoRows,
     ];
+    if (data.length > loc.dataRowCount) return false; // table full
     while (data.length < loc.dataRowCount) {
       data.add(['', '', '']);
     }
@@ -98,10 +99,11 @@ class FixedExpensesService {
 
   Future<bool> deleteFixedExpenseRow(String name) async {
     final expenses = await fetchFixedExpensesFromFinances();
-    if (expenses == null) return false;
+    final descriptions = await fetchFixedExpenseDescriptions();
+    if (expenses == null || descriptions == null) return false;
     expenses.remove(name);
     // Auto rows are preserved by updateFixedExpensesInFinances regardless.
-    return updateFixedExpensesInFinances(expenses);
+    return updateFixedExpensesInFinances(expenses, descriptions: descriptions);
   }
 
   /// Loan payments flow into Fixed Expenses via the seeded cross-sheet

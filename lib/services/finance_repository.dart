@@ -5,6 +5,7 @@ import '../models/networth_data.dart';
 import '../models/portfolio_data.dart';
 import '../models/spending_entry.dart';
 import 'domain/budget_service.dart';
+import 'domain/categories_service.dart';
 import 'domain/fixed_expenses_service.dart';
 import 'domain/goals_service.dart';
 import 'domain/loans_service.dart';
@@ -37,6 +38,7 @@ class FinanceRepository {
   final MonthCloseService _monthClose = MonthCloseService();
   final BudgetService _budget = BudgetService();
   final SpendingService _spending = SpendingService();
+  final CategoriesService _categories = CategoriesService();
   final FixedExpensesService _fixedExpenses = FixedExpensesService();
   final GoalsService _goals = GoalsService();
   final LoansService _loans = LoansService();
@@ -173,8 +175,27 @@ class FinanceRepository {
   Future<bool> deleteSpendingEntry(SpendingEntry entry) =>
       _spending.deleteEntry(entry);
 
-  /// Spending categories for the add-entry dropdown.
-  Future<List<String>> fetchSpendingCategories() => _spending.fetchCategories();
+  // -------------------------------------------------------------------
+  // Categories
+  // -------------------------------------------------------------------
+
+  /// Categories of [kind]; null when unreadable.
+  Future<List<String>?> fetchCategories(CategoryKind kind) =>
+      _categories.fetch(kind);
+
+  Future<CategoryUsage?> categoryUsage(CategoryKind kind, String name) =>
+      _categories.usage(kind, name);
+
+  Future<CategoryProblem?> addCategory(CategoryKind kind, String name) =>
+      _categories.add(kind, name);
+
+  Future<CategoryProblem?> renameCategory(
+          CategoryKind kind, String from, String to) =>
+      _categories.rename(kind, from, to);
+
+  Future<CategoryProblem?> deleteCategory(CategoryKind kind, String name,
+          {String? moveTo}) =>
+      _categories.delete(kind, name, moveTo: moveTo);
 
   /// Append a dated entry to the Spending Log.
   Future<bool> addSpendingEntry({

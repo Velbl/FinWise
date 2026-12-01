@@ -5,12 +5,14 @@ import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../services/domain/categories_service.dart';
 import '../services/domain/spending_service.dart';
 import '../utils/amount_input.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/spending_entry_tile.dart';
+import 'categories_page.dart';
 import 'category_entries_page.dart';
 import '../widgets/unsaved_changes_banner.dart';
 import 'segmented_domain_page.dart';
@@ -48,8 +50,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   String? _lastModified;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
-  /// Spending categories from the sheet's Settings list (v2026.3 only).
-  /// Empty on the legacy schema, which keeps the old free-text add flow.
+  /// Spending categories from the sheet's Settings list. When it is empty or
+  /// couldn't be read, adding falls back to free text.
   List<String> _categories = const [];
 
   late final FinanceDataProvider _provider;
@@ -81,9 +83,26 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
     });
-    _sheetsService.fetchSpendingCategories().then((categories) {
-      if (mounted) setState(() => _categories = categories);
-    });
+    _loadCategories();
+  }
+
+  Future<void> _loadCategories() async {
+    final categories =
+        await _sheetsService.fetchCategories(CategoryKind.spending);
+    if (mounted && categories != null) {
+      setState(() => _categories = categories);
+    }
+  }
+
+  Future<void> _openCategories() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            const CategoriesPage(initialKind: CategoryKind.spending),
+      ),
+    );
+    await _loadCategories();
   }
 
   void _loadFromProvider() {
@@ -688,6 +707,11 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   @override
   List<Widget> buildSegmentActions(BuildContext context) {
     return [
+      IconButton(
+        icon: const Icon(Icons.category_outlined, color: Colors.white),
+        tooltip: AppLocalizations.of(context).categoriesTitle,
+        onPressed: _openCategories,
+      ),
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
         tooltip: 'Sort',

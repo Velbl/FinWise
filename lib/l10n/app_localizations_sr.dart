@@ -555,4 +555,82 @@ class AppLocalizationsSr extends AppLocalizations {
   @override
   String get spendingLogFull =>
       'Dnevnik troškova je pun. Pokrenite mesečno ažuriranje ili obrišite stavke u tabeli.';
+
+  @override
+  String get categoriesTitle => 'Kategorije';
+
+  @override
+  String get categoriesSpending => 'Troškovi';
+
+  @override
+  String get categoriesFixed => 'Fiksni troškovi';
+
+  @override
+  String get categoriesEmpty => 'Još nema kategorija.';
+
+  @override
+  String get categoryName => 'Naziv';
+
+  @override
+  String get categoryAdd => 'Dodaj kategoriju';
+
+  @override
+  String get categoryRename => 'Preimenuj kategoriju';
+
+  @override
+  String get categoryInvalid =>
+      'Ovaj naziv ne može da se koristi. Izbegnite * ? ~ < > i početni znak = + - @ \', kao i \"(auto)\" na kraju.';
+
+  @override
+  String get categoryDuplicate => 'Kategorija sa ovim nazivom već postoji.';
+
+  @override
+  String get categoryFull => 'Nema mesta za više kategorija (30).';
+
+  @override
+  String get categoryMissing => 'Ova kategorija više ne postoji.';
+
+  @override
+  String get categoryFailed =>
+      'Kategorije nisu mogle da se učitaju ili sačuvaju. Pokušajte ponovo.';
+
+  @override
+  String categoryDeleteTitle(String name) {
+    return 'Obrisati \"$name\"?';
+  }
+
+  @override
+  String get categoryDeleteUnused => 'Ništa ne koristi ovu kategoriju.';
+
+  @override
+  String categoryDeleteEntries(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Koristi je $count stavki ($amount).',
+      few: 'Koriste je $count stavke ($amount).',
+      one: 'Koristi je $count stavka ($amount).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoryDeleteFixed(String amount) {
+    return 'Briše se i njen fiksni trošak od $amount.';
+  }
+
+  @override
+  String get categoryKeepName => 'Ostavi stavke kakve jesu';
+
+  @override
+  String categoryMoveTo(String name) {
+    return 'Prebaci stavke u $name';
+  }
+
+  @override
+  String get categorySaveFirst => 'Prvo sačuvajte izmene.';
+
+  @override
+  String get fixedAutoRow =>
+      'Ovaj red se računa iz kredita ili ciljeva i ovde se ne menja.';
 }

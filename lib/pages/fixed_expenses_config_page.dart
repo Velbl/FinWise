@@ -5,11 +5,13 @@ import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import '../services/domain/categories_service.dart';
 import '../utils/amount_input.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
+import 'categories_page.dart';
 import 'category_entries_page.dart';
 import 'segmented_domain_page.dart';
 
@@ -43,34 +45,51 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   bool _hasChanges = false;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
-  /// Standardized fixed-expense categories offered as type-ahead suggestions.
-  /// Free text is still allowed so users can add their own.
-  static const List<String> _standardFixedCategories = [
-    'Rent',
-    'Mortgage',
-    'Loan repayment',
-    'Utilities',
-    'Internet & Phone',
-    'Insurance',
-    'Subscriptions',
-    'Transport',
-    'Healthcare',
-    'Childcare',
-    'Education',
-    'Taxes',
-    'Memberships',
-    'Other',
-  ];
+  /// Fixed categories from the sheet, offered as suggestions next to the
+  /// names already in use. Free text is allowed too.
+  List<String> _sheetCategories = const [];
 
-  /// Suggestions = the standard list plus any categories already in the sheet
-  /// (so existing custom ones keep showing), de-duplicated, standard first.
   List<String> get _categories {
     final seen = <String>{};
     final result = <String>[];
-    for (final c in [..._standardFixedCategories, ..._expenses.keys]) {
+    for (final c in [..._sheetCategories, ..._expenses.keys]) {
+      if (isAutoCategory(c)) continue;
       if (seen.add(c.toLowerCase())) result.add(c);
     }
     return result;
+  }
+
+  Future<void> _loadCategories() async {
+    final categories = await _sheetsService.fetchCategories(CategoryKind.fixed);
+    if (mounted && categories != null) {
+      setState(() => _sheetCategories = categories);
+    }
+  }
+
+  Future<void> _openCategories() async {
+    if (_hasChanges) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(AppLocalizations.of(context).categorySaveFirst)),
+      );
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => const CategoriesPage(initialKind: CategoryKind.fixed),
+      ),
+    );
+    await _loadCategories();
+  }
+
+  /// "(auto)" rows are sheet formulas; true (with a message) if [name] is one.
+  bool _refuseAutoRow(String name) {
+    if (!isAutoCategory(name)) return false;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).fixedAutoRow)),
+    );
+    return true;
   }
 
   late final FinanceDataProvider _provider;
@@ -98,6 +117,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     super.initState();
     _provider = context.read<FinanceDataProvider>()
       ..addListener(_onProviderChanged);
+    _loadCategories();
     // Load from Provider cache (data already preloaded)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
@@ -444,7 +464,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               final trimmed = category.trim();
               final amount = parseAmount(amountController.text);
 
-              if (trimmed.isNotEmpty && amount != null && amount > 0) {
+              if (trimmed.isNotEmpty &&
+                  !isAutoCategory(trimmed) &&
+                  amount != null &&
+                  amount > 0) {
                 // Convert from selected currency to EUR
                 final settings = AppSettingsService();
                 final amountInEur = settings.convertToEur(amount);
@@ -473,6 +496,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   }
 
   void _editExpense(String category, double amount) {
+    if (_refuseAutoRow(category)) return;
     var newName = category;
     final amountController = TextEditingController();
     final descriptionController =
@@ -548,7 +572,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               final trimmed = newName.trim();
               final newAmount = parseAmount(amountController.text);
 
-              if (trimmed.isNotEmpty && newAmount != null && newAmount > 0) {
+              if (trimmed.isNotEmpty &&
+                  !isAutoCategory(trimmed) &&
+                  newAmount != null &&
+                  newAmount > 0) {
                 // Convert from selected currency to EUR
                 final amountInEur = settings.convertToEur(newAmount);
                 final desc = descriptionController.text.trim();
@@ -581,6 +608,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   }
 
   void _deleteExpense(String category) {
+    if (_refuseAutoRow(category)) return;
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -824,6 +852,11 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   @override
   List<Widget> buildSegmentActions(BuildContext context) {
     return [
+      IconButton(
+        icon: const Icon(Icons.category_outlined, color: Colors.white),
+        tooltip: AppLocalizations.of(context).categoriesTitle,
+        onPressed: _openCategories,
+      ),
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
         tooltip: 'Sort',

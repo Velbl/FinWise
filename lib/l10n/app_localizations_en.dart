@@ -550,4 +550,81 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get spendingLogFull =>
       'The Spending Log is full. Run the monthly update or delete entries in the sheet.';
+
+  @override
+  String get categoriesTitle => 'Categories';
+
+  @override
+  String get categoriesSpending => 'Spending';
+
+  @override
+  String get categoriesFixed => 'Fixed expenses';
+
+  @override
+  String get categoriesEmpty => 'No categories yet.';
+
+  @override
+  String get categoryName => 'Name';
+
+  @override
+  String get categoryAdd => 'Add category';
+
+  @override
+  String get categoryRename => 'Rename category';
+
+  @override
+  String get categoryInvalid =>
+      'This name can\'t be used. Avoid * ? ~ < > and a leading = + - @ \', and \"(auto)\" at the end.';
+
+  @override
+  String get categoryDuplicate => 'A category with this name already exists.';
+
+  @override
+  String get categoryFull => 'There is no room for more categories (30).';
+
+  @override
+  String get categoryMissing => 'This category no longer exists.';
+
+  @override
+  String get categoryFailed =>
+      'Categories could not be loaded or saved. Please try again.';
+
+  @override
+  String categoryDeleteTitle(String name) {
+    return 'Delete \"$name\"?';
+  }
+
+  @override
+  String get categoryDeleteUnused => 'Nothing uses this category.';
+
+  @override
+  String categoryDeleteEntries(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries use it ($amount).',
+      one: '$count entry uses it ($amount).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String categoryDeleteFixed(String amount) {
+    return 'Its fixed expense of $amount is deleted too.';
+  }
+
+  @override
+  String get categoryKeepName => 'Leave the entries as they are';
+
+  @override
+  String categoryMoveTo(String name) {
+    return 'Move entries to $name';
+  }
+
+  @override
+  String get categorySaveFirst => 'Save your changes first.';
+
+  @override
+  String get fixedAutoRow =>
+      'This row is calculated from Loans or Goals and can\'t be edited here.';
 }
