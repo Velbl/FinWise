@@ -67,6 +67,9 @@ class SheetsClient {
   String? _spreadsheetId;
   Map<String, NamedRangeLocation>? _namedRanges;
 
+  /// The error of the last failed write, for diagnostics shown to the user.
+  String? lastError;
+
   /// Bumped by [invalidate] so a request already in flight can't repopulate
   /// the cache with the previous account's or sheet's data.
   int _session = 0;
@@ -157,9 +160,9 @@ class SheetsClient {
       for (final range in meta.namedRanges ?? <sheets.NamedRange>[]) range.name,
     };
     if (names.contains(SheetSchema.rangeAppSyncState)) {
-      final rows = (await api.spreadsheets.values
-              .get(id, SheetSchema.rangeAppSyncState))
-          .values;
+      final rows =
+          (await api.spreadsheets.values.get(id, SheetSchema.rangeAppSyncState))
+              .values;
       for (final row in rows ?? const <List<Object?>>[]) {
         if (sv.asText(sv.cellAt(row, 0)) == 'TemplateVersion') {
           templateVersion = sv.asText(sv.cellAt(row, 1));
@@ -297,6 +300,7 @@ class SheetsClient {
       );
       return true;
     } catch (e) {
+      lastError = '$e';
       debugPrint('SheetsClient: writeBatch failed: $e');
       return false;
     }
@@ -318,6 +322,7 @@ class SheetsClient {
       _namedRanges = null;
       return true;
     } catch (e) {
+      lastError = '$e';
       debugPrint('SheetsClient: batchUpdate failed: $e');
       return false;
     }

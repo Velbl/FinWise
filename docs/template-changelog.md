@@ -11,11 +11,14 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
-## 2026.6.1 — net worth without loans, red sales in Contributions
+## 2026.6.1 — net worth without loans, fixed budget, red sales
 - Net Worth (H) = Savings + Portfolio + Assets. Loans (I) stay beside it
   but are no longer subtracted: monthly loan payments already reduce
   Savings through the "Loan payments (auto)" Fixed Expenses row. New
   sheets only; existing sheets keep their formula (change it by hand).
+- Budget: Fixed Expenses (H) is no longer planned. It is the month's
+  Fixed from Net Worth (the Fixed Expenses total for the open month) and
+  Fixed % (G) is computed from it; the month close no longer writes G.
 - Contributions: the Type cell of a sale (SELL) is red. The app adds the
   rule to existing sheets when the Contributions page opens or before
   trades are written; their TemplateVersion stays 2026.6.0.

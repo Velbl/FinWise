@@ -468,8 +468,6 @@ class MigrationService {
         savings: value(row, ['savings:', 'savings']),
         investmentsPercent: value(row, ['investments %', 'investments%']),
         investments: value(row, ['investments:', 'investments']),
-        expensesPercent: value(row, ['expenses %', 'expenses%']),
-        expenses: value(row, ['expenses:', 'expenses']),
       ));
     }
     return rows;
@@ -548,10 +546,7 @@ class MigrationService {
           percentOrDerived(row.investmentsPercent, row.investments, row.income),
         ],
     ];
-    writes[loc.a1(row1: loc.firstDataRow1, row2: last, col1: 6, col2: 6)] = [
-      for (final row in budgetRows)
-        [percentOrDerived(row.expensesPercent, row.expenses, row.income)],
-    ];
+    // Fixed % (G) stays a formula over the migrated Net Worth Fixed.
   }
 
   /// Migrated months are plain values. An older template version makes the
@@ -1049,8 +1044,6 @@ class _LegacyBudgetRow {
   final double? savings;
   final double? investmentsPercent;
   final double? investments;
-  final double? expensesPercent;
-  final double? expenses;
 
   const _LegacyBudgetRow({
     required this.period,
@@ -1059,7 +1052,5 @@ class _LegacyBudgetRow {
     this.savings,
     this.investmentsPercent,
     this.investments,
-    this.expensesPercent,
-    this.expenses,
   });
 }

@@ -57,7 +57,8 @@ class MonthClosePlan {
   /// Budget row to add, or null when the next month already has one.
   final int? budgetIndex;
 
-  /// Savings %, investments % and fixed % of the new Budget row.
+  /// Savings % and investments % of the new Budget row. Fixed % is a
+  /// formula: fixed expenses aren't planned.
   final List<double> budgetPercents;
 
   /// Spending Log after the cleanup: rows of [Date, Category, Description,
@@ -244,7 +245,7 @@ MonthClosePlan buildMonthClosePlan({
     nextIncome: monthlyIncome,
     budgetIndex: hasNextBudget ? null : budgetRows.length,
     budgetPercents: [
-      for (final col in const [2, 4, 6])
+      for (final col in const [2, 4])
         budgetRows.isEmpty ? 0 : value(budgetRows.last, col),
     ],
     keptEntries: kept,
@@ -312,9 +313,6 @@ List<CellBlock> monthCloseWrites(
       ]),
       CellBlock(budgetRange, budgetIndex, 4, [
         [plan.budgetPercents[1]],
-      ]),
-      CellBlock(budgetRange, budgetIndex, 6, [
-        [plan.budgetPercents[2]],
       ]),
     ],
     if (plan.logRows > 0)

@@ -39,9 +39,19 @@ class _ContributionsPageState extends State<ContributionsPage> {
     setState(() => _loading = true);
     final repository = FinanceRepository();
     // Brings older sheets the SELL highlight; a failure doesn't block reading.
-    await repository.repairContributionsTable();
+    final repaired = await repository.repairContributionsTable() &&
+        await repository.sortLedger();
     final trades = await repository.fetchLedger();
     if (!mounted) return;
+    if (!repaired) {
+      final t = AppLocalizations.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(
+            t.ledgerRepairFailed(repository.contributionsRepairError ?? '')),
+        backgroundColor: _amber,
+        duration: const Duration(seconds: 10),
+      ));
+    }
     setState(() {
       _loading = false;
       _trades = trades == null

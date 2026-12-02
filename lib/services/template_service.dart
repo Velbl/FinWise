@@ -354,8 +354,12 @@ class TemplateService {
           SheetSchema.budget, 3, budgetRows, (r) => _guarded(r, 'B$r*C$r/100')),
       _formulaColumn(
           SheetSchema.budget, 5, budgetRows, (r) => _guarded(r, 'B$r*E$r/100')),
-      _formulaColumn(
-          SheetSchema.budget, 7, budgetRows, (r) => _guarded(r, 'B$r*G$r/100')),
+      // Fixed expenses aren't planned: they are the month's Fixed from Net
+      // Worth (live for the open month), and the percent follows from them.
+      _formulaColumn(SheetSchema.budget, 6, budgetRows,
+          (r) => _guarded(r, 'IF(B$r>0,H$r/B$r*100,0)')),
+      _formulaColumn(SheetSchema.budget, 7, budgetRows,
+          (r) => _guarded(r, LiveMonth.budgetFixed(r))),
       _formulaColumn(SheetSchema.budget, 8, budgetRows,
           (r) => _guarded(r, '100-C$r-E$r-G$r')),
       _formulaColumn(
@@ -1704,6 +1708,17 @@ class TemplateService {
   /// made before it existed. Values are not touched. True when the table is
   /// whole or was repaired.
   Future<bool> repairContributionsTable() async {
+    repairError = null;
+    SheetsClient().lastError = null;
+    final ok = await _repairContributionsTable();
+    if (!ok) repairError ??= SheetsClient().lastError ?? 'Unknown error';
+    return ok;
+  }
+
+  /// Why the last [repairContributionsTable] failed; null when it didn't.
+  String? repairError;
+
+  Future<bool> _repairContributionsTable() async {
     const title = SheetSchema.contributions;
     const spec = SheetSchema.contributionsTable;
     final client = SheetsClient();
@@ -1788,6 +1803,7 @@ class TemplateService {
           values.range!: values.values!,
       });
     } catch (e) {
+      repairError = '$e';
       debugPrint('TemplateService: Contributions repair failed: $e');
       return false;
     }

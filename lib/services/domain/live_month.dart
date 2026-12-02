@@ -48,6 +48,12 @@ class LiveMonth {
   static String variableExpenses(int row) => '=${spendingInMonth(row)}';
   static const String loans = '=$loansOutstanding';
 
+  /// Fixed expenses of a Budget row: the same month's Net Worth Fixed (live
+  /// for the open month), or the Fixed Expenses total without such a month.
+  static String budgetFixed(int row) =>
+      "IFERROR(INDEX('${SheetSchema.netWorth}'!\$F:\$F,"
+      "MATCH(\$A$row,'${SheetSchema.netWorth}'!\$A:\$A,0)),$fixedTotal)";
+
   /// Loans (I) stand beside net worth; they are not subtracted.
   static String netWorth(int row) => '=IF(\$A$row="","",C$row+D$row+E$row)';
 

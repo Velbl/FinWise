@@ -191,6 +191,7 @@
   "fixedAutoRow": "Ovaj red se računa iz kredita ili ciljeva i ovde se ne menja.",
   "ledgerTitle": "Uplate i prodaje",
   "ledgerEmpty": "Još nema kupovina ni prodaja.",
+  "ledgerRepairFailed": "Contributions sheet nije mogao da se proveri ni popravi: {error}",
   "ledgerFailed": "Uplate nisu mogle da se učitaju.",
   "ledgerProfitYear": "Zarada u {year}.",
   "ledgerProfitAll": "Ukupna zarada",

@@ -1094,6 +1094,12 @@ abstract class AppLocalizations {
   /// **'No purchases or sales yet.'**
   String get ledgerEmpty;
 
+  /// No description provided for @ledgerRepairFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The Contributions sheet could not be checked or repaired: {error}'**
+  String ledgerRepairFailed(String error);
+
   /// No description provided for @ledgerFailed.
   ///
   /// In en, this message translates to:

@@ -280,6 +280,8 @@ class FinanceRepository {
   Future<bool> repairContributionsTable() =>
       TemplateService().repairContributionsTable();
 
+  String? get contributionsRepairError => TemplateService().repairError;
+
   /// Both first restore a Contributions table whose rows were deleted in
   /// Google Sheets, so its shrunken range doesn't look full.
   Future<bool> appendLedgerEntry(LedgerTrade trade) async =>
@@ -292,6 +294,19 @@ class FinanceRepository {
   }) async =>
       await TemplateService().repairContributionsTable() &&
       await _portfolio.importTrades(trades, replacedHoldings: replacedHoldings);
+
+  /// Rewrites the ledger sorted by date when it isn't; true when nothing
+  /// had to change or the rewrite succeeded.
+  Future<bool> sortLedger() async {
+    final ledger = await _portfolio.fetchLedger();
+    if (ledger == null) return false;
+    for (var i = 1; i < ledger.length; i++) {
+      if (ledger[i].date.isBefore(ledger[i - 1].date)) {
+        return _portfolio.importTrades(const []);
+      }
+    }
+    return true;
+  }
 
   Future<double> fetchContributionsThisMonth() =>
       _portfolio.fetchContributionsThisMonth();

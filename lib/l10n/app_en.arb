@@ -204,6 +204,8 @@
   "fixedAutoRow": "This row is calculated from Loans or Goals and can't be edited here.",
   "ledgerTitle": "Contributions",
   "ledgerEmpty": "No purchases or sales yet.",
+  "ledgerRepairFailed": "The Contributions sheet could not be checked or repaired: {error}",
+  "@ledgerRepairFailed": {"placeholders":{"error":{"type":"String"}}},
   "ledgerFailed": "Contributions could not be loaded.",
   "ledgerProfitYear": "Realized in {year}",
   "@ledgerProfitYear": {"placeholders":{"year":{"type":"String"}}},

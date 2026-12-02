@@ -258,9 +258,13 @@ class SheetSchema {
       ColumnSpec(4, 'Investments %', CellRole.input, CellFormat.percent),
       ColumnSpec(5, 'Investments', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=B{row}*E{row}/100'),
-      ColumnSpec(6, 'Fixed Expenses %', CellRole.input, CellFormat.percent),
+      // Fixed expenses aren't planned; they follow the Fixed Expenses sheet.
+      ColumnSpec(6, 'Fixed Expenses %', CellRole.formula, CellFormat.percent,
+          formulaTemplate: '=IF(B{row}>0,H{row}/B{row}*100,0)'),
       ColumnSpec(7, 'Fixed Expenses', CellRole.formula, CellFormat.currency,
-          formulaTemplate: '=B{row}*G{row}/100'),
+          formulaTemplate:
+              "=IFERROR(INDEX('Net Worth'!F:F,MATCH(A{row},'Net Worth'!A:A,0)),"
+              "'Fixed Expenses'!D2)"),
       ColumnSpec(8, 'Variable %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=100-C{row}-E{row}-G{row}'),
       ColumnSpec(9, 'Variable', CellRole.formula, CellFormat.currency,
@@ -531,7 +535,6 @@ class LegacySchema {
 
   static const String sheetFinances = 'Finances';
   static const String sheetPlan = 'Plan';
-
 
   /// Plan holds four stacked tables; Fixed Expenses ends the first one.
   static const int planFixedExpensesHeaderRow = 55;

@@ -594,6 +594,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ledgerEmpty => 'No purchases or sales yet.';
 
   @override
+  String ledgerRepairFailed(String error) {
+    return 'The Contributions sheet could not be checked or repaired: $error';
+  }
+
+  @override
   String get ledgerFailed => 'Contributions could not be loaded.';
 
   @override

@@ -100,7 +100,8 @@ void main() {
     expect(blocks[4].row, 1);
     expect(blocks[4].values.single, [serial(2026, 12), 1200, 20]);
     expect(blocks[5].values.single, [10]);
-    expect(blocks[6].values.single, [40]);
+    // Fixed % is a formula; the month close leaves it alone.
+    expect(blocks.where((b) => b.range == 'B' && b.col == 6), isEmpty);
   });
 
   test('entries the sheet could not date still reduce savings', () {
@@ -135,8 +136,7 @@ void main() {
   });
 
   test('closing twice is blocked once the new month exists', () {
-    final p = plan(
-        netWorth: [netWorthRow(2026, 11), netWorthRow(2026, 12)]);
+    final p = plan(netWorth: [netWorthRow(2026, 11), netWorthRow(2026, 12)]);
     expect(p.blocked, MonthCloseBlock.inProgress);
     expect(p.sameOutcome(plan()), isFalse);
   });
@@ -155,7 +155,7 @@ void main() {
     expect(p.month, DateTime(2026, 9));
     expect(p.variable, 1);
     expect(p.keptEntries.map((e) => e[2]), ['oct', 'nov']);
-    expect(p.budgetPercents, [0, 0, 0]);
+    expect(p.budgetPercents, [0, 0]);
     expect(p.budgetIndex, 0);
   });
 
@@ -178,9 +178,11 @@ void main() {
   });
 
   test('unreadable periods and full tables block the close', () {
-    expect(plan(netWorth: [
-      ['???'],
-    ]).blocked, MonthCloseBlock.invalidPeriod);
+    expect(
+        plan(netWorth: [
+          ['???'],
+        ]).blocked,
+        MonthCloseBlock.invalidPeriod);
     expect(
         plan(budget: [
           ['x'],

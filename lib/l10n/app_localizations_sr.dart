@@ -600,6 +600,11 @@ class AppLocalizationsSr extends AppLocalizations {
   String get ledgerEmpty => 'Još nema kupovina ni prodaja.';
 
   @override
+  String ledgerRepairFailed(String error) {
+    return 'Contributions sheet nije mogao da se proveri ni popravi: $error';
+  }
+
+  @override
   String get ledgerFailed => 'Uplate nisu mogle da se učitaju.';
 
   @override

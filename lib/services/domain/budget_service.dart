@@ -4,9 +4,10 @@ import 'sheet_values.dart';
 
 /// v2026.3 Budget sheet access (named range `Budget_Table`).
 ///
-/// Layout inversion versus v2026.2: percentages are the inputs (C, E, G) and
-/// the amounts are sheet formulas — so updates write percents and never the
-/// amount columns.
+/// Layout inversion versus v2026.2: the Savings and Investments percentages
+/// are the inputs (C, E) and the amounts are sheet formulas, so updates write
+/// percents and never the amount columns. Fixed Expenses (G, H) follow the
+/// Fixed Expenses sheet and are never written.
 class BudgetService {
   static final BudgetService _instance = BudgetService._internal();
   factory BudgetService() => _instance;

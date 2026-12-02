@@ -264,7 +264,8 @@ class PortfolioService {
 
   /// Add [trades], dropping the rows of [replacedHoldings] (compared
   /// case-insensitively) that have no Trade ID, i.e. weren't imported. The
-  /// rest of the ledger keeps its order.
+  /// whole ledger is rewritten sorted by date (rows of one day keep their
+  /// order; rows without a date go last).
   Future<bool> importTrades(
     List<LedgerTrade> trades, {
     Set<String> replacedHoldings = const {},
@@ -284,19 +285,29 @@ class PortfolioService {
     final count = kept.length + trades.length;
     if (count > loc.dataRowCount) return false; // ledger full
 
+    List<Object> rowCells(List<dynamic> row, int from, int to) => [
+          for (var c = from; c <= to; c++) (cellAt(row, c) as Object?) ?? '',
+        ];
+    final entries = [
+      for (final row in kept)
+        _LedgerRow(asDate(cellAt(row, _cDate)), rowCells(row, 0, 5),
+            rowCells(row, 8, 11), LedgerTrade.fromRow(row)),
+      for (final trade in trades)
+        _LedgerRow(trade.date, trade.mainCells, trade.originalCells, trade),
+    ];
+    final order = {for (var i = 0; i < entries.length; i++) entries[i]: i};
+    entries.sort((a, b) {
+      final x = a.date, y = b.date;
+      final byDate = x == null || y == null
+          ? (x == null ? 1 : 0) - (y == null ? 1 : 0)
+          : x.compareTo(y);
+      return byDate != 0 ? byDate : order[a]!.compareTo(order[b]!);
+    });
+
     // Every previously used row is rewritten, so removed ones end up blank.
     final height = count > rows.length ? count : rows.length;
     List<Object> cells(int i, int from, int to) {
-      if (i < kept.length) {
-        return [
-          for (var c = from; c <= to; c++)
-            (cellAt(kept[i], c) as Object?) ?? '',
-        ];
-      }
-      if (i < count) {
-        final trade = trades[i - kept.length];
-        return from == 0 ? trade.mainCells : trade.originalCells;
-      }
+      if (i < count) return from == 0 ? entries[i].main : entries[i].original;
       return [for (var c = from; c <= to; c++) ''];
     }
 
@@ -311,8 +322,7 @@ class PortfolioService {
       range(0, 5): [for (var i = 0; i < height; i++) cells(i, 0, 5)],
       range(8, 11): [for (var i = 0; i < height; i++) cells(i, 8, 11)],
       ..._profitColumn(loc, [
-        for (final row in kept) LedgerTrade.fromRow(row),
-        ...trades,
+        for (final entry in entries) entry.trade,
         for (var i = count; i < height; i++) null,
       ]),
     });
@@ -392,4 +402,13 @@ class PortfolioService {
     ]);
     return price;
   }
+}
+
+/// One Contributions row as written by an import.
+class _LedgerRow {
+  final DateTime? date;
+  final List<Object> main; // A-F
+  final List<Object> original; // I-L
+  final LedgerTrade? trade;
+  const _LedgerRow(this.date, this.main, this.original, this.trade);
 }
