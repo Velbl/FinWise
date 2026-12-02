@@ -58,7 +58,8 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Could not load loans. Check the connection to your FinWise sheet.';
+        _errorMessage =
+            'Could not load loans. Check the connection to your FinWise sheet.';
         _isLoading = false;
       });
     }
@@ -80,7 +81,8 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Could not load loans. Check the connection to your FinWise sheet.';
+        _errorMessage =
+            'Could not load loans. Check the connection to your FinWise sheet.';
         _isLoading = false;
       });
     }
@@ -330,7 +332,6 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     provider.invalidateLoans();
                     provider.invalidateFixedExpenses();
                     await _loadLoans();
-
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -368,8 +369,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
             children: [
               _buildSortOption(t.sortNameAsc, SortOrder.nameAsc),
               _buildSortOption(t.sortNameDesc, SortOrder.nameDesc),
-              _buildSortOption(
-                  t.sortOutstandingAsc, SortOrder.outstandingAsc),
+              _buildSortOption(t.sortOutstandingAsc, SortOrder.outstandingAsc),
               _buildSortOption(
                   t.sortOutstandingDesc, SortOrder.outstandingDesc),
             ],
@@ -503,7 +503,6 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     IconButton(
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
-
                         final provider = context.read<FinanceDataProvider>();
                         provider.invalidateLoans();
                         await _loadLoans();

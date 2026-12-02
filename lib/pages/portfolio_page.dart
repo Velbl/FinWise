@@ -556,8 +556,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                 if (name.isNotEmpty && balance != null && balance >= 0) {
                   Navigator.pop(context);
 
-                  if (mounted) {
-                  }
+                  if (mounted) {}
 
                   final updatedInvestment = PortfolioInvestment(
                     name: name,
@@ -620,8 +619,7 @@ class _PortfolioPageState extends State<PortfolioPage>
             onPressed: () async {
               Navigator.pop(context);
 
-              if (mounted) {
-              }
+              if (mounted) {}
 
               final success = await _sheetsService.deleteInvestment(investment);
 
@@ -1771,7 +1769,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                     IconButton(
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
-
                         final provider = context.read<FinanceDataProvider>();
                         provider.invalidatePortfolio();
                         await _loadPortfolioData();

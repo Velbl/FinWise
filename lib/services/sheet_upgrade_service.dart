@@ -189,8 +189,8 @@ class SheetUpgradeService {
     List<List<dynamic>> data(int i) =>
         (batch.valueRanges?[i].values ?? const []).skip(1).toList();
 
-    final loans = data(4).fold<double>(
-        0, (sum, row) => sum + (asDouble(cellAt(row, 6)) ?? 0));
+    final loans = data(4)
+        .fold<double>(0, (sum, row) => sum + (asDouble(cellAt(row, 6)) ?? 0));
     return buildUpgradePlan(
       // Column I holds loans already frozen by an interrupted run.
       netWorth: data(5),
@@ -254,8 +254,8 @@ class SheetUpgradeService {
     final title = 'FinWise (archive before '
         '${SheetSchema.minTemplateVersion}, $stamp)';
     try {
-      final copy = await driveApi.files
-          .copy(drive.File(name: title), id, $fields: 'id');
+      final copy =
+          await driveApi.files.copy(drive.File(name: title), id, $fields: 'id');
       if (copy.id != null) return title;
     } catch (e) {
       debugPrint('SheetUpgradeService: Drive copy failed: $e');

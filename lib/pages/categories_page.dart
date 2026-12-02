@@ -188,9 +188,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
                     },
               style: ButtonStyle(
                 foregroundColor: WidgetStateProperty.resolveWith(
-                  (states) => states.contains(WidgetState.selected)
-                      ? _mint
-                      : _muted,
+                  (states) =>
+                      states.contains(WidgetState.selected) ? _mint : _muted,
                 ),
                 backgroundColor: WidgetStateProperty.resolveWith(
                   (states) => states.contains(WidgetState.selected)
@@ -247,8 +246,7 @@ class _CategoriesPageState extends State<CategoriesPage> {
                   onPressed: _busy ? null : () => _rename(category),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline,
-                      color: _red, size: 20),
+                  icon: const Icon(Icons.delete_outline, color: _red, size: 20),
                   tooltip: t.commonDelete,
                   onPressed: _busy ? null : () => _delete(category),
                 ),

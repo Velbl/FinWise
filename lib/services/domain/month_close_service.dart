@@ -90,8 +90,7 @@ class MonthCloseService {
     if (!fresh.sameOutcome(reviewed)) return MonthCloseBlock.changed;
 
     final requests = <sheets.Request>[];
-    final netWorth =
-        await _client.namedRange(SheetSchema.rangeNetWorthTable);
+    final netWorth = await _client.namedRange(SheetSchema.rangeNetWorthTable);
     if (netWorth == null) return MonthCloseBlock.unreadable;
     final writes = monthCloseWrites(
       fresh,

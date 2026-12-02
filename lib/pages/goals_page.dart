@@ -59,7 +59,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Could not load goals. Check the connection to your FinWise sheet.';
+        _errorMessage =
+            'Could not load goals. Check the connection to your FinWise sheet.';
         _isLoading = false;
       });
     }
@@ -81,7 +82,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Could not load goals. Check the connection to your FinWise sheet.';
+        _errorMessage =
+            'Could not load goals. Check the connection to your FinWise sheet.';
         _isLoading = false;
       });
     }
@@ -96,8 +98,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       _hasChanges = false;
     });
 
-    if (mounted) {
-    }
+    if (mounted) {}
 
     try {
       final success = await _sheetsService.updateGoals(_goals);
@@ -221,7 +222,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                         backgroundColor: const Color(0xFF2A3142),
                         label: Text(
                           '$m months · ${settings.formatCurrency(monthly * m)}',
-                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                          style: const TextStyle(
+                              color: Colors.white, fontSize: 12),
                         ),
                         onPressed: () => setMonths(m, setDialogState),
                       ),
@@ -462,7 +464,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     final provider = context.read<FinanceDataProvider>();
                     provider.invalidateGoals();
                     await _loadGoals();
-
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -540,9 +541,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
   /// used to express the emergency fund in months covered and to suggest a
   /// target. Zero when nothing is loaded yet.
   double _monthlyExpenses(FinanceDataProvider provider) {
-    final fixed = provider.fixedExpenses?.values
-            .fold<double>(0.0, (s, v) => s + v) ??
-        0.0;
+    final fixed =
+        provider.fixedExpenses?.values.fold<double>(0.0, (s, v) => s + v) ??
+            0.0;
     final spending = provider.actualLifeExpenses ?? 0.0;
     return fixed + spending;
   }
@@ -638,7 +639,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     IconButton(
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
-
                         final provider = context.read<FinanceDataProvider>();
                         provider.invalidateGoals();
                         await _loadGoals();
@@ -725,239 +725,293 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                               size: 64,
                                               color: Color(0xFF9CA3AF),
                                             ),
-                                    const SizedBox(height: 16),
-                                    Text(
-                                      AppLocalizations.of(context)
-                                          .goalsEmptyTitle,
-                                      style: const TextStyle(
-                                        color: Color(0xFF9CA3AF),
-                                        fontSize: 18,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      AppLocalizations.of(context)
-                                          .goalsEmptyHint,
-                                      style: const TextStyle(
-                                        color: Color(0xFF6B7280),
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              )
-                            : Column(
-                                children: [
-                                  // Totals summary card
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        16, 16, 16, 0),
-                                    child: Builder(builder: (context) {
-                                      final settings = AppSettingsService();
-                                      final totalTarget =
-                                          sortedGoals.fold<double>(0.0,
-                                              (s, g) => s + g.targetAmount);
-                                      final totalSaved =
-                                          sortedGoals.fold<double>(0.0,
-                                              (s, g) => s + g.currentAmount);
-                                      final totalRemaining =
-                                          totalTarget - totalSaved;
-                                      return Container(
-                                        padding: const EdgeInsets.all(16),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFF1E2432),
-                                          borderRadius:
-                                              BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: const Color(0xFF4ECDC4)
-                                                .withValues(alpha: 0.4),
-                                            width: 1,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    AppLocalizations.of(context)
-                                                        .goalsTotalTarget,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF9CA3AF),
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    settings.formatCurrency(
-                                                        totalTarget),
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF4ECDC4),
-                                                      fontSize: 16,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 8),
-                                                  Text(
-                                                    AppLocalizations.of(context)
-                                                        .goalsSavedSoFar,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF9CA3AF),
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    settings.formatCurrency(
-                                                        totalSaved),
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 16,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ],
+                                            const SizedBox(height: 16),
+                                            Text(
+                                              AppLocalizations.of(context)
+                                                  .goalsEmptyTitle,
+                                              style: const TextStyle(
+                                                color: Color(0xFF9CA3AF),
+                                                fontSize: 18,
                                               ),
                                             ),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.end,
-                                                children: [
-                                                  Text(
-                                                    AppLocalizations.of(context)
-                                                        .labelRemaining,
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF9CA3AF),
-                                                      fontSize: 12,
-                                                    ),
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    settings.formatCurrency(
-                                                        totalRemaining),
-                                                    style: TextStyle(
-                                                      color: totalRemaining > 0
-                                                          ? const Color(
-                                                              0xFFFF6B6B)
-                                                          : const Color(
-                                                              0xFF4ECDC4),
-                                                      fontSize: 22,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ],
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              AppLocalizations.of(context)
+                                                  .goalsEmptyHint,
+                                              style: const TextStyle(
+                                                color: Color(0xFF6B7280),
+                                                fontSize: 14,
                                               ),
                                             ),
                                           ],
                                         ),
-                                      );
-                                    }),
-                                  ),
-                                  // Goals list
-                                  Expanded(
-                                    child: ListView.builder(
-                                      padding: const EdgeInsets.all(16),
-                                      itemCount: sortedGoals.length,
-                                      itemBuilder: (context, index) {
-                                        final goal = sortedGoals[index];
-
-                                        return Container(
-                                          margin:
-                                              const EdgeInsets.only(bottom: 12),
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFF1E2432),
-                                            borderRadius:
-                                                BorderRadius.circular(12),
-                                            border: Border.all(
-                                              color: const Color(0xFF4ECDC4)
-                                                  .withOpacity(0.3),
-                                              width: 1,
-                                            ),
-                                          ),
-                                          child: ListTile(
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 8,
-                                            ),
-                                            onTap: () =>
-                                                _navigateToDetail(goal),
-                                            leading: SizedBox(
-                                              width: 50,
-                                              height: 50,
-                                              child: Stack(
-                                                alignment: Alignment.center,
-                                                children: [
-                                                  CircularProgressIndicator(
-                                                    value: goal.progress,
-                                                    backgroundColor:
-                                                        const Color(0xFF2A3142),
+                                      )
+                                    : Column(
+                                        children: [
+                                          // Totals summary card
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                                16, 16, 16, 0),
+                                            child: Builder(builder: (context) {
+                                              final settings =
+                                                  AppSettingsService();
+                                              final totalTarget =
+                                                  sortedGoals.fold<double>(
+                                                      0.0,
+                                                      (s, g) =>
+                                                          s + g.targetAmount);
+                                              final totalSaved =
+                                                  sortedGoals.fold<double>(
+                                                      0.0,
+                                                      (s, g) =>
+                                                          s + g.currentAmount);
+                                              final totalRemaining =
+                                                  totalTarget - totalSaved;
+                                              return Container(
+                                                padding:
+                                                    const EdgeInsets.all(16),
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      const Color(0xFF1E2432),
+                                                  borderRadius:
+                                                      BorderRadius.circular(12),
+                                                  border: Border.all(
                                                     color:
-                                                        const Color(0xFF4ECDC4),
-                                                    strokeWidth: 4,
-                                                  ),
-                                                  Text(
-                                                    '${goal.progressPercentage}%',
-                                                    style: const TextStyle(
-                                                      color: Colors.white,
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            title: Text(
-                                              goal.name,
-                                              style: const TextStyle(
-                                                color: Colors.white,
-                                                fontSize: 16,
-                                                fontWeight: FontWeight.w500,
-                                              ),
-                                            ),
-                                            subtitle: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                const SizedBox(height: 4),
-                                                Text(
-                                                  '${_formatNumber(goal.currentAmount)} of ${_formatNumber(goal.targetAmount)}',
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF4ECDC4),
-                                                    fontSize: 14,
-                                                    fontWeight: FontWeight.w500,
+                                                        const Color(0xFF4ECDC4)
+                                                            .withValues(
+                                                                alpha: 0.4),
+                                                    width: 1,
                                                   ),
                                                 ),
-                                                if (goal.deadline != null) ...[
-                                                  const SizedBox(height: 2),
-                                                  Text(
-                                                    'Target: ${goal.deadline!.month}/${goal.deadline!.year}',
-                                                    style: const TextStyle(
-                                                      color: Color(0xFF9CA3AF),
-                                                      fontSize: 12,
+                                                child: Row(
+                                                  children: [
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Text(
+                                                            AppLocalizations.of(
+                                                                    context)
+                                                                .goalsTotalTarget,
+                                                            style:
+                                                                const TextStyle(
+                                                              color: Color(
+                                                                  0xFF9CA3AF),
+                                                              fontSize: 12,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 4),
+                                                          Text(
+                                                            settings
+                                                                .formatCurrency(
+                                                                    totalTarget),
+                                                            style:
+                                                                const TextStyle(
+                                                              color: Color(
+                                                                  0xFF4ECDC4),
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 8),
+                                                          Text(
+                                                            AppLocalizations.of(
+                                                                    context)
+                                                                .goalsSavedSoFar,
+                                                            style:
+                                                                const TextStyle(
+                                                              color: Color(
+                                                                  0xFF9CA3AF),
+                                                              fontSize: 12,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 4),
+                                                          Text(
+                                                            settings
+                                                                .formatCurrency(
+                                                                    totalSaved),
+                                                            style:
+                                                                const TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              fontSize: 16,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .end,
+                                                        children: [
+                                                          Text(
+                                                            AppLocalizations.of(
+                                                                    context)
+                                                                .labelRemaining,
+                                                            style:
+                                                                const TextStyle(
+                                                              color: Color(
+                                                                  0xFF9CA3AF),
+                                                              fontSize: 12,
+                                                            ),
+                                                          ),
+                                                          const SizedBox(
+                                                              height: 4),
+                                                          Text(
+                                                            settings.formatCurrency(
+                                                                totalRemaining),
+                                                            style: TextStyle(
+                                                              color: totalRemaining >
+                                                                      0
+                                                                  ? const Color(
+                                                                      0xFFFF6B6B)
+                                                                  : const Color(
+                                                                      0xFF4ECDC4),
+                                                              fontSize: 22,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            }),
+                                          ),
+                                          // Goals list
+                                          Expanded(
+                                            child: ListView.builder(
+                                              padding: const EdgeInsets.all(16),
+                                              itemCount: sortedGoals.length,
+                                              itemBuilder: (context, index) {
+                                                final goal = sortedGoals[index];
+
+                                                return Container(
+                                                  margin: const EdgeInsets.only(
+                                                      bottom: 12),
+                                                  decoration: BoxDecoration(
+                                                    color:
+                                                        const Color(0xFF1E2432),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            12),
+                                                    border: Border.all(
+                                                      color: const Color(
+                                                              0xFF4ECDC4)
+                                                          .withOpacity(0.3),
+                                                      width: 1,
                                                     ),
                                                   ),
-                                                ],
-                                              ],
-                                            ),
-                                            trailing: const Icon(
-                                              Icons.chevron_right,
-                                              color: Color(0xFF4ECDC4),
+                                                  child: ListTile(
+                                                    contentPadding:
+                                                        const EdgeInsets
+                                                            .symmetric(
+                                                      horizontal: 16,
+                                                      vertical: 8,
+                                                    ),
+                                                    onTap: () =>
+                                                        _navigateToDetail(goal),
+                                                    leading: SizedBox(
+                                                      width: 50,
+                                                      height: 50,
+                                                      child: Stack(
+                                                        alignment:
+                                                            Alignment.center,
+                                                        children: [
+                                                          CircularProgressIndicator(
+                                                            value:
+                                                                goal.progress,
+                                                            backgroundColor:
+                                                                const Color(
+                                                                    0xFF2A3142),
+                                                            color: const Color(
+                                                                0xFF4ECDC4),
+                                                            strokeWidth: 4,
+                                                          ),
+                                                          Text(
+                                                            '${goal.progressPercentage}%',
+                                                            style:
+                                                                const TextStyle(
+                                                              color:
+                                                                  Colors.white,
+                                                              fontSize: 11,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    title: Text(
+                                                      goal.name,
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 16,
+                                                        fontWeight:
+                                                            FontWeight.w500,
+                                                      ),
+                                                    ),
+                                                    subtitle: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        const SizedBox(
+                                                            height: 4),
+                                                        Text(
+                                                          '${_formatNumber(goal.currentAmount)} of ${_formatNumber(goal.targetAmount)}',
+                                                          style:
+                                                              const TextStyle(
+                                                            color: Color(
+                                                                0xFF4ECDC4),
+                                                            fontSize: 14,
+                                                            fontWeight:
+                                                                FontWeight.w500,
+                                                          ),
+                                                        ),
+                                                        if (goal.deadline !=
+                                                            null) ...[
+                                                          const SizedBox(
+                                                              height: 2),
+                                                          Text(
+                                                            'Target: ${goal.deadline!.month}/${goal.deadline!.year}',
+                                                            style:
+                                                                const TextStyle(
+                                                              color: Color(
+                                                                  0xFF9CA3AF),
+                                                              fontSize: 12,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                    trailing: const Icon(
+                                                      Icons.chevron_right,
+                                                      color: Color(0xFF4ECDC4),
+                                                    ),
+                                                  ),
+                                                );
+                                              },
                                             ),
                                           ),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                        ],
+                                      ),
                               ),
                             ],
                           ),

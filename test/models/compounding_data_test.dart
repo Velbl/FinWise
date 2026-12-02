@@ -6,8 +6,18 @@ void main() {
   group('CompoundingPlanYear.fromRow', () {
     test('parses a full 12-column row', () {
       final year = CompoundingPlanYear.fromRow([
-        '2026', 'Engineer', '30', '€60,000', '500', '6000',
-        '2.5%', '7%', '4.5%', '6000', '6420', '420',
+        '2026',
+        'Engineer',
+        '30',
+        '€60,000',
+        '500',
+        '6000',
+        '2.5%',
+        '7%',
+        '4.5%',
+        '6000',
+        '6420',
+        '420',
       ]);
 
       expect(year.calendarYear, 2026);
@@ -47,8 +57,21 @@ void main() {
   group('CompoundingPerformanceYear.fromRow', () {
     test('parses a full 15-column row', () {
       final year = CompoundingPerformanceYear.fromRow([
-        '2025', 'Engineer', '29', '55000', '5000', '3%', '8%', '5%',
-        '400', '388', '5000', '5400', '400', '388', '8%',
+        '2025',
+        'Engineer',
+        '29',
+        '55000',
+        '5000',
+        '3%',
+        '8%',
+        '5%',
+        '400',
+        '388',
+        '5000',
+        '5400',
+        '400',
+        '388',
+        '8%',
       ]);
 
       expect(year.calendarYear, 2025);

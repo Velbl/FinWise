@@ -87,18 +87,18 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _sortTile(AppLocalizations.of(context).sortNewest,
-                _EntrySort.newest),
-            _sortTile(AppLocalizations.of(context).sortOldest,
-                _EntrySort.oldest),
+            _sortTile(
+                AppLocalizations.of(context).sortNewest, _EntrySort.newest),
+            _sortTile(
+                AppLocalizations.of(context).sortOldest, _EntrySort.oldest),
             _sortTile(AppLocalizations.of(context).sortAmountDesc,
                 _EntrySort.amountDesc),
             _sortTile(AppLocalizations.of(context).sortAmountAsc,
                 _EntrySort.amountAsc),
-            _sortTile(AppLocalizations.of(context).sortDescAsc,
-                _EntrySort.nameAsc),
-            _sortTile(AppLocalizations.of(context).sortDescDesc,
-                _EntrySort.nameDesc),
+            _sortTile(
+                AppLocalizations.of(context).sortDescAsc, _EntrySort.nameAsc),
+            _sortTile(
+                AppLocalizations.of(context).sortDescDesc, _EntrySort.nameDesc),
           ],
         ),
       ),
@@ -109,8 +109,7 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
     final selected = _sort == value;
     return ListTile(
       title: Text(label,
-          style: TextStyle(
-              color: selected ? widget.accent : Colors.white)),
+          style: TextStyle(color: selected ? widget.accent : Colors.white)),
       trailing: selected ? Icon(Icons.check, color: widget.accent) : null,
       onTap: () {
         setState(() => _sort = value);
@@ -151,12 +150,15 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF1E2432),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: widget.accent.withValues(alpha: 0.35)),
+                  border:
+                      Border.all(color: widget.accent.withValues(alpha: 0.35)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(AppLocalizations.of(context).catEntryCount(items.length),
+                    Text(
+                        AppLocalizations.of(context)
+                            .catEntryCount(items.length),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 13)),
                     Text(
@@ -174,8 +176,7 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
                 child: items.isEmpty
                     ? Center(
                         child: Text(AppLocalizations.of(context).catNoEntries,
-                            style:
-                                const TextStyle(color: Color(0xFF9CA3AF))),
+                            style: const TextStyle(color: Color(0xFF9CA3AF))),
                       )
                     : ListView(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),

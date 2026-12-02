@@ -50,8 +50,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
         provider.invalidateGoals();
         await provider.loadGoals(forceRefresh: true);
 
-        if (mounted) {
-        }
+        if (mounted) {}
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -564,7 +563,6 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 final success = await _sheetsService.deleteGoal(_goal);
 
                 if (success && mounted) {
-
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateGoals();
 

@@ -1318,5 +1318,4 @@ class GoogleSheetsService {
       return null;
     }
   }
-
 }
