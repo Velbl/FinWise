@@ -53,12 +53,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         await provider.loadLoans(forceRefresh: true);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(successMessage ?? 'Loan saved successfully'),
-              backgroundColor: const Color(0xFF4ECDC4),
-            ),
-          );
         }
       } else {
         if (mounted) {
@@ -163,11 +157,11 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     labelText: 'Loan Name',
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6)),
+                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide:
-                          BorderSide(color: Color(0xFF9B59B6), width: 2),
+                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
                     ),
                   ),
                 ),
@@ -181,13 +175,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     labelText: 'Principal Amount',
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
-                    prefixStyle: const TextStyle(color: Color(0xFF9B59B6)),
+                    prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
                     enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6)),
+                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
                       borderSide:
-                          BorderSide(color: Color(0xFF9B59B6), width: 2),
+                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
                     ),
                   ),
                 ),
@@ -203,13 +197,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     suffixText: 'months',
-                    suffixStyle: TextStyle(color: Color(0xFF9B59B6)),
+                    suffixStyle: TextStyle(color: Color(0xFFFF6B6B)),
                     enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6)),
+                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide:
-                          BorderSide(color: Color(0xFF9B59B6), width: 2),
+                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
                     ),
                   ),
                   onChanged: (value) {
@@ -245,13 +239,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     labelText: 'Interest Rate (%)',
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     suffixText: '%',
-                    suffixStyle: TextStyle(color: Color(0xFF9B59B6)),
+                    suffixStyle: TextStyle(color: Color(0xFFFF6B6B)),
                     enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6)),
+                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                     ),
                     focusedBorder: UnderlineInputBorder(
                       borderSide:
-                          BorderSide(color: Color(0xFF9B59B6), width: 2),
+                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
                     ),
                   ),
                 ),
@@ -268,13 +262,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
-                    prefixStyle: const TextStyle(color: Color(0xFF9B59B6)),
+                    prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
                     enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFF9B59B6)),
+                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                     ),
                     focusedBorder: const UnderlineInputBorder(
                       borderSide:
-                          BorderSide(color: Color(0xFF9B59B6), width: 2),
+                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
                     ),
                   ),
                 ),
@@ -329,7 +323,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
               },
               child: const Text(
                 'Save',
-                style: TextStyle(color: Color(0xFF9B59B6)),
+                style: TextStyle(color: Color(0xFFFF6B6B)),
               ),
             ),
           ],
@@ -378,7 +372,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     Text(
                       'Monthly Payment: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}',
                       style: const TextStyle(
-                          color: Color(0xFF9B59B6),
+                          color: Color(0xFFFF6B6B),
                           fontSize: 14,
                           fontWeight: FontWeight.w600),
                     ),
@@ -399,12 +393,12 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
-                  prefixStyle: const TextStyle(color: Color(0xFF9B59B6)),
+                  prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
                   enabledBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF9B59B6)),
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                   ),
                   focusedBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFF9B59B6), width: 2),
+                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
                   ),
                 ),
               ),
@@ -444,7 +438,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
             },
             child: const Text(
               'Add',
-              style: TextStyle(color: Color(0xFF9B59B6)),
+              style: TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -593,12 +587,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 final success = await _sheetsService.deleteLoan(_loan);
 
                 if (success && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Loan deleted successfully'),
-                      backgroundColor: Color(0xFF4ECDC4),
-                    ),
-                  );
 
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateLoans();
@@ -684,7 +672,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     DetailAction(
                       icon: Icons.add,
                       label: t.commonAdd,
-                      color: const Color(0xFF9B59B6),
+                      color: const Color(0xFFFF6B6B),
                       onTap: _showAddPaymentDialog,
                     ),
                     DetailAction(
@@ -709,7 +697,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 ),
           body: _isSaving
               ? const Center(
-                  child: CircularProgressIndicator(color: Color(0xFF9B59B6)),
+                  child: CircularProgressIndicator(color: Color(0xFFFF6B6B)),
                 )
               : SingleChildScrollView(
                   padding: const EdgeInsets.all(24.0),
@@ -730,8 +718,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                                   painter: CircularProgressPainter(
                                     progress:
                                         _loan.completionPercentage / 100.0,
-                                    progressColor: const Color(0xFF9B59B6),
-                                    backgroundColor: const Color(0xFF2A2F3D),
+                                    progressColor: const Color(0xFFFF6B6B),
+                                    backgroundColor: const Color(0xFF2A3142),
                                   ),
                                 ),
                               ),

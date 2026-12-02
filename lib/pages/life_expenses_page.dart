@@ -6,8 +6,7 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/categories_service.dart';
-import '../services/domain/spending_service.dart';
-import '../utils/amount_input.dart';
+import '../widgets/add_spending_sheet.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
@@ -47,7 +46,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   bool _isLoading = true;
   String? _errorMessage;
   bool _hasChanges = false;
-  String? _lastModified;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
   /// Spending categories from the sheet's Settings list. When it is empty or
@@ -108,7 +106,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   void _loadFromProvider() {
     final provider = context.read<FinanceDataProvider>();
     final cachedExpenses = provider.lifeExpensesTable;
-    final cachedTimestamp = provider.lifeExpensesLastModified;
 
     final cachedTimestamps = provider.lifeExpensesTimestamps;
 
@@ -122,7 +119,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           _expenseTimestamps.addAll(cachedTimestamps);
         }
         _entries = provider.spendingEntries ?? const [];
-        _lastModified = cachedTimestamp;
         _isLoading = false;
         _hasChanges = false;
       });
@@ -143,7 +139,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
       await provider.loadLifeExpensesTable(forceRefresh: true);
 
       final expenses = provider.lifeExpensesTable;
-      final timestamp = provider.lifeExpensesLastModified;
 
       if (expenses != null) {
         final timestamps = provider.lifeExpensesTimestamps;
@@ -153,13 +148,11 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           _expenseTimestamps.clear();
           if (timestamps != null) _expenseTimestamps.addAll(timestamps);
           _entries = provider.spendingEntries ?? const [];
-          _lastModified = timestamp;
           _isLoading = false;
           _hasChanges = false;
         });
       } else {
         setState(() {
-          _lastModified = timestamp;
           _errorMessage = 'No expenses data found';
           _isLoading = false;
         });
@@ -182,26 +175,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
 
     // Show "Saving..." snackbar immediately
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              SizedBox(width: 12),
-              Text('Saving expenses...'),
-            ],
-          ),
-          backgroundColor: Color(0xFF4ECDC4),
-          duration: Duration(seconds: 30), // Long duration while saving
-        ),
-      );
     }
 
     // Save in background without blocking UI
@@ -219,19 +192,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
       // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white, size: 20),
-                SizedBox(width: 12),
-                Text('Life expenses saved successfully'),
-              ],
-            ),
-            backgroundColor: Color(0xFF4ECDC4),
-            duration: Duration(seconds: 2),
-          ),
-        );
 
         // Invalidate cache and reload data
         final provider = context.read<FinanceDataProvider>();
@@ -240,12 +200,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         await provider.loadLifeExpensesTable(forceRefresh: true);
         provider.loadAnalyticsData(
             forceRefresh: true); // Reload analytics for immediate reflection
-        // Update local state with new timestamp from provider
-        if (mounted) {
-          setState(() {
-            _lastModified = provider.lifeExpensesLastModified;
-          });
-        }
       }
     } catch (e) {
       // Rollback on error
@@ -259,13 +213,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.white, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Error: $e')),
-              ],
-            ),
+            content: Text('Error: $e'),
             backgroundColor: const Color(0xFFFF6B6B),
             duration: const Duration(seconds: 4),
           ),
@@ -285,181 +233,9 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     }
   }
 
-  void _addSpendingEntry() {
-    String? selectedCategory = _categories.first;
-    final descriptionController = TextEditingController();
-    final amountController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Spending',
-          style: TextStyle(color: Colors.white),
-        ),
-        content: StatefulBuilder(
-          builder: (context, setDialogState) => Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: selectedCategory,
-                isExpanded: true,
-                dropdownColor: const Color(0xFF1E2432),
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Category',
-                  labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                  ),
-                  focusedBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                  ),
-                ),
-                items: [
-                  for (final category in _categories)
-                    DropdownMenuItem(value: category, child: Text(category)),
-                ],
-                onChanged: (value) =>
-                    setDialogState(() => selectedCategory = value),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: descriptionController,
-                style: const TextStyle(color: Colors.white),
-                decoration: const InputDecoration(
-                  labelText: 'Description (optional)',
-                  labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                  enabledBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                  ),
-                  focusedBorder: UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: amountController,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                  prefixText: '${_getCurrencySymbol()} ',
-                  prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-                  enabledBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                  ),
-                  focusedBorder: const UnderlineInputBorder(
-                    borderSide: BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final category = selectedCategory;
-              final amount = parseAmount(amountController.text);
-              if (category == null || amount == null || amount <= 0) return;
-              Navigator.pop(context);
-              _saveSpendingEntry(
-                category: category,
-                description: descriptionController.text.trim(),
-                amount: AppSettingsService().convertToEur(amount),
-              );
-            },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _saveSpendingEntry({
-    required String category,
-    required String description,
-    required double amount,
-  }) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final logFull = AppLocalizations.of(context).spendingLogFull;
-    messenger.showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            SizedBox(
-              width: 16,
-              height: 16,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-              ),
-            ),
-            SizedBox(width: 12),
-            Text('Adding spending...'),
-          ],
-        ),
-        duration: Duration(seconds: 30),
-      ),
-    );
-
-    try {
-      final ok = await _sheetsService.addSpendingEntry(
-        category: category,
-        description: description,
-        amount: amount,
-      );
-      if (!ok) throw Exception('Failed to add spending entry');
-
-      if (!mounted) return;
-      final provider = context.read<FinanceDataProvider>();
-      provider.invalidateLifeExpenses();
-      await provider.loadLifeExpensesTable(forceRefresh: true);
-      provider.loadAnalyticsData(forceRefresh: true);
-      _loadFromProvider();
-
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Spending added'),
-          backgroundColor: Color(0xFF4ECDC4),
-          duration: Duration(seconds: 2),
-        ),
-      );
-    } on SpendingLogFullException {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(logFull),
-          backgroundColor: const Color(0xFFFF6B6B),
-          duration: const Duration(seconds: 6),
-        ),
-      );
-    } catch (e) {
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Failed to add: $e'),
-          backgroundColor: const Color(0xFFFF6B6B),
-          duration: const Duration(seconds: 4),
-        ),
-      );
-    }
+  Future<void> _addSpendingEntry() async {
+    await showAddSpendingSheet(context, categories: _categories);
+    if (mounted) _loadFromProvider();
   }
 
   void _addExpenseLegacy() {
@@ -613,7 +389,31 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
       if (!ok) throw Exception('Delete failed');
       provider.invalidateLifeExpenses();
       await provider.loadLifeExpensesTable(forceRefresh: true);
-      if (mounted) _loadFromProvider();
+      if (!mounted) return;
+      _loadFromProvider();
+      final t = AppLocalizations.of(context);
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t.spendingDeleted),
+          action: SnackBarAction(
+            label: t.commonUndo,
+            // Undo re-appends the same entry with its original date.
+            onPressed: () async {
+              final ok = await _sheetsService.addSpendingEntry(
+                category: entry.category,
+                description: entry.description,
+                amount: entry.amount,
+                date: entry.date,
+              );
+              if (!ok) return;
+              provider.invalidateLifeExpenses();
+              await provider.loadLifeExpensesTable(forceRefresh: true);
+              if (mounted) _loadFromProvider();
+            },
+          ),
+        ),
+      );
     } catch (e) {
       // Reload to restore the true state on failure.
       provider.invalidateLifeExpenses();
@@ -670,11 +470,11 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         margin: const EdgeInsets.only(bottom: 8),
         decoration: BoxDecoration(
           color: isSelected
-              ? const Color(0xFFFF6B6B).withValues(alpha: 0.2)
+              ? const Color(0xFF4ECDC4).withValues(alpha: 0.2)
               : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
           border: isSelected
-              ? Border.all(color: const Color(0xFFFF6B6B), width: 1)
+              ? Border.all(color: const Color(0xFF4ECDC4), width: 1)
               : null,
         ),
         child: Row(
@@ -683,7 +483,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
               child: Text(
                 label,
                 style: TextStyle(
-                  color: isSelected ? const Color(0xFFFF6B6B) : Colors.white,
+                  color: isSelected ? const Color(0xFF4ECDC4) : Colors.white,
                   fontSize: 14,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
                 ),
@@ -692,7 +492,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
             if (isSelected)
               const Icon(
                 Icons.check,
-                color: Color(0xFFFF6B6B),
+                color: Color(0xFF4ECDC4),
                 size: 20,
               ),
           ],
@@ -807,8 +607,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                     }
                   },
                 ),
-                title: const Text(
-                  'Life Expenses',
+                title: Text(
+                  AppLocalizations.of(context).navSpending,
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 20,
@@ -895,7 +695,9 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                   total: _expenses.values
                                       .fold<double>(0.0, (sum, v) => sum + v),
                                   accent: const Color(0xFFFF6B6B),
-                                  lastModified: _lastModified,
+                                  plan: context
+                                      .read<FinanceDataProvider>()
+                                      .planLife,
                                 ),
                                 // Individual logged expenses for this month.
                                 Expanded(
@@ -984,10 +786,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
             ? null
             : FloatingActionButton(
                 onPressed: _addExpense,
-                backgroundColor: const Color(0xFFFF6B6B),
                 child: const Icon(Icons.add),
               ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       ),
     );
   }

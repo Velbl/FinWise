@@ -2,15 +2,21 @@ import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import '../models/spending_entry.dart';
 import '../services/app_settings_service.dart';
+import '../theme/fw_theme.dart';
 
 /// A single Spending Log transaction rendered as a card: amount on the right,
 /// category + description + date on the left. Shared by the Spending page list
 /// and the per-category drill-down so they read identically.
+///
+/// Amounts are neutral (white): every row is an expense, so red adds noise.
+/// Deleting is a swipe to the left, not a button on every row.
 class SpendingEntryTile extends StatelessWidget {
   final SpendingEntry entry;
+
+  /// Kept for callers; no longer colors the amount.
   final Color accent;
 
-  /// When non-null, a trailing delete button is shown.
+  /// When non-null, the row can be swiped away to delete it.
   final VoidCallback? onDelete;
 
   /// Hide the category line (e.g. on the per-category page where it's redundant).
@@ -33,22 +39,20 @@ class SpendingEntryTile extends StatelessWidget {
       if (dateText.isNotEmpty) dateText,
     ];
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+    final card = Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1E2432),
-        borderRadius: BorderRadius.circular(12),
+        color: FwColors.surface,
+        borderRadius: BorderRadius.circular(FwRadius.medium),
       ),
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         title: Text(
           showCategory && entry.category.isNotEmpty
               ? entry.category
               : (subtitleParts.isNotEmpty ? subtitleParts.first : 'Expense'),
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 16,
+            fontSize: 15,
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -61,31 +65,42 @@ class SpendingEntryTile extends StatelessWidget {
                       ? subtitleParts.join(' · ')
                       : subtitleParts.skip(1).join(' · '),
                   style: const TextStyle(
-                    color: Color(0xFF9CA3AF),
+                    color: FwColors.textMuted,
                     fontSize: 12,
                   ),
                 ),
               ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              AppSettingsService().formatCurrency(entry.amount),
-              style: TextStyle(
-                color: accent,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (onDelete != null)
-              IconButton(
-                icon: Icon(Icons.delete_outline, color: accent),
-                tooltip: 'Delete entry',
-                onPressed: onDelete,
-              ),
-          ],
+        trailing: Text(
+          AppSettingsService().formatCurrency(entry.amount),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: onDelete == null
+          ? card
+          : Dismissible(
+              key: ObjectKey(entry),
+              direction: DismissDirection.endToStart,
+              onDismissed: (_) => onDelete!(),
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 20),
+                decoration: BoxDecoration(
+                  color: FwColors.negative.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(FwRadius.medium),
+                ),
+                child:
+                    const Icon(Icons.delete_outline, color: FwColors.negative),
+              ),
+              child: card,
+            ),
     );
   }
 }

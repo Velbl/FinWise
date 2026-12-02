@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../l10n/app_localizations.dart';
 import '../models/compounding_data.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
+import 'segmented_domain_page.dart';
 
 class CompoundingPage extends StatefulWidget {
   /// When true, renders inside a [SegmentedDomainPage] tab: the AppBar
-  /// collapses to just its TabBar (Calculator/Plan/Performance) — no back
-  /// button or title — sitting under the container's segmented header.
+  /// collapses to just its TabBar (Plan/Actual) — no back button or title —
+  /// sitting under the container's segmented header. The what-if calculator
+  /// is a header action that opens [CompoundingCalculatorPage].
   final bool embedded;
 
   const CompoundingPage({super.key, this.embedded = false});
@@ -18,13 +21,14 @@ class CompoundingPage extends StatefulWidget {
 }
 
 class _CompoundingPageState extends State<CompoundingPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin
+    implements SegmentActionHost {
   late TabController _tabController;
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 2, vsync: this);
   }
 
   @override
@@ -33,8 +37,24 @@ class _CompoundingPageState extends State<CompoundingPage>
     super.dispose();
   }
 
+  void _openCalculator() => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const CompoundingCalculatorPage()),
+      );
+
+  Widget _calculatorButton(BuildContext context) => IconButton(
+        icon: const Icon(Icons.calculate_outlined, color: Colors.white),
+        tooltip: AppLocalizations.of(context).projCalculator,
+        onPressed: _openCalculator,
+      );
+
+  @override
+  List<Widget> buildSegmentActions(BuildContext context) =>
+      [_calculatorButton(context)];
+
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
     return Scaffold(
       backgroundColor: const Color(0xFF14161F),
       appBar: AppBar(
@@ -50,34 +70,53 @@ class _CompoundingPageState extends State<CompoundingPage>
               ),
         title: widget.embedded
             ? null
-            : const Text(
-                'Compounding',
-                style: TextStyle(
+            : Text(
+                t.segProjection,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
+        actions: widget.embedded ? null : [_calculatorButton(context)],
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: const Color(0xFFB084CC),
           labelColor: const Color(0xFFB084CC),
           unselectedLabelColor: Colors.white54,
-          tabs: const [
-            Tab(text: 'Calculator'),
-            Tab(text: 'Plan'),
-            Tab(text: 'Performance'),
+          tabs: [
+            Tab(text: t.projPlan),
+            Tab(text: t.projActual),
           ],
         ),
       ),
       body: TabBarView(
         controller: _tabController,
         children: const [
-          _CalculatorTab(),
           _PlanTab(),
           _PerformanceTab(),
         ],
       ),
+    );
+  }
+}
+
+/// The what-if compounding calculator (stores nothing), opened from the
+/// Projection header.
+class CompoundingCalculatorPage extends StatelessWidget {
+  const CompoundingCalculatorPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF14161F),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFF14161F),
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: Text(AppLocalizations.of(context).projCalculator),
+      ),
+      body: const _CalculatorTab(),
     );
   }
 }
@@ -898,13 +937,6 @@ class _PlanTabState extends State<_PlanTab> {
     });
     await _savePlanData();
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Projection plan generated'),
-          backgroundColor: Color(0xFFB084CC),
-          duration: Duration(seconds: 2),
-        ),
-      );
     }
   }
 
@@ -1058,7 +1090,7 @@ class _PlanTabState extends State<_PlanTab> {
         prefixStyle: const TextStyle(color: Color(0xFFB084CC), fontSize: 16),
         suffixStyle: const TextStyle(color: Color(0xFF9CA3AF)),
         filled: true,
-        fillColor: const Color(0xFF252B3B),
+        fillColor: const Color(0xFF2A3142),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(

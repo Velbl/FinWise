@@ -40,7 +40,7 @@ flutter build apk            # Android build (also: appbundle, ios, web, ...)
 powershell -ExecutionPolicy Bypass -File tool\deploy.ps1   # release build + install on the phone over Wi-Fi ("OTA"); never uninstalls
 ```
 
-- **Analyzer baseline is not clean:** 163 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
+- **Analyzer baseline is not clean:** 158 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
 - **Tests are offline only** (149, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
@@ -145,7 +145,8 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 - **Localization:** new UI strings go in **both** `.arb` files, then `flutter gen-l10n`; use `AppLocalizations.of(context)`. Coverage is partial (budget, incomes, portfolio, projection, statistics, login, net-worth breakdown and loan calculator pages are not localized yet).
 - Services are singletons (factory constructor). Use `debugPrint`, never `print`. Parse typed amounts with `parseAmount` (accepts comma and dot).
 - Lints in `analysis_options.yaml`: const constructors/literals, final fields, `avoid_print`. Use `withValues(alpha:)`, not `withOpacity`.
-- Dark UI per `DESIGN_SYSTEM.md` (accent `#4ECDC4`, background `#14161F`, cards `#1E2432`). `ThemeData` in `main.dart` is still the light default, so pages set colors explicitly.
+- Dark UI per `DESIGN_SYSTEM.md`. `lib/theme/fw_theme.dart` holds the semantic colors (`FwColors`: one meaning per color: mint action/good, blue savings, purple investments, red expense/debt/error, amber warning), radii and the dark `ThemeData`. Older pages still set colors explicitly; new code uses `FwColors` and the theme. SnackBars are for errors and undo only, not for success or progress.
+- Home tiles switch tabs with `AppNav.goTo(tab, segment)` (`lib/utils/app_nav.dart`); push a page only for details.
 - SDK `>=2.19.4 <4.0.0`; package name `fin_wise`.
 
 ## Legacy Layout (v2026.2 — migration only)

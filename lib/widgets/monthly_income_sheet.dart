@@ -121,7 +121,7 @@ class _MonthlyIncomeSheetState extends State<_MonthlyIncomeSheet> {
               style: const TextStyle(color: Colors.white, fontSize: 20),
               decoration: InputDecoration(
                 filled: true,
-                fillColor: const Color(0xFF252B3B),
+                fillColor: const Color(0xFF2A3142),
                 suffixText: AppSettingsService().currency.symbol,
                 suffixStyle: const TextStyle(color: _mint),
                 border: OutlineInputBorder(

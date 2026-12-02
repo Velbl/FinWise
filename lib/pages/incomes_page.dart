@@ -21,7 +21,7 @@ class _IncomesPageState extends State<IncomesPage> {
 
   static const _bg = Color(0xFF14161F);
   static const _card = Color(0xFF1E2432);
-  static const _field = Color(0xFF252B3B);
+  static const _field = Color(0xFF2A3142);
   static const _mint = Color(0xFF4ECDC4);
   static const _red = Color(0xFFFF6B6B);
   static const _muted = Color(0xFF9CA3AF);

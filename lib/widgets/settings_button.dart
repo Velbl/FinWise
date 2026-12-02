@@ -223,6 +223,7 @@ class SettingsButton extends StatelessWidget {
             ),
           ),
         ),
+        const PopupMenuDivider(),
         PopupMenuItem<String>(
           enabled: false,
           child: InkWell(
@@ -249,6 +250,7 @@ class SettingsButton extends StatelessWidget {
             ),
           ),
         ),
+        const PopupMenuDivider(),
         PopupMenuItem<String>(
           enabled: false,
           child: InkWell(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'theme/fw_theme.dart';
 import 'package:provider/provider.dart';
 import 'services/google_auth_service.dart';
 import 'services/app_settings_service.dart';
@@ -37,10 +38,7 @@ class MyApp extends StatelessWidget {
         builder: (context, _) {
           return MaterialApp(
             title: 'FinWise',
-            theme: ThemeData(
-              colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-              useMaterial3: true,
-            ),
+            theme: buildFwTheme(),
             locale: AppSettingsService().locale,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

@@ -17,12 +17,17 @@ class DomainSummaryHeader extends StatelessWidget {
   /// Optional last-modified text; the right block is hidden when null/empty.
   final String? lastModified;
 
+  /// Optional plan (EUR). When set, a "of X planned · Y left" line is shown
+  /// and the total turns red only once it goes over the plan.
+  final double? plan;
+
   const DomainSummaryHeader({
     super.key,
     required this.totalLabel,
     required this.total,
     required this.accent,
     this.lastModified,
+    this.plan,
   });
 
   @override
@@ -56,11 +61,40 @@ class DomainSummaryHeader extends StatelessWidget {
                     Text(
                       AppSettingsService().formatCurrency(total),
                       style: TextStyle(
-                        color: accent,
+                        color: plan == null
+                            ? accent
+                            : (total > plan! ? accent : Colors.white),
                         fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                    if (plan != null && plan! > 0) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        total > plan!
+                            ? AppLocalizations.of(context).spendingOverPlan(
+                                AppSettingsService().formatCurrency(plan!),
+                                AppSettingsService()
+                                    .formatCurrency(total - plan!))
+                            : AppLocalizations.of(context).spendingPlanned(
+                                AppSettingsService().formatCurrency(plan!),
+                                AppSettingsService()
+                                    .formatCurrency(plan! - total)),
+                        style: const TextStyle(
+                            color: Color(0xFF9CA3AF), fontSize: 12),
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: (total / plan!).clamp(0.0, 1.0),
+                          minHeight: 6,
+                          backgroundColor: const Color(0xFF2A3142),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                              total > plan! ? accent : const Color(0xFF4ECDC4)),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

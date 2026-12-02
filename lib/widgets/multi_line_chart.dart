@@ -38,7 +38,7 @@ class _MultiLineChartState extends State<MultiLineChart>
     'portfolio': const Color(0xFFB084CC),
     'assets': const Color(0xFFFF8C42),
     'expenses': const Color(0xFFFF6B6B),
-    'life': const Color(0xFFE74C3C),
+    'life': const Color(0xFFFF6B6B),
     'networth': const Color(0xFF2ECC71),
   };
 

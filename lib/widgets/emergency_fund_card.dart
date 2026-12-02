@@ -130,7 +130,7 @@ class EmergencyFundCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: (fullyFunded ? _accent : const Color(0xFFFFD93D))
+              color: (fullyFunded ? _accent : const Color(0xFFFFB84D))
                   .withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -139,7 +139,7 @@ class EmergencyFundCard extends StatelessWidget {
                   ? t.emergencyFullyFunded
                   : '${goal.progressPercentage}%',
               style: TextStyle(
-                color: fullyFunded ? _accent : const Color(0xFFFFD93D),
+                color: fullyFunded ? _accent : const Color(0xFFFFB84D),
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
               ),

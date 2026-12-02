@@ -904,4 +904,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String dividendsSavedPart(int done, int count) {
     return 'Saved $done of $count files. The rest could not be saved to Google Drive.';
   }
+
+  @override
+  String get addSpendingTitle => 'Add spending';
+
+  @override
+  String get addSpendingDescription => 'Description (optional)';
+
+  @override
+  String get addSpendingAnother => 'Add another';
+
+  @override
+  String get addSpendingNoCategories =>
+      'No spending categories yet. Add them under Categories.';
+
+  @override
+  String addSpendingAdded(String amount, String category) {
+    return 'Added $amount · $category';
+  }
+
+  @override
+  String addSpendingFailed(String error) {
+    return 'Could not add spending: $error';
+  }
+
+  @override
+  String get spendingDeleted => 'Entry deleted';
+
+  @override
+  String get commonUndo => 'UNDO';
+
+  @override
+  String get fabSpending => 'Spending';
+
+  @override
+  String get dashSpentThisMonth => 'SPENT THIS MONTH';
+
+  @override
+  String dashVariableOfPlan(String spent, String plan) {
+    return 'Variable $spent of $plan';
+  }
+
+  @override
+  String get dashNoVariablePlan => 'No variable budget set';
+
+  @override
+  String dashDaysLeft(int days) {
+    return '$days days left';
+  }
+
+  @override
+  String dashSavedOfIncome(int percent, int plan) {
+    return 'Saving $percent% · plan $plan%';
+  }
+
+  @override
+  String dashGoalsActive(int count) {
+    return '$count active';
+  }
+
+  @override
+  String dashGoalsAvg(int percent) {
+    return '$percent% avg progress';
+  }
+
+  @override
+  String dashLoansPaid(int percent) {
+    return '$percent% paid off';
+  }
+
+  @override
+  String get dashPortfolio => 'PORTFOLIO';
+
+  @override
+  String get dashMix => 'NET WORTH MIX';
+
+  @override
+  String get dashGoals => 'GOALS';
+
+  @override
+  String get dashLoans => 'LOANS';
+
+  @override
+  String get mixSavings => 'Savings';
+
+  @override
+  String get mixPortfolio => 'Portfolio';
+
+  @override
+  String get mixAssets => 'Assets';
+
+  @override
+  String spendingPlanned(String plan, String left) {
+    return 'of $plan planned · $left left';
+  }
+
+  @override
+  String spendingOverPlan(String plan, String over) {
+    return 'of $plan planned · $over over';
+  }
+
+  @override
+  String get projCalculator => 'Calculator';
+
+  @override
+  String get projPlan => 'Plan';
+
+  @override
+  String get projActual => 'Actual';
 }

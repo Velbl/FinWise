@@ -35,6 +35,9 @@ class SegmentedDomainPage extends StatefulWidget {
   final GlobalKey? rightKey;
   final int initialIndex;
 
+  /// Optional external control of the selected segment (see AppNav).
+  final ValueNotifier<int>? segment;
+
   const SegmentedDomainPage({
     super.key,
     required this.leftLabel,
@@ -46,6 +49,7 @@ class SegmentedDomainPage extends StatefulWidget {
     required this.right,
     this.rightKey,
     this.initialIndex = 0,
+    this.segment,
   });
 
   @override
@@ -53,7 +57,18 @@ class SegmentedDomainPage extends StatefulWidget {
 }
 
 class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
-  late int _index = widget.initialIndex;
+  late int _index = widget.segment?.value ?? widget.initialIndex;
+
+  void _onExternalSegment() {
+    final v = widget.segment!.value;
+    if (v != _index && mounted) setState(() => _index = v);
+  }
+
+  @override
+  void dispose() {
+    widget.segment?.removeListener(_onExternalSegment);
+    super.dispose();
+  }
 
   static const _mint = Color(0xFF4ECDC4);
   static const _bar = Color(0xFF1E2432);
@@ -62,6 +77,7 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
   @override
   void initState() {
     super.initState();
+    widget.segment?.addListener(_onExternalSegment);
     // The embedded children mount after this widget's first build, so their
     // SegmentActionHost states aren't resolvable yet — rebuild once they are
     // so the header actions appear.
@@ -112,8 +128,10 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
             ),
           ],
           selected: {_index},
-          onSelectionChanged: (selection) =>
-              setState(() => _index = selection.first),
+          onSelectionChanged: (selection) {
+            setState(() => _index = selection.first);
+            widget.segment?.value = _index;
+          },
           style: ButtonStyle(
             visualDensity: VisualDensity.compact,
             backgroundColor: WidgetStateProperty.resolveWith(

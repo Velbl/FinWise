@@ -51,12 +51,6 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
         await provider.loadGoals(forceRefresh: true);
 
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(successMessage ?? 'Goal saved successfully'),
-              backgroundColor: const Color(0xFF4ECDC4),
-            ),
-          );
         }
       } else {
         if (mounted) {
@@ -570,12 +564,6 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 final success = await _sheetsService.deleteGoal(_goal);
 
                 if (success && mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Goal deleted successfully'),
-                      backgroundColor: Color(0xFF4ECDC4),
-                    ),
-                  );
 
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateGoals();
@@ -707,7 +695,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                                   painter: CircularProgressPainter(
                                     progress: _goal.progress,
                                     progressColor: const Color(0xFF4ECDC4),
-                                    backgroundColor: const Color(0xFF2A2F3D),
+                                    backgroundColor: const Color(0xFF2A3142),
                                   ),
                                 ),
                               ),

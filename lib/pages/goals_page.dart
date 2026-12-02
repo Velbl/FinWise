@@ -59,7 +59,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Could not load goals. Check Excel sheet connection.';
+        _errorMessage = 'Could not load goals. Check the connection to your FinWise sheet.';
         _isLoading = false;
       });
     }
@@ -81,7 +81,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage = 'Could not load goals. Check Excel sheet connection.';
+        _errorMessage = 'Could not load goals. Check the connection to your FinWise sheet.';
         _isLoading = false;
       });
     }
@@ -97,26 +97,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
     });
 
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              SizedBox(width: 12),
-              Text('Saving goals...'),
-            ],
-          ),
-          backgroundColor: Color(0xFF4ECDC4),
-          duration: Duration(seconds: 30),
-        ),
-      );
     }
 
     try {
@@ -128,19 +108,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
 
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white, size: 20),
-                SizedBox(width: 12),
-                Text('Goals saved successfully'),
-              ],
-            ),
-            backgroundColor: Color(0xFF4ECDC4),
-            duration: Duration(seconds: 2),
-          ),
-        );
 
         final provider = context.read<FinanceDataProvider>();
         provider.invalidateGoals();
@@ -251,7 +218,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                   children: [
                     for (final m in const [3, 6])
                       ActionChip(
-                        backgroundColor: const Color(0xFF2A2F3D),
+                        backgroundColor: const Color(0xFF2A3142),
                         label: Text(
                           '$m months · ${settings.formatCurrency(monthly * m)}',
                           style: const TextStyle(color: Colors.white, fontSize: 12),
@@ -496,12 +463,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     provider.invalidateGoals();
                     await _loadGoals();
 
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Goal added successfully'),
-                        backgroundColor: Color(0xFF4ECDC4),
-                      ),
-                    );
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -677,27 +638,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     IconButton(
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Row(
-                              children: [
-                                SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.white),
-                                  ),
-                                ),
-                                SizedBox(width: 12),
-                                Text('Refreshing from Excel...'),
-                              ],
-                            ),
-                            backgroundColor: Color(0xFF4ECDC4),
-                            duration: Duration(seconds: 30),
-                          ),
-                        );
 
                         final provider = context.read<FinanceDataProvider>();
                         provider.invalidateGoals();
@@ -705,20 +645,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
 
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Row(
-                                children: [
-                                  Icon(Icons.check_circle,
-                                      color: Colors.white, size: 20),
-                                  SizedBox(width: 12),
-                                  Text('Data refreshed from Excel'),
-                                ],
-                              ),
-                              backgroundColor: Color(0xFF4ECDC4),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
                         }
                       },
                     ),
@@ -971,7 +897,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                                   CircularProgressIndicator(
                                                     value: goal.progress,
                                                     backgroundColor:
-                                                        const Color(0xFF2A2F3D),
+                                                        const Color(0xFF2A3142),
                                                     color:
                                                         const Color(0xFF4ECDC4),
                                                     strokeWidth: 4,
@@ -1040,11 +966,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: _showAddGoalDialog,
-            backgroundColor: const Color(0xFF4ECDC4),
-            child: const Icon(Icons.add, color: Colors.white),
+            child: const Icon(Icons.add),
           ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
         );
       },
     );

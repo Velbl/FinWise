@@ -493,7 +493,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 color: const Color(0xFF14161F),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
-                  color: const Color(0xFF2D3748),
+                  color: const Color(0xFF2A3142),
                   width: 1,
                 ),
               ),
@@ -566,7 +566,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                             color: const Color(0xFF14161F),
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: const Color(0xFF2D3748),
+                              color: const Color(0xFF2A3142),
                               width: 1,
                             ),
                           ),
@@ -720,7 +720,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFF2D3748), width: 1),
+              borderSide: const BorderSide(color: Color(0xFF2A3142), width: 1),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -762,7 +762,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF4ECDC4),
           foregroundColor: Colors.white,
-          disabledBackgroundColor: const Color(0xFF2D3748),
+          disabledBackgroundColor: const Color(0xFF2A3142),
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
@@ -901,7 +901,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               color: const Color(0xFF1E2432),
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
-                  color: const Color(0xFFFFA500).withValues(alpha: 0.3),
+                  color: const Color(0xFFFFB84D).withValues(alpha: 0.3),
                   width: 2),
             ),
             child: Column(
@@ -910,12 +910,12 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 Row(
                   children: [
                     const Icon(Icons.payments,
-                        color: Color(0xFFFFA500), size: 20),
+                        color: Color(0xFFFFB84D), size: 20),
                     const SizedBox(width: 8),
                     const Text(
                       'Reduce Payment Strategy',
                       style: TextStyle(
-                        color: Color(0xFFFFA500),
+                        color: Color(0xFFFFB84D),
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
                       ),
@@ -1090,7 +1090,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               flex: 1,
               child: _buildChart(),
             ),
-            const Divider(color: Color(0xFF2D3748), height: 1),
+            const Divider(color: Color(0xFF2A3142), height: 1),
             // Amortization list (bottom half - 50%)
             Expanded(
               flex: 1,
@@ -1231,7 +1231,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
         borderRadius: BorderRadius.circular(12),
         border: hasOneTimePayment
             ? Border.all(
-                color: const Color(0xFFFFA500).withValues(alpha: 0.5),
+                color: const Color(0xFFFFB84D).withValues(alpha: 0.5),
                 width: 2,
               )
             : isSelected
@@ -1263,13 +1263,13 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                       padding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFA500).withValues(alpha: 0.2),
+                        color: const Color(0xFFFFB84D).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Text(
                         'Early Payment',
                         style: TextStyle(
-                          color: Color(0xFFFFA500),
+                          color: Color(0xFFFFB84D),
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
                         ),
@@ -1282,7 +1282,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 _formatCurrency(payment.totalPayment),
                 style: TextStyle(
                   color: hasOneTimePayment
-                      ? const Color(0xFFFFA500)
+                      ? const Color(0xFFFFB84D)
                       : const Color(0xFF4ECDC4),
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
@@ -1326,7 +1326,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                     child: _buildPaymentDetail(
                       'One-Time Payment',
                       _formatCurrency(payment.oneTimePayment),
-                      const Color(0xFFFFA500),
+                      const Color(0xFFFFB84D),
                     ),
                   ),
               ],
@@ -1387,11 +1387,11 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               _getBalanceInterval(standard.payments.first.remainingBalance),
           verticalInterval: (maxPoints / 5).ceilToDouble(),
           getDrawingHorizontalLine: (value) => FlLine(
-            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            color: const Color(0xFF2A3142).withValues(alpha: 0.3),
             strokeWidth: 1,
           ),
           getDrawingVerticalLine: (value) => FlLine(
-            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            color: const Color(0xFF2A3142).withValues(alpha: 0.3),
             strokeWidth: 1,
           ),
         ),
@@ -1438,7 +1438,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
         ),
         borderData: FlBorderData(
           show: true,
-          border: Border.all(color: const Color(0xFF2D3748)),
+          border: Border.all(color: const Color(0xFF2A3142)),
         ),
         minX: 0,
         maxX: maxPoints.toDouble() - 1,
@@ -1452,7 +1452,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 reduceTerm.payments, const Color(0xFF4ECDC4), sampleInterval),
           if (hasExtraPayment)
             _createBalanceLineData(reducePayment.payments,
-                const Color(0xFFFFA500), sampleInterval),
+                const Color(0xFFFFB84D), sampleInterval),
         ],
         lineTouchData: LineTouchData(
           enabled: true,
@@ -1588,11 +1588,11 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
           horizontalInterval: _getPaymentInterval(maxPayment),
           verticalInterval: (maxPoints / 5).ceilToDouble(),
           getDrawingHorizontalLine: (value) => FlLine(
-            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            color: const Color(0xFF2A3142).withValues(alpha: 0.3),
             strokeWidth: 1,
           ),
           getDrawingVerticalLine: (value) => FlLine(
-            color: const Color(0xFF2D3748).withValues(alpha: 0.3),
+            color: const Color(0xFF2A3142).withValues(alpha: 0.3),
             strokeWidth: 1,
           ),
         ),
@@ -1638,7 +1638,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
         ),
         borderData: FlBorderData(
           show: true,
-          border: Border.all(color: const Color(0xFF2D3748)),
+          border: Border.all(color: const Color(0xFF2A3142)),
         ),
         minX: 0,
         maxX: maxPoints.toDouble() - 1,
@@ -1888,14 +1888,14 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFA500)
+                              color: const Color(0xFFFFB84D)
                                   .withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
                               'M${payment.month}',
                               style: const TextStyle(
-                                color: Color(0xFFFFA500),
+                                color: Color(0xFFFFB84D),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -2023,7 +2023,7 @@ class _InteractiveBalanceChartState extends State<InteractiveBalanceChart> {
             _buildLegendItem('Standard', const Color(0xFF9CA3AF)),
             if (widget.reduceTermPayments != null) ...[
               _buildLegendItem('Reduce Term', const Color(0xFF4ECDC4)),
-              _buildLegendItem('Reduce Payment', const Color(0xFFFFA500)),
+              _buildLegendItem('Reduce Payment', const Color(0xFFFFB84D)),
             ],
           ],
         ),
@@ -2109,7 +2109,7 @@ class _InteractiveBalanceChartState extends State<InteractiveBalanceChart> {
             _buildTooltipRow(
                 'Reduce Payment',
                 widget.reducePaymentPayments![monthIndex].remainingBalance,
-                const Color(0xFFFFA500)),
+                const Color(0xFFFFB84D)),
         ],
       ),
     );
@@ -2302,7 +2302,7 @@ class BalanceChartPainter extends CustomPainter {
   void _drawGrid(Canvas canvas, double chartLeft, double chartTop,
       double chartRight, double chartBottom, int maxYears) {
     final gridPaint = Paint()
-      ..color = const Color(0xFF2D3748).withValues(alpha: 0.3)
+      ..color = const Color(0xFF2A3142).withValues(alpha: 0.3)
       ..strokeWidth = 0.5;
 
     // Horizontal grid lines
@@ -2418,7 +2418,7 @@ class BalanceChartPainter extends CustomPainter {
           maxBalance,
           maxMonths,
           reducePaymentPayments!,
-          const Color(0xFFFFA500),
+          const Color(0xFFFFB84D),
           true);
     }
   }
@@ -2631,7 +2631,7 @@ class _InteractivePaymentBreakdownChartState
               fontSize: 11,
             ),
           ),
-          const Divider(color: Color(0xFF2D3748), height: 8),
+          const Divider(color: Color(0xFF2A3142), height: 8),
           Text(
             'Total: ${widget.formatCurrency(total)}',
             style: const TextStyle(
@@ -2797,7 +2797,7 @@ class PaymentBreakdownChartPainter extends CustomPainter {
   void _drawGrid(Canvas canvas, double chartLeft, double chartTop,
       double chartRight, double chartBottom, int maxYears) {
     final gridPaint = Paint()
-      ..color = const Color(0xFF2D3748).withValues(alpha: 0.3)
+      ..color = const Color(0xFF2A3142).withValues(alpha: 0.3)
       ..strokeWidth = 0.5;
 
     // Horizontal grid lines

@@ -15,6 +15,7 @@ import 'onboarding_page.dart';
 import 'portfolio_page.dart';
 import 'segmented_domain_page.dart';
 import 'statistics_page.dart';
+import '../utils/app_nav.dart';
 
 /// Main navigation container using IndexedStack for instant page switching
 /// Eliminates redundant data loading by keeping all pages alive
@@ -40,9 +41,33 @@ class _MainNavigationState extends State<MainNavigation> {
   static const int _goalsIndex = 3;
   static const int _investIndex = 4;
 
+  // Selected segment of each segmented tab, so AppNav can switch it.
+  final _segments = {
+    _spendingIndex: ValueNotifier<int>(0),
+    _budgetIndex: ValueNotifier<int>(0),
+    _goalsIndex: ValueNotifier<int>(0),
+    _investIndex: ValueNotifier<int>(0),
+  };
+
+  void _goTo(int tab, int? segment) {
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (segment != null) _segments[tab]?.value = segment;
+    if (_currentIndex != tab) setState(() => _currentIndex = tab);
+  }
+
+  @override
+  void dispose() {
+    AppNav.register(null);
+    for (final n in _segments.values) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    AppNav.register(_goTo);
     _loadInitialData();
     if (widget.isNewUser) {
       // Show the optional onboarding over the dashboard once it's mounted.
@@ -154,10 +179,12 @@ class _MainNavigationState extends State<MainNavigation> {
   final _goalsKey = GlobalKey();
   final _loansKey = GlobalKey();
   final _portfolioKey = GlobalKey();
+  final _projectionKey = GlobalKey();
 
   Widget _buildSpendingTab() {
     final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
+      segment: _segments[_spendingIndex],
       leftLabel: t.segSpending,
       leftIcon: Icons.receipt_long,
       left: LifeExpensesPage(key: _spendingLogKey, embedded: true),
@@ -180,6 +207,7 @@ class _MainNavigationState extends State<MainNavigation> {
     final t = AppLocalizations.of(context);
 
     return SegmentedDomainPage(
+      segment: _segments[_budgetIndex],
       leftLabel: t.segPlan,
       leftIcon: Icons.tune,
       left: BudgetConfigPage(
@@ -194,6 +222,7 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget _buildGoalsTab() {
     final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
+      segment: _segments[_goalsIndex],
       leftLabel: t.segLoans,
       leftIcon: Icons.account_balance,
       left: LoansPage(key: _loansKey, embedded: true),
@@ -208,13 +237,15 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget _buildInvestTab() {
     final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
+      segment: _segments[_investIndex],
       leftLabel: t.segPortfolio,
       leftIcon: Icons.pie_chart,
       left: PortfolioPage(key: _portfolioKey, embedded: true),
       leftKey: _portfolioKey,
       rightLabel: t.segProjection,
       rightIcon: Icons.auto_graph,
-      right: const CompoundingPage(embedded: true),
+      right: CompoundingPage(key: _projectionKey, embedded: true),
+      rightKey: _projectionKey,
     );
   }
 

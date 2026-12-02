@@ -5,14 +5,11 @@ import '../models/analytics_data.dart';
 import '../models/goal.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
+import '../utils/app_nav.dart';
+import '../widgets/add_spending_sheet.dart';
 import '../widgets/settings_button.dart';
-import 'budget_config_page.dart';
-import 'goals_page.dart';
-import 'life_expenses_page.dart';
-import 'loans_page.dart';
 import 'monthly_update_page.dart';
 import 'net_worth_breakdown_page.dart';
-import 'portfolio_page.dart';
 import 'statistics_page.dart';
 
 /// The "control room" Home — a dense grid of instrument tiles (status strip,
@@ -55,6 +52,12 @@ class DashboardHomePage extends StatelessWidget {
             builder: (context, __) => _buildBody(context, provider),
           );
         },
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'home-add-spending',
+        onPressed: () => showAddSpendingSheet(context),
+        icon: const Icon(Icons.add),
+        label: Text(AppLocalizations.of(context).fabSpending),
       ),
     );
   }
@@ -117,7 +120,7 @@ class DashboardHomePage extends StatelessWidget {
       backgroundColor: _card,
       onRefresh: () => provider.loadAnalyticsData(forceRefresh: true),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
         children: [
           _netWorthHero(context, settings, netWorth, mom, momPct, trend, nw),
           const SizedBox(height: 12),
@@ -271,27 +274,28 @@ class DashboardHomePage extends StatelessWidget {
           children: [
             Expanded(
               child: _stripCell(
-                onTap: () => _push(context, const LifeExpensesPage()),
-                title: t.dashBudgetUsed,
+                onTap: () => AppNav.goTo(AppNav.spending, 0),
+                title: t.dashSpentThisMonth,
                 bigValue: settings.formatCurrency(monthSpent),
                 barColor: burnColor,
                 barValue: burn,
                 captions: [
                   if (hasIncome) t.dashOfIncome(spentPct.round()),
-                  if (hasBudget)
-                    '${settings.formatCurrency(spent)} of '
-                        '${settings.formatCurrency(variableBudget)}'
-                  else
-                    'No budget set',
-                  if (hasBudget) '$daysLeft days left',
                 ],
+                // The bar measures variable spending against its plan, so
+                // its label sits right above it.
+                barLabel: hasBudget
+                    ? t.dashVariableOfPlan(settings.formatCurrency(spent),
+                        settings.formatCurrency(variableBudget))
+                    : t.dashNoVariablePlan,
+                barFooter: hasBudget ? t.dashDaysLeft(daysLeft) : null,
               ),
             ),
-            const VerticalDivider(width: 1, color: Color(0xFF2A2F3D)),
+            const VerticalDivider(width: 1, color: Color(0xFF2A3142)),
             Expanded(
               child: _stripCell(
                 onTap: nw.isEmpty
-                    ? () => _push(context, BudgetConfigPage(actualLife: spent))
+                    ? () => AppNav.goTo(AppNav.budget, 0)
                     : () => _push(
                           context,
                           StatisticsPage(
@@ -305,10 +309,13 @@ class DashboardHomePage extends StatelessWidget {
                 bigValue: settings.formatCurrency(monthLeft),
                 barColor: leftColor,
                 barValue: leftPct / 100,
-                captions: [
-                  if (hasIncome) t.dashOfIncome(leftPct.round()),
-                  t.dashSavingsTarget(savingsPct.round()),
-                ],
+                // Tick on the bar = the savings plan; the bar is the share
+                // of income left.
+                barTarget: savingsPct > 0 ? savingsPct / 100 : null,
+                captions: const [],
+                barLabel: hasIncome
+                    ? t.dashSavedOfIncome(leftPct.round(), savingsPct.round())
+                    : t.dashSavingsTarget(savingsPct.round()),
               ),
             ),
           ],
@@ -324,8 +331,20 @@ class DashboardHomePage extends StatelessWidget {
     required Color barColor,
     required double barValue,
     required List<String> captions,
+    String? barLabel,
+    String? barFooter,
+    double? barTarget,
     Color titleColor = _muted,
   }) {
+    final bar = ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: barValue.clamp(0.0, 1.0),
+        minHeight: 6,
+        backgroundColor: _bg,
+        valueColor: AlwaysStoppedAnimation<Color>(barColor),
+      ),
+    );
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -352,16 +371,37 @@ class DashboardHomePage extends StatelessWidget {
                 child: Text(c,
                     style: const TextStyle(color: _muted, fontSize: 11)),
               ),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: barValue.clamp(0.0, 1.0),
-                minHeight: 6,
-                backgroundColor: _bg,
-                valueColor: AlwaysStoppedAnimation<Color>(barColor),
+            const Spacer(),
+            if (barLabel != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(barLabel,
+                    style: const TextStyle(color: Colors.white, fontSize: 11)),
               ),
-            ),
+            if (barTarget == null)
+              bar
+            else
+              SizedBox(
+                height: 12,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    bar,
+                    Align(
+                      alignment:
+                          Alignment(barTarget.clamp(0.0, 1.0) * 2 - 1, 0),
+                      child:
+                          Container(width: 2, height: 12, color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+            if (barFooter != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(barFooter,
+                    style: const TextStyle(color: _muted, fontSize: 11)),
+              ),
           ],
         ),
       ),
@@ -374,11 +414,14 @@ class DashboardHomePage extends StatelessWidget {
     final profit = portfolio?.summary.absoluteProfit ?? 0.0;
     final pos = profit >= 0;
     return _tile(
-      onTap: () => _push(context, const PortfolioPage()),
+      onTap: () => AppNav.goTo(AppNav.invest, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _tileHeader(Icons.pie_chart, 'PORTFOLIO', const Color(0xFFB084CC)),
+          _tileHeader(
+              Icons.pie_chart,
+              AppLocalizations.of(context).dashPortfolio,
+              const Color(0xFFB084CC)),
           const SizedBox(height: 12),
           _amount(settings.formatCurrency(balance), 20),
           const SizedBox(height: 4),
@@ -420,7 +463,8 @@ class DashboardHomePage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _tileHeader(Icons.donut_small, 'NET WORTH MIX', _mint),
+          _tileHeader(
+              Icons.donut_small, AppLocalizations.of(context).dashMix, _mint),
           const SizedBox(height: 14),
           if (total <= 0)
             Text(AppLocalizations.of(context).dashNoData,
@@ -437,9 +481,12 @@ class DashboardHomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            _legend('Savings', const Color(0xFF4A9FFF), sav / total),
-            _legend('Portfolio', const Color(0xFFB084CC), pf / total),
-            _legend('Assets', const Color(0xFFFF8C42), assets / total),
+            _legend(AppLocalizations.of(context).mixSavings,
+                const Color(0xFF4A9FFF), sav / total),
+            _legend(AppLocalizations.of(context).mixPortfolio,
+                const Color(0xFFB084CC), pf / total),
+            _legend(AppLocalizations.of(context).mixAssets,
+                const Color(0xFFFF8C42), assets / total),
           ],
         ],
       ),
@@ -487,13 +534,14 @@ class DashboardHomePage extends StatelessWidget {
         : goals.map((g) => g.progress as double).reduce((a, b) => a + b) /
             goals.length;
     return _tile(
-      onTap: () => _push(context, const GoalsPage()),
+      onTap: () => AppNav.goTo(AppNav.loans, 1),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _tileHeader(Icons.flag, 'GOALS', _mint),
+          _tileHeader(
+              Icons.flag, AppLocalizations.of(context).dashGoals, _mint),
           const SizedBox(height: 12),
-          Text('$active active',
+          Text(AppLocalizations.of(context).dashGoalsActive(active),
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -501,7 +549,7 @@ class DashboardHomePage extends StatelessWidget {
           const SizedBox(height: 8),
           _progressBar(avg, _mint),
           const SizedBox(height: 4),
-          Text('${(avg * 100).round()}% avg progress',
+          Text(AppLocalizations.of(context).dashGoalsAvg((avg * 100).round()),
               style: const TextStyle(color: _muted, fontSize: 11)),
         ],
       ),
@@ -519,20 +567,22 @@ class DashboardHomePage extends StatelessWidget {
                 .reduce((a, b) => a + b) /
             loans.length;
     return _tile(
-      onTap: () => _push(context, const LoansPage()),
+      onTap: () => AppNav.goTo(AppNav.loans, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _tileHeader(Icons.account_balance, 'LOANS', const Color(0xFF9B59B6)),
+          _tileHeader(Icons.account_balance,
+              AppLocalizations.of(context).dashLoans, _red),
           const SizedBox(height: 12),
           _amount(settings.formatCurrency(outstanding), 18),
           const SizedBox(height: 8),
-          _progressBar(avg, const Color(0xFF9B59B6)),
+          _progressBar(avg, _green),
           const SizedBox(height: 4),
           Text(
               loans.isEmpty
                   ? AppLocalizations.of(context).dashNoLoans
-                  : '${(avg * 100).round()}% paid off',
+                  : AppLocalizations.of(context)
+                      .dashLoansPaid((avg * 100).round()),
               style: const TextStyle(color: _muted, fontSize: 11)),
         ],
       ),

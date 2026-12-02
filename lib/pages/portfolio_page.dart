@@ -471,10 +471,6 @@ class _PortfolioPageState extends State<PortfolioPage>
       provider.invalidatePortfolio();
       await _loadPortfolioData();
       if (!recorded) return _addFailed(messenger);
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Investment added'),
-        backgroundColor: _portfolioColor,
-      ));
     }
     return true;
   }
@@ -561,27 +557,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                   Navigator.pop(context);
 
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Row(
-                          children: [
-                            SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                valueColor:
-                                    AlwaysStoppedAnimation<Color>(Colors.white),
-                              ),
-                            ),
-                            SizedBox(width: 12),
-                            Text('Updating investment...'),
-                          ],
-                        ),
-                        backgroundColor: _portfolioColor,
-                        duration: Duration(seconds: 30),
-                      ),
-                    );
                   }
 
                   final updatedInvestment = PortfolioInvestment(
@@ -598,12 +573,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                     await _loadPortfolioData();
 
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Investment updated successfully'),
-                        backgroundColor: _portfolioColor,
-                      ),
-                    );
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -652,27 +621,6 @@ class _PortfolioPageState extends State<PortfolioPage>
               Navigator.pop(context);
 
               if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Text('Deleting investment...'),
-                      ],
-                    ),
-                    backgroundColor: Color(0xFFFF6B6B),
-                    duration: Duration(seconds: 30),
-                  ),
-                );
               }
 
               final success = await _sheetsService.deleteInvestment(investment);
@@ -683,12 +631,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                 await _loadPortfolioData();
 
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Investment deleted successfully'),
-                    backgroundColor: _portfolioColor,
-                  ),
-                );
               } else if (mounted) {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -1829,27 +1771,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                     IconButton(
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Row(
-                              children: [
-                                SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    valueColor: AlwaysStoppedAnimation<Color>(
-                                        Colors.white),
-                                  ),
-                                ),
-                                SizedBox(width: 12),
-                                Text('Refreshing from Excel...'),
-                              ],
-                            ),
-                            backgroundColor: _portfolioColor,
-                            duration: Duration(seconds: 30),
-                          ),
-                        );
 
                         final provider = context.read<FinanceDataProvider>();
                         provider.invalidatePortfolio();
@@ -1857,20 +1778,6 @@ class _PortfolioPageState extends State<PortfolioPage>
 
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Row(
-                                children: [
-                                  Icon(Icons.check_circle,
-                                      color: Colors.white, size: 20),
-                                  SizedBox(width: 12),
-                                  Text('Data refreshed from Excel'),
-                                ],
-                              ),
-                              backgroundColor: _portfolioColor,
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
                         }
                       },
                     ),
@@ -1879,11 +1786,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                 ),
           floatingActionButton: FloatingActionButton(
             onPressed: _showAddInvestmentDialog,
-            backgroundColor: _portfolioColor,
-            child: const Icon(Icons.add, color: Colors.white),
+            child: const Icon(Icons.add),
           ),
-          floatingActionButtonLocation:
-              FloatingActionButtonLocation.centerFloat,
           body: _isLoading
               ? _buildLoadingScreen()
               : _errorMessage != null

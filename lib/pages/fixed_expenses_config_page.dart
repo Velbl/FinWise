@@ -1209,10 +1209,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
             ? null
             : FloatingActionButton(
                 onPressed: _addExpense,
-                backgroundColor: const Color(0xFF4ECDC4),
                 child: const Icon(Icons.add),
               ),
-        floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
       ),
     );
   }

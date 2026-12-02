@@ -36,7 +36,7 @@ class DetailActionBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: Color(0xFF1E2432),
-        border: Border(top: BorderSide(color: Color(0xFF2A2F3D))),
+        border: Border(top: BorderSide(color: Color(0xFF2A3142))),
       ),
       child: SafeArea(
         top: false,

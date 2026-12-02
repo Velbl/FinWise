@@ -1567,6 +1567,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved {done} of {count} files. The rest could not be saved to Google Drive.'**
   String dividendsSavedPart(int done, int count);
+
+  /// No description provided for @addSpendingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add spending'**
+  String get addSpendingTitle;
+
+  /// No description provided for @addSpendingDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get addSpendingDescription;
+
+  /// No description provided for @addSpendingAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Add another'**
+  String get addSpendingAnother;
+
+  /// No description provided for @addSpendingNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No spending categories yet. Add them under Categories.'**
+  String get addSpendingNoCategories;
+
+  /// No description provided for @addSpendingAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Added {amount} · {category}'**
+  String addSpendingAdded(String amount, String category);
+
+  /// No description provided for @addSpendingFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add spending: {error}'**
+  String addSpendingFailed(String error);
+
+  /// No description provided for @spendingDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry deleted'**
+  String get spendingDeleted;
+
+  /// No description provided for @commonUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'UNDO'**
+  String get commonUndo;
+
+  /// No description provided for @fabSpending.
+  ///
+  /// In en, this message translates to:
+  /// **'Spending'**
+  String get fabSpending;
+
+  /// No description provided for @dashSpentThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'SPENT THIS MONTH'**
+  String get dashSpentThisMonth;
+
+  /// No description provided for @dashVariableOfPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable {spent} of {plan}'**
+  String dashVariableOfPlan(String spent, String plan);
+
+  /// No description provided for @dashNoVariablePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'No variable budget set'**
+  String get dashNoVariablePlan;
+
+  /// No description provided for @dashDaysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days left'**
+  String dashDaysLeft(int days);
+
+  /// No description provided for @dashSavedOfIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving {percent}% · plan {plan}%'**
+  String dashSavedOfIncome(int percent, int plan);
+
+  /// No description provided for @dashGoalsActive.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active'**
+  String dashGoalsActive(int count);
+
+  /// No description provided for @dashGoalsAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% avg progress'**
+  String dashGoalsAvg(int percent);
+
+  /// No description provided for @dashLoansPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% paid off'**
+  String dashLoansPaid(int percent);
+
+  /// No description provided for @dashPortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'PORTFOLIO'**
+  String get dashPortfolio;
+
+  /// No description provided for @dashMix.
+  ///
+  /// In en, this message translates to:
+  /// **'NET WORTH MIX'**
+  String get dashMix;
+
+  /// No description provided for @dashGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'GOALS'**
+  String get dashGoals;
+
+  /// No description provided for @dashLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'LOANS'**
+  String get dashLoans;
+
+  /// No description provided for @mixSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get mixSavings;
+
+  /// No description provided for @mixPortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get mixPortfolio;
+
+  /// No description provided for @mixAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get mixAssets;
+
+  /// No description provided for @spendingPlanned.
+  ///
+  /// In en, this message translates to:
+  /// **'of {plan} planned · {left} left'**
+  String spendingPlanned(String plan, String left);
+
+  /// No description provided for @spendingOverPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'of {plan} planned · {over} over'**
+  String spendingOverPlan(String plan, String over);
+
+  /// No description provided for @projCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator'**
+  String get projCalculator;
+
+  /// No description provided for @projPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get projPlan;
+
+  /// No description provided for @projActual.
+  ///
+  /// In en, this message translates to:
+  /// **'Actual'**
+  String get projActual;
 }
 
 class _AppLocalizationsDelegate

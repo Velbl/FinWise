@@ -910,4 +910,112 @@ class AppLocalizationsSr extends AppLocalizations {
   String dividendsSavedPart(int done, int count) {
     return 'Sačuvano fajlova: $done od $count. Ostali nisu mogli da se sačuvaju na Google Drive.';
   }
+
+  @override
+  String get addSpendingTitle => 'Novi trošak';
+
+  @override
+  String get addSpendingDescription => 'Opis (opciono)';
+
+  @override
+  String get addSpendingAnother => 'Dodaj još jedan';
+
+  @override
+  String get addSpendingNoCategories =>
+      'Još nema kategorija troškova. Dodaj ih u Kategorijama.';
+
+  @override
+  String addSpendingAdded(String amount, String category) {
+    return 'Dodato $amount · $category';
+  }
+
+  @override
+  String addSpendingFailed(String error) {
+    return 'Trošak nije dodat: $error';
+  }
+
+  @override
+  String get spendingDeleted => 'Unos obrisan';
+
+  @override
+  String get commonUndo => 'VRATI';
+
+  @override
+  String get fabSpending => 'Trošak';
+
+  @override
+  String get dashSpentThisMonth => 'POTROŠENO OVOG MESECA';
+
+  @override
+  String dashVariableOfPlan(String spent, String plan) {
+    return 'Promenljivo $spent od $plan';
+  }
+
+  @override
+  String get dashNoVariablePlan => 'Nema plana za promenljive troškove';
+
+  @override
+  String dashDaysLeft(int days) {
+    return 'Još $days dana';
+  }
+
+  @override
+  String dashSavedOfIncome(int percent, int plan) {
+    return 'Štedi se $percent% · plan $plan%';
+  }
+
+  @override
+  String dashGoalsActive(int count) {
+    return '$count aktivnih';
+  }
+
+  @override
+  String dashGoalsAvg(int percent) {
+    return '$percent% prosečan napredak';
+  }
+
+  @override
+  String dashLoansPaid(int percent) {
+    return '$percent% otplaćeno';
+  }
+
+  @override
+  String get dashPortfolio => 'PORTFOLIO';
+
+  @override
+  String get dashMix => 'STRUKTURA IMOVINE';
+
+  @override
+  String get dashGoals => 'CILJEVI';
+
+  @override
+  String get dashLoans => 'KREDITI';
+
+  @override
+  String get mixSavings => 'Štednja';
+
+  @override
+  String get mixPortfolio => 'Portfolio';
+
+  @override
+  String get mixAssets => 'Imovina';
+
+  @override
+  String spendingPlanned(String plan, String left) {
+    return 'od $plan planirano · ostalo $left';
+  }
+
+  @override
+  String spendingOverPlan(String plan, String over) {
+    return 'od $plan planirano · $over preko';
+  }
+
+  @override
+  String get projCalculator => 'Kalkulator';
+
+  @override
+  String get projPlan => 'Plan';
+
+  @override
+  String get projActual => 'Ostvareno';
 }

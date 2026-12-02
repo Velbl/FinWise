@@ -126,7 +126,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
     'portfolio': const Color(0xFFB084CC),
     'assets': const Color(0xFFFF8C42),
     'expenses': const Color(0xFFFF6B6B),
-    'life': const Color(0xFFE74C3C),
+    'life': const Color(0xFFFF6B6B),
     'networth': const Color(0xFF2ECC71),
   };
 
@@ -607,7 +607,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
             _avgRow('Savings (Monthly Δ)', settings.formatCurrency(avgSavings),
                 const Color(0xFF4A9FFF)),
             _avgRow('Life Expenses', settings.formatCurrency(avgLife),
-                const Color(0xFFE74C3C)),
+                const Color(0xFFFF6B6B)),
             _avgRow('Fixed Expenses', settings.formatCurrency(avgExpenses),
                 const Color(0xFFFF6B6B)),
           ],

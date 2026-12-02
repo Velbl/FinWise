@@ -254,26 +254,6 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
 
     // Show "Saving..." snackbar and close page immediately
     if (mounted) {
-      scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              SizedBox(width: 12),
-              Text('Saving budget plan...'),
-            ],
-          ),
-          backgroundColor: Color(0xFF4ECDC4),
-          duration: Duration(seconds: 30), // Long duration while saving
-        ),
-      );
       // Only pop when this page was pushed as its own route. When embedded in
       // the Budget tab there is no route to pop — popping would tear down
       // MainNavigation and leave a black screen.
@@ -296,19 +276,6 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
       if (success) {
         // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
         scaffoldMessenger.hideCurrentSnackBar();
-        scaffoldMessenger.showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                Icon(Icons.check_circle, color: Colors.white, size: 20),
-                SizedBox(width: 12),
-                Text('Budget plan saved successfully!'),
-              ],
-            ),
-            backgroundColor: Color(0xFF4ECDC4),
-            duration: Duration(seconds: 2),
-          ),
-        );
 
         // Invalidate cache and reload data. The provider was captured before
         // the pop, so it stays valid whether or not this page is still mounted.
