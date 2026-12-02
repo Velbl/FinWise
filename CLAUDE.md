@@ -14,7 +14,9 @@ Three independent version numbers — don't confuse them:
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
 | Published template | `TemplateService.templateVersion` | `2026.6.1` |
-| App package | `pubspec.yaml` | `1.0.0+2` (tags `vX.Y.Z`; bump the build number after `+` on every install) |
+| App package | `pubspec.yaml` | `1.0.0+2` (bump the build number after `+` on every install) |
+
+Releases are quarterly: tag `vYYYY.Q` (`v2026.4` = Q4 2026, the last of that year) on the last master commit of the quarter: changes made after a quarter's tag but before the quarter ends still belong to it, so the tag is moved forward (delete and re-push it). There are no `vX.Y.Z` tags. The app version follows the tags: each year is one major version, closed by its Q4 release (`v2026.4` = `1.0.0`, `v2027.4` = `2.0.0`); Q1–Q3 releases raise the minor (`v2027.1` = `1.1.0`, `v2027.2` = `1.2.0`, `v2027.3` = `1.3.0`); small changes between releases raise the patch (`1.1.1`, `1.1.2`, …).
 
 Docs:
 
