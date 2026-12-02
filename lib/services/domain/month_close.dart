@@ -116,7 +116,8 @@ class MonthClosePlan {
 
   DateTime get next => nextMonth(month);
 
-  double get netWorth => savings + portfolio + assets - loans;
+  // Loans are shown beside net worth, not subtracted from it.
+  double get netWorth => savings + portfolio + assets;
 
   /// Whether [other] would write the same thing the user reviewed.
   bool sameOutcome(MonthClosePlan other) {
@@ -317,11 +318,16 @@ List<CellBlock> monthCloseWrites(
       ]),
     ],
     if (plan.logRows > 0)
-      CellBlock(logRange, 0, 0, [
-        for (var i = 0; i < plan.logRows; i++)
-          i < plan.keptEntries.length
-              ? plan.keptEntries[i]
-              : const ['', '', '', ''],
-      ], literal: true),
+      CellBlock(
+          logRange,
+          0,
+          0,
+          [
+            for (var i = 0; i < plan.logRows; i++)
+              i < plan.keptEntries.length
+                  ? plan.keptEntries[i]
+                  : const ['', '', '', ''],
+          ],
+          literal: true),
   ];
 }

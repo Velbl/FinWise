@@ -17,7 +17,8 @@ works on its own, and the app reads and edits it.
   early payments and Excel export.
 - **Portfolio** — live prices through `GOOGLEFINANCE`, a Contributions ledger
   of buys and sells with FIFO profit, and a long-term projection.
-- **Taxes (Serbia)** — Interactive Brokers CSV import, capital gains at NBS
+- **Taxes (Serbia)** — Interactive Brokers CSV import (several statements at
+  once), capital gains at NBS
   rates, PPDG-3R XML and an Excel overview. Informational only; see the
   limitations below.
 - EUR, USD and RSD display, English and Serbian, and a mode that hides amounts.

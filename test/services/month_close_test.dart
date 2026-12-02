@@ -195,7 +195,7 @@ void main() {
     final p = plan(savings: 4321, assets: 50);
     expect(p.savings, 4321);
     expect(p.computedSavings, 5000);
-    expect(p.netWorth, 4321 + 2000 + 50 - 300);
+    expect(p.netWorth, 4321 + 2000 + 50);
     expect(writes(p)[2].values.single[4], 50);
   });
 

@@ -21,6 +21,7 @@ import 'google_auth_service.dart';
 import 'tax/tax_profile.dart';
 import 'sheet_schema.dart';
 import 'sheets_client.dart';
+import 'template_service.dart';
 
 /// The single data-access seam between the UI layer and the v2026.3
 /// spreadsheet.
@@ -78,8 +79,7 @@ class FinanceRepository {
     double? portfolio,
     double? assets,
   }) =>
-      _monthClose.plan(
-          savings: savings, portfolio: portfolio, assets: assets);
+      _monthClose.plan(savings: savings, portfolio: portfolio, assets: assets);
 
   /// Close the month the user reviewed; null on success.
   Future<MonthCloseBlock?> closeMonth(
@@ -276,14 +276,22 @@ class FinanceRepository {
   /// The Contributions ledger in sheet order; null when unreadable.
   Future<List<LedgerTrade>?> fetchLedger() => _portfolio.fetchLedger();
 
-  Future<bool> appendLedgerEntry(LedgerTrade trade) =>
-      _portfolio.appendLedgerEntry(trade);
+  /// See [TemplateService.repairContributionsTable].
+  Future<bool> repairContributionsTable() =>
+      TemplateService().repairContributionsTable();
+
+  /// Both first restore a Contributions table whose rows were deleted in
+  /// Google Sheets, so its shrunken range doesn't look full.
+  Future<bool> appendLedgerEntry(LedgerTrade trade) async =>
+      await TemplateService().repairContributionsTable() &&
+      await _portfolio.appendLedgerEntry(trade);
 
   Future<bool> importTrades(
     List<LedgerTrade> trades, {
     Set<String> replacedHoldings = const {},
-  }) =>
-      _portfolio.importTrades(trades, replacedHoldings: replacedHoldings);
+  }) async =>
+      await TemplateService().repairContributionsTable() &&
+      await _portfolio.importTrades(trades, replacedHoldings: replacedHoldings);
 
   Future<double> fetchContributionsThisMonth() =>
       _portfolio.fetchContributionsThisMonth();

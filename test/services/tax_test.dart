@@ -18,7 +18,9 @@ const _header = 'Trades,Header,DataDiscriminator,Asset Category,Currency,'
     'Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Code';
 
 String _trade(String symbol, String date, String quantity, String price,
-        {String fee = '-1', String kind = 'Order', String category = 'Stocks'}) =>
+        {String fee = '-1',
+        String kind = 'Order',
+        String category = 'Stocks'}) =>
     'Trades,Data,$kind,$category,USD,$symbol,"$date, 10:00:00",'
     '"$quantity",$price,0,0,$fee,O';
 
@@ -78,8 +80,8 @@ void main() {
     test('last finished half-year', () {
       expect(HalfYear.lastFinished(DateTime(2026, 12, 1)),
           const HalfYear(2026, 1));
-      expect(HalfYear.lastFinished(DateTime(2026, 1, 5)),
-          const HalfYear(2025, 2));
+      expect(
+          HalfYear.lastFinished(DateTime(2026, 1, 5)), const HalfYear(2025, 2));
     });
   });
 
@@ -133,6 +135,28 @@ void main() {
       final first = parseIbkrCsv(text).trades.map((t) => t.id).toList();
       expect(first.toSet().length, 2);
       expect(parseIbkrCsv(text).trades.map((t) => t.id), first);
+    });
+
+    test('several statements merge by date without duplicates', () {
+      final y2025 = parseIbkrCsv([
+        _header,
+        _trade('VOO', '2025-12-01', '1', '90'),
+        _trade('VOO', '2026-01-05', '1', '100'),
+      ].join('\n'));
+      final y2026 = parseIbkrCsv([
+        _header,
+        _trade('VOO', '2026-01-05', '1', '100'),
+        _trade('VOO', '2026-02-01', '-2', '110'),
+      ].join('\n'));
+      final merged = mergeIbkrStatements([y2026, y2025], names: ['a', 'b']);
+      expect(merged.recognized, isTrue);
+      expect(merged.trades.map((t) => t.date), [
+        DateTime(2025, 12, 1),
+        DateTime(2026, 1, 5),
+        DateTime(2026, 2, 1),
+      ]);
+      expect(mergeIbkrStatements([y2025, const IbkrStatement()]).recognized,
+          isFalse);
     });
 
     test('unreadable rows are reported and other files refused', () {
@@ -219,10 +243,10 @@ void main() {
     });
 
     test('ten years exempt', () async {
+      expect(isHoldingExempt(DateTime(2016, 2, 29), DateTime(2026, 2, 28)),
+          isTrue);
       expect(
-          isHoldingExempt(DateTime(2016, 2, 29), DateTime(2026, 2, 28)), isTrue);
-      expect(isHoldingExempt(DateTime(2016, 5, 2), DateTime(2026, 5, 1)),
-          isFalse);
+          isHoldingExempt(DateTime(2016, 5, 2), DateTime(2026, 5, 1)), isFalse);
       final report = await buildGainsReport(
         ledger: [_ledger('2015-03-03', 1, 10), _ledger('2026-03-03', -1, 50)],
         period: period,
@@ -288,6 +312,7 @@ void main() {
         municipalityCode: '013',
         phone: '0',
         email: 'test@example.com',
+        ibkrAccount: 'U1234567',
       ),
       today: DateTime(2026, 7, 10),
     );
@@ -320,13 +345,13 @@ void main() {
       <ns1:RedniBroj>1</ns1:RedniBroj>
       <ns1:NazivEmitenta><![CDATA[VOO]]></ns1:NazivEmitenta>
       <ns1:DatumPrenosaHOV>2026-03-03</ns1:DatumPrenosaHOV>
-      <ns1:BrojDokumentaOPrenosu>1</ns1:BrojDokumentaOPrenosu>
+      <ns1:BrojDokumentaOPrenosu>U1234567_2026_IBKR_H1</ns1:BrojDokumentaOPrenosu>
       <ns1:BrojPrenetihHOVInvesticionihJed>1.50</ns1:BrojPrenetihHOVInvesticionihJed>
       <ns1:ProdajnaCena>1500.00</ns1:ProdajnaCena>
       <ns1:Sticanje>
         <ns1:DatumSticanja>2025-03-03</ns1:DatumSticanja>
         <ns1:NabavnaCena>1000.00</ns1:NabavnaCena>
-        <ns1:BrojDokumentaOSticanju>1</ns1:BrojDokumentaOSticanju>
+        <ns1:BrojDokumentaOSticanju>U1234567_2025_IBKR_H1</ns1:BrojDokumentaOSticanju>
         <ns1:BrojStecenihHOVInvesticionihJed>1.50</ns1:BrojStecenihHOVInvesticionihJed>
       </ns1:Sticanje>
       <ns1:KapitalniDobitak>500.00</ns1:KapitalniDobitak>
@@ -342,7 +367,12 @@ void main() {
   <ns1:DeklarisanoPriloziUzPrijavu>
     <ns1:PriloziUzPrijavu>
       <ns1:RedniBroj>1</ns1:RedniBroj>
-      <ns1:fileName>IBKR_REPORT_MANUAL_UPLOAD.pdf</ns1:fileName>
+      <ns1:fileName>U1234567_2025_IBKR_H1.pdf</ns1:fileName>
+      <ns1:fileUrl>http://localhost/placeholder.pdf</ns1:fileUrl>
+    </ns1:PriloziUzPrijavu>
+    <ns1:PriloziUzPrijavu>
+      <ns1:RedniBroj>2</ns1:RedniBroj>
+      <ns1:fileName>U1234567_2026_IBKR_H1.pdf</ns1:fileName>
       <ns1:fileUrl>http://localhost/placeholder.pdf</ns1:fileUrl>
     </ns1:PriloziUzPrijavu>
   </ns1:DeklarisanoPriloziUzPrijavu>
@@ -357,6 +387,8 @@ void main() {
     expect(filingType(DateTime(2026, 7, 31)), '3');
 
     expect(ppdg3rFileName(report.period), 'ppdg3r-2026-H1.xml');
+    expect(
+        evidenceName(const TaxProfile(), DateTime(2023, 7, 1)), '2023_IBKR_H2');
 
     final sheet = Excel.decodeBytes(buildGainsExcel(report))['PPDG-3R'];
     expect(sheet.rows[1].first?.value.toString(), 'VOO');

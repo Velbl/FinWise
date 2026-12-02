@@ -1139,13 +1139,13 @@ abstract class AppLocalizations {
   /// No description provided for @ibkrIntro.
   ///
   /// In en, this message translates to:
-  /// **'Pick an Activity Statement in CSV (English). Stocks and ETFs from the Trades section are imported. For correct tax, import every year since the first purchase.'**
+  /// **'Pick one or more Activity Statements in CSV (English), e.g. one per year. Stocks and ETFs from the Trades section are imported. For correct tax, import every year since the first purchase.'**
   String get ibkrIntro;
 
   /// No description provided for @ibkrPick.
   ///
   /// In en, this message translates to:
-  /// **'Choose CSV file'**
+  /// **'Choose CSV files'**
   String get ibkrPick;
 
   /// No description provided for @ibkrNotRecognized.
@@ -1153,6 +1153,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This file has no Trades section of an IBKR Activity Statement.'**
   String get ibkrNotRecognized;
+
+  /// No description provided for @ibkrNotRecognizedFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'These files have no Trades section of an IBKR Activity Statement: {files}'**
+  String ibkrNotRecognizedFiles(String files);
 
   /// No description provided for @ibkrHoldingFailed.
   ///
@@ -1375,6 +1381,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Phone'**
   String get taxPhone;
+
+  /// No description provided for @taxIbkrAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'IBKR account (e.g. U1234567)'**
+  String get taxIbkrAccount;
 
   /// No description provided for @taxNoPurchase.
   ///

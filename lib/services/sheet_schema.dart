@@ -237,7 +237,7 @@ class SheetSchema {
       ColumnSpec(5, 'Fixed Expenses', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Variable Expenses', CellRole.input, CellFormat.currency),
       ColumnSpec(7, 'Net Worth', CellRole.formula, CellFormat.currency,
-          formulaTemplate: '=C{row}+D{row}+E{row}-I{row}'),
+          formulaTemplate: '=C{row}+D{row}+E{row}'),
       // Debt at the end of the month; live for the open month.
       ColumnSpec(8, 'Loans', CellRole.input, CellFormat.currency),
     ],

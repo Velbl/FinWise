@@ -15,12 +15,17 @@ class HalfYear {
   final int half; // 1 or 2
   const HalfYear(this.year, this.half);
 
+  /// The half-year [date] falls in.
+  factory HalfYear.of(DateTime date) =>
+      HalfYear(date.year, date.month <= 6 ? 1 : 2);
+
   /// The half-year that ended most recently.
   factory HalfYear.lastFinished(DateTime now) =>
       now.month > 6 ? HalfYear(now.year, 1) : HalfYear(now.year - 1, 2);
 
   DateTime get start => DateTime(year, half == 1 ? 1 : 7);
-  DateTime get end => half == 1 ? DateTime(year, 6, 30) : DateTime(year, 12, 31);
+  DateTime get end =>
+      half == 1 ? DateTime(year, 6, 30) : DateTime(year, 12, 31);
 
   bool contains(DateTime date) {
     final day = DateTime(date.year, date.month, date.day);
@@ -93,10 +98,10 @@ class GainsReport {
   // Exempt entries are listed in the return but not taxed.
   Iterable<GainEntry> get _taxed => entries.where((e) => !e.exempt);
 
-  double get totalGain => roundMoney(
-      _taxed.fold(0, (sum, e) => sum + (e.gain > 0 ? e.gain : 0)));
-  double get totalLoss => roundMoney(
-      _taxed.fold(0, (sum, e) => sum + (e.gain < 0 ? -e.gain : 0)));
+  double get totalGain =>
+      roundMoney(_taxed.fold(0, (sum, e) => sum + (e.gain > 0 ? e.gain : 0)));
+  double get totalLoss =>
+      roundMoney(_taxed.fold(0, (sum, e) => sum + (e.gain < 0 ? -e.gain : 0)));
   double get base =>
       totalGain > totalLoss ? roundMoney(totalGain - totalLoss) : 0;
   double get tax => roundMoney(base * kTaxRate);

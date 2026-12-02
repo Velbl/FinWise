@@ -29,8 +29,8 @@ void main() {
             SheetCompatibility.current,
             reason: template);
       }
-      expect(
-          SheetSchema.isTemplateCurrent(TemplateService.templateVersion), isTrue);
+      expect(SheetSchema.isTemplateCurrent(TemplateService.templateVersion),
+          isTrue);
     });
 
     test('other or blank versions are unrecognized, never legacy', () {
@@ -136,8 +136,7 @@ void main() {
       final netWorthCol = SheetSchema.netWorthTable.columns[7];
 
       expect(netWorthCol.header, 'Net Worth');
-      expect(
-          netWorthCol.formulaTemplate, '=C{row}+D{row}+E{row}-I{row}');
+      expect(netWorthCol.formulaTemplate, '=C{row}+D{row}+E{row}');
       expect(SheetSchema.netWorthTable.columns[8].header, 'Loans');
     });
 

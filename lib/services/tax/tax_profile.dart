@@ -13,6 +13,10 @@ class TaxProfile {
   final String phone;
   final String email;
 
+  /// IBKR account ID (e.g. U1234567); names the statements a PPDG-3R return
+  /// cites. Optional, so dividend returns don't need it.
+  final String ibkrAccount;
+
   const TaxProfile({
     this.jmbg = '',
     this.name = '',
@@ -20,6 +24,7 @@ class TaxProfile {
     this.municipalityCode = '',
     this.phone = '',
     this.email = '',
+    this.ibkrAccount = '',
   });
 
   bool get isComplete =>
@@ -34,6 +39,7 @@ class TaxProfile {
         'municipalityCode': municipalityCode,
         'phone': phone,
         'email': email,
+        'ibkrAccount': ibkrAccount,
       };
 
   factory TaxProfile.fromJson(Map<String, dynamic> json) {
@@ -45,6 +51,7 @@ class TaxProfile {
       municipalityCode: value('municipalityCode'),
       phone: value('phone'),
       email: value('email'),
+      ibkrAccount: value('ibkrAccount'),
     );
   }
 }

@@ -39,11 +39,20 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       TextEditingController(text: widget.initial.municipalityCode);
   late final _phone = TextEditingController(text: widget.initial.phone);
   late final _email = TextEditingController(text: widget.initial.email);
+  late final _account = TextEditingController(text: widget.initial.ibkrAccount);
   bool _incomplete = false;
 
   @override
   void dispose() {
-    for (final field in [_jmbg, _name, _address, _city, _phone, _email]) {
+    for (final field in [
+      _jmbg,
+      _name,
+      _address,
+      _city,
+      _phone,
+      _email,
+      _account,
+    ]) {
       field.dispose();
     }
     super.dispose();
@@ -57,6 +66,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       municipalityCode: _city.text.trim(),
       phone: _phone.text.trim(),
       email: _email.text.trim(),
+      ibkrAccount: _account.text.trim().toUpperCase(),
     );
     if (!profile.isComplete) {
       setState(() => _incomplete = true);
@@ -92,6 +102,7 @@ class _ProfileDialogState extends State<_ProfileDialog> {
             field(_address, t.taxAddress),
             field(_city, t.taxCity),
             field(_phone, t.taxPhone),
+            field(_account, t.taxIbkrAccount),
             field(_email, 'Email'),
             if (_incomplete)
               Padding(

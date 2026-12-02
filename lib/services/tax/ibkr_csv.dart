@@ -51,6 +51,40 @@ class IbkrStatement {
   });
 }
 
+/// Several statements as one, e.g. one file per year. A trade in more than one
+/// file (overlapping periods) is kept once; trades are ordered by date. Skipped
+/// rows are prefixed with the file name when [names] is given.
+IbkrStatement mergeIbkrStatements(
+  List<IbkrStatement> statements, {
+  List<String>? names,
+}) {
+  if (statements.length == 1) return statements.single;
+  final trades = <String, IbkrTrade>{};
+  final skipped = <SkippedRow>[];
+  for (var i = 0; i < statements.length; i++) {
+    final statement = statements[i];
+    for (final trade in statement.trades) {
+      trades.putIfAbsent(trade.id, () => trade);
+    }
+    final prefix = names == null ? '' : '${names[i]}: ';
+    skipped.addAll(statement.skipped
+        .map((row) => SkippedRow('$prefix${row.row}', row.reason)));
+  }
+  // Index as tie-breaker keeps trades of one day in statement order.
+  final ordered = trades.values.toList();
+  final position = {for (var i = 0; i < ordered.length; i++) ordered[i]: i};
+  ordered.sort((a, b) {
+    final byDate = a.date.compareTo(b.date);
+    return byDate != 0 ? byDate : position[a]!.compareTo(position[b]!);
+  });
+  return IbkrStatement(
+    trades: ordered,
+    skipped: skipped,
+    hasCorporateActions: statements.any((s) => s.hasCorporateActions),
+    recognized: statements.every((s) => s.recognized),
+  );
+}
+
 IbkrStatement parseIbkrCsv(String content) {
   final rows = parseCsv(content);
   final trades = <_Row>[];
@@ -140,7 +174,8 @@ IbkrStatement parseIbkrCsv(String content) {
     hasCorporateActions: corporateActions,
     trades: [
       for (final row in trades)
-        if (!hasOrders || row.discriminator == 'Order') _numbered(row.trade, seen),
+        if (!hasOrders || row.discriminator == 'Order')
+          _numbered(row.trade, seen),
     ],
   );
 }

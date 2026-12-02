@@ -40,8 +40,8 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
 
   Future<void> _pick() async {
     final t = AppLocalizations.of(context);
-    final file = await openFile(acceptedTypeGroups: const [csvFiles]);
-    if (file == null || !mounted) return;
+    final files = await openFiles(acceptedTypeGroups: const [csvFiles]);
+    if (files.isEmpty || !mounted) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -51,12 +51,24 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
     String? error;
     IbkrStatement? statement;
     try {
-      statement = parseIbkrCsv(
-          utf8.decode(await file.readAsBytes(), allowMalformed: true));
+      final statements = [
+        for (final file in files)
+          parseIbkrCsv(
+              utf8.decode(await file.readAsBytes(), allowMalformed: true)),
+      ];
+      final names = [for (final file in files) file.name];
+      statement = mergeIbkrStatements(statements,
+          names: files.length > 1 ? names : null);
       final ledger = await FinanceRepository().fetchLedger();
       final portfolio = await FinanceRepository().fetchPortfolioInvestments();
-      if (!statement.recognized) {
-        error = t.ibkrNotRecognized;
+      final unrecognized = [
+        for (var i = 0; i < statements.length; i++)
+          if (!statements[i].recognized) names[i],
+      ];
+      if (unrecognized.isNotEmpty) {
+        error = files.length == 1
+            ? t.ibkrNotRecognized
+            : t.ibkrNotRecognizedFiles(unrecognized.join(', '));
       } else if (ledger == null || portfolio == null) {
         error = t.ledgerFailed;
       } else {
@@ -65,8 +77,8 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
           for (final holding in portfolio.investments)
             holding.name: holding.ticker ?? '',
         };
-        _plan = planImport(
-            statement: statement, ledger: ledger, tickers: _tickers);
+        _plan =
+            planImport(statement: statement, ledger: ledger, tickers: _tickers);
         for (final item in _plan) {
           // Never drop or duplicate existing rows without being asked to.
           if (_conflicts(item)) item.holding = null;
@@ -176,8 +188,7 @@ class _IbkrImportPageState extends State<IbkrImportPage> {
                 OutlinedButton.icon(
                   onPressed: _pick,
                   icon: const Icon(Icons.upload_file, color: _mint),
-                  label: Text(t.ibkrPick,
-                      style: const TextStyle(color: _mint)),
+                  label: Text(t.ibkrPick, style: const TextStyle(color: _mint)),
                 ),
                 if (_error != null) _note(_error!, _red),
                 if (statement != null) ..._review(t, statement),

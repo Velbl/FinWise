@@ -48,8 +48,8 @@ class LiveMonth {
   static String variableExpenses(int row) => '=${spendingInMonth(row)}';
   static const String loans = '=$loansOutstanding';
 
-  static String netWorth(int row) =>
-      '=IF(\$A$row="","",C$row+D$row+E$row-I$row)';
+  /// Loans (I) stand beside net worth; they are not subtracted.
+  static String netWorth(int row) => '=IF(\$A$row="","",C$row+D$row+E$row)';
 
   /// Columns B..G of an open row.
   static List<Object> inputs(

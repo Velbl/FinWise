@@ -620,14 +620,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ibkrIntro =>
-      'Pick an Activity Statement in CSV (English). Stocks and ETFs from the Trades section are imported. For correct tax, import every year since the first purchase.';
+      'Pick one or more Activity Statements in CSV (English), e.g. one per year. Stocks and ETFs from the Trades section are imported. For correct tax, import every year since the first purchase.';
 
   @override
-  String get ibkrPick => 'Choose CSV file';
+  String get ibkrPick => 'Choose CSV files';
 
   @override
   String get ibkrNotRecognized =>
       'This file has no Trades section of an IBKR Activity Statement.';
+
+  @override
+  String ibkrNotRecognizedFiles(String files) {
+    return 'These files have no Trades section of an IBKR Activity Statement: $files';
+  }
 
   @override
   String ibkrHoldingFailed(String name) {
@@ -765,6 +770,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get taxPhone => 'Phone';
+
+  @override
+  String get taxIbkrAccount => 'IBKR account (e.g. U1234567)';
 
   @override
   String taxNoPurchase(String sale, String units) {

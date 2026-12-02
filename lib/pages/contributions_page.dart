@@ -37,7 +37,10 @@ class _ContributionsPageState extends State<ContributionsPage> {
 
   Future<void> _load() async {
     setState(() => _loading = true);
-    final trades = await FinanceRepository().fetchLedger();
+    final repository = FinanceRepository();
+    // Brings older sheets the SELL highlight; a failure doesn't block reading.
+    await repository.repairContributionsTable();
+    final trades = await repository.fetchLedger();
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -186,8 +189,7 @@ class _ContributionsPageState extends State<ContributionsPage> {
     final color = trade.isSale ? _red : _mint;
     final details = [
       DateFormat('MMM d, y').format(trade.date),
-      if (trade.units != 0)
-        '${_units(trade.units.abs())} × ${_price(trade)}',
+      if (trade.units != 0) '${_units(trade.units.abs())} × ${_price(trade)}',
       if (trade.commission.abs() >= 0.005)
         t.ledgerCommission(format(trade.commission)),
     ];
@@ -250,8 +252,7 @@ class _ContributionsPageState extends State<ContributionsPage> {
     );
   }
 
-  String _units(double units) =>
-      NumberFormat('0.######').format(units);
+  String _units(double units) => NumberFormat('0.######').format(units);
 
   String _price(LedgerTrade trade) => trade.hasOriginal
       ? '${trade.originalPrice.toStringAsFixed(2)} ${trade.currency}'

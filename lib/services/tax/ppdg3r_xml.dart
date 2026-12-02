@@ -6,6 +6,14 @@ import 'tax_xml.dart';
 String ppdg3rFileName(HalfYear period) =>
     'ppdg3r-${period.year}-H${period.half}.xml';
 
+/// Name of the IBKR statement that proves a trade on [date], e.g.
+/// `U1234567_2023_IBKR_H1`; the return cites it as the document number.
+String evidenceName(TaxProfile profile, DateTime date) {
+  final period = HalfYear.of(date);
+  final name = '${period.year}_IBKR_H${period.half}';
+  return profile.ibkrAccount.isEmpty ? name : '${profile.ibkrAccount}_$name';
+}
+
 /// PPDG-3R return as ePorezi imports it.
 String buildPpdg3rXml({
   required GainsReport report,
@@ -50,13 +58,13 @@ String buildPpdg3rXml({
     text('RedniBroj', '${i + 1}');
     cdata('NazivEmitenta', entry.symbol);
     date('DatumPrenosaHOV', entry.saleDate);
-    text('BrojDokumentaOPrenosu', '1');
+    text('BrojDokumentaOPrenosu', evidenceName(profile, entry.saleDate));
     number('BrojPrenetihHOVInvesticionihJed', entry.units);
     number('ProdajnaCena', entry.saleValueRsd);
     open('Sticanje');
     date('DatumSticanja', entry.purchaseDate);
     number('NabavnaCena', entry.purchaseValueRsd);
-    text('BrojDokumentaOSticanju', '1');
+    text('BrojDokumentaOSticanju', evidenceName(profile, entry.purchaseDate));
     number('BrojStecenihHOVInvesticionihJed', entry.units);
     close('Sticanje');
     number('KapitalniDobitak', entry.gain > 0 ? entry.gain : 0);
@@ -73,12 +81,23 @@ String buildPpdg3rXml({
   number('PorezZaUplatu', report.tax);
   close('PodaciOUtvrđivanju');
 
+  // One placeholder per cited statement; ePorezi needs the real PDFs uploaded
+  // in part 8 by hand.
+  final evidence = {
+    for (final entry in report.entries) ...[
+      evidenceName(profile, entry.saleDate),
+      evidenceName(profile, entry.purchaseDate),
+    ],
+  }.toList()
+    ..sort();
   open('DeklarisanoPriloziUzPrijavu');
-  open('PriloziUzPrijavu');
-  text('RedniBroj', '1');
-  text('fileName', 'IBKR_REPORT_MANUAL_UPLOAD.pdf');
-  text('fileUrl', 'http://localhost/placeholder.pdf');
-  close('PriloziUzPrijavu');
+  for (var i = 0; i < evidence.length; i++) {
+    open('PriloziUzPrijavu');
+    text('RedniBroj', '${i + 1}');
+    text('fileName', '${evidence[i]}.pdf');
+    text('fileUrl', 'http://localhost/placeholder.pdf');
+    close('PriloziUzPrijavu');
+  }
   close('DeklarisanoPriloziUzPrijavu');
 
   return xml.finish();

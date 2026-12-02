@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:googleapis/sheets/v4.dart' as sheets;
 import 'package:intl/intl.dart';
 
@@ -40,7 +41,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.6.0';
+  static const String templateVersion = '2026.6.1';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -314,9 +315,8 @@ class TemplateService {
 
   List<sheets.ValueRange> _netWorthValues() {
     return [
-      // Net worth = Savings + Portfolio + Assets − Loans.
-      _formulaColumn(
-          SheetSchema.netWorth, 7, netWorthRows, LiveMonth.netWorth),
+      // Net worth = Savings + Portfolio + Assets; Loans (I) stand beside it.
+      _formulaColumn(SheetSchema.netWorth, 7, netWorthRows, LiveMonth.netWorth),
     ];
   }
 
@@ -503,8 +503,7 @@ class TemplateService {
       // Savings (delta of balance)
       _formulaColumn(
           SheetSchema.performance, 4, performanceRows, (r) => plan(r, 'D')),
-      _formulaColumn(
-          SheetSchema.performance, 5, performanceRows, savingsDelta),
+      _formulaColumn(SheetSchema.performance, 5, performanceRows, savingsDelta),
       _formulaColumn(SheetSchema.performance, 6, performanceRows,
           (r) => diff(r, 'F', 'E')),
       // Investments (net contributions, so price moves don't count)
@@ -718,8 +717,7 @@ class TemplateService {
     // pct metrics show a pp delta; currency metrics a % delta. A blank/missing
     // comparison (fewer than N months of history) renders as "—".
     String combo(String other, String now, {bool pct = false}) {
-      final valTxt =
-          pct ? 'TEXT($other,"0.0")&"%"' : 'TEXT($other,"#,##0 €")';
+      final valTxt = pct ? 'TEXT($other,"0.0")&"%"' : 'TEXT($other,"#,##0 €")';
       final deltaTxt = pct
           ? 'TEXT($now-$other,"+0.0;-0.0")&"pp"'
           : 'TEXT(($now-$other)/$other,"+0.0%;-0.0%")';
@@ -769,8 +767,7 @@ class TemplateService {
     // ---- Zone C: 6 single-column sparklines over the last 6 Net Worth rows.
     String win(String col, int n) =>
         "OFFSET('$nw'!\$$col\$1,MAX(1,$nwCount-${n - 1}),0,MIN($n,$nwCount),1)";
-    String sparkF(String col, String hex) =>
-        '=SPARKLINE(${win(col, 6)},'
+    String sparkF(String col, String hex) => '=SPARKLINE(${win(col, 6)},'
         '{"charttype","line";"linewidth",2;"color","#$hex"})';
     String trend(String col, {bool lowerBetter = false}) {
       final latest = at(nw, col, nwLast, nwCount);
@@ -816,7 +813,14 @@ class TemplateService {
     List<Object> ytdRow(String label, String colExpr, {bool pct = false}) {
       final now = pct ? rate(yThis) : ytd(colExpr, yThis);
       final prev = pct ? rate(yLast) : ytd(colExpr, yLast);
-      return ['', '', '', label, "=IFERROR($now,0)", combo(prev, now, pct: pct)];
+      return [
+        '',
+        '',
+        '',
+        label,
+        "=IFERROR($now,0)",
+        combo(prev, now, pct: pct)
+      ];
     }
 
     // ---- Zone E: FV scenarios from current portfolio + Projection plan.
@@ -833,8 +837,13 @@ class TemplateService {
     // overlay charts (24–32 trends, 34–43 spending, 46–55 projection) stay
     // blank under those columns.
     final blank = ['', '', '', '', '', ''];
-    List<Object> r6([Object a = '', Object b = '', Object c = '', Object d = '',
-            Object e = '', Object f = '']) =>
+    List<Object> r6(
+            [Object a = '',
+            Object b = '',
+            Object c = '',
+            Object d = '',
+            Object e = '',
+            Object f = '']) =>
         [a, b, c, d, e, f];
 
     final grid = <List<Object>>[
@@ -845,8 +854,7 @@ class TemplateService {
       r6('NET WORTH', '', 'THIS MONTH', '', 'MONTHLY INCOME'),
       r6(hero, '', "=$spent", '', "=$income"),
       r6(deltaLine, '', thisMonthOf, '', 'After tax · base'),
-      r6('Savings + Portfolio + Assets − Loans', '', thisMonthUse, '',
-          incomeSaveLine),
+      r6('Savings + Portfolio + Assets', '', thisMonthUse, '', incomeSaveLine),
       List.of(blank),
       // Zone B
       r6('KEY METRICS — THIS MONTH · LAST MONTH · SAME MONTH LAST YEAR'),
@@ -942,7 +950,8 @@ class TemplateService {
       // Zone B — comparison table.
       _cellFormat(r(_dashKpiHeaderRow, _dashKpiHeaderRow, 0, 5),
           bg: cardFill, fg: _ink, bold: true, fontSize: 10),
-      _cellFormat(r(_dashKpiHeaderRow, _dashKpiHeaderRow, 2, 5), align: 'RIGHT'),
+      _cellFormat(r(_dashKpiHeaderRow, _dashKpiHeaderRow, 2, 5),
+          align: 'RIGHT'),
       _cellFormat(r(_dashKpiFirstRow, _dashKpiLastRow, 0, 0),
           fg: _ink, fontSize: 11),
       // "This month" column: bold numbers, right-aligned.
@@ -977,14 +986,16 @@ class TemplateService {
       _cellFormat(r(_dashYtdFirstRow, _dashYtdLastRow, 3, 3), fontSize: 11),
       _cellFormat(r(_dashYtdFirstRow, _dashYtdLastRow, 4, 4),
           fg: _ink, bold: true, numberPattern: curr),
-      _cellFormat(r(_dashYtdLastRow, _dashYtdLastRow, 4, 4), numberPattern: pct),
+      _cellFormat(r(_dashYtdLastRow, _dashYtdLastRow, 4, 4),
+          numberPattern: pct),
       _cellFormat(r(_dashYtdFirstRow, _dashYtdLastRow, 5, 5), fg: label),
       _bordersAll(r(_dashYtdHeaderRow, _dashYtdLastRow, 3, 5)),
 
       // Zone E — scenarios (right half, cols D–F).
       _cellFormat(r(_dashScenHeaderRow, _dashScenHeaderRow, 3, 5),
           bg: cardFill, fg: _ink, bold: true, fontSize: 10),
-      _cellFormat(r(_dashScenHeaderRow, _dashScenLastRow, 4, 5), align: 'RIGHT'),
+      _cellFormat(r(_dashScenHeaderRow, _dashScenLastRow, 4, 5),
+          align: 'RIGHT'),
       _cellFormat(r(_dashScenFirstRow, _dashScenLastRow, 3, 3), fontSize: 11),
       _cellFormat(r(_dashScenFirstRow, _dashScenLastRow, 4, 5),
           numberPattern: curr),
@@ -1001,8 +1012,7 @@ class TemplateService {
     }
 
     // Column widths: a slightly wider label column, then even cards.
-    void width(int col, int px) =>
-        reqs.add(sheets.Request(
+    void width(int col, int px) => reqs.add(sheets.Request(
           updateDimensionProperties: sheets.UpdateDimensionPropertiesRequest(
             range: sheets.DimensionRange(
               sheetId: dashboardId,
@@ -1205,12 +1215,9 @@ class TemplateService {
           'NUMBER_GREATER', const ['0'],
           fg: _red),
       // Debt-alert banner lights up red only when there's a warning.
-      boolRule(
-          _range(d, r1: _dashAlertRow, r2: _dashAlertRow, c1: 0, c2: 5),
-          'NOT_BLANK',
-          const [],
-          bg: redBg,
-          fg: _red),
+      boolRule(_range(d, r1: _dashAlertRow, r2: _dashAlertRow, c1: 0, c2: 5),
+          'NOT_BLANK', const [],
+          bg: redBg, fg: _red),
     ];
   }
 
@@ -1622,24 +1629,8 @@ class TemplateService {
     name(SheetSchema.rangeFixedExpensesTotal,
         _range(ids[SheetSchema.fixedExpenses]!, r1: 2, r2: 2, c1: 3, c2: 3));
 
-    void format(String title, TableSpec spec, int col) {
-      final column = spec.columns[col];
-      final isFormula = column.role == CellRole.formula;
-      final pattern = _pattern(column.format);
-      requests.add(_cellFormat(
-        _range(ids[title]!, r1: 1, r2: 1, c1: col, c2: col),
-        bg: _mint,
-        fg: _white,
-        bold: true,
-      ));
-      if (pattern == null && !isFormula) return;
-      requests.add(_cellFormat(
-        _range(ids[title]!, r1: 2, r2: 1 + _seedRows(title), c1: col, c2: col),
-        bg: isFormula ? _mintFill : null,
-        numberPattern: pattern,
-        numberType: _numberType(column.format),
-      ));
-    }
+    void format(String title, TableSpec spec, int col) =>
+        requests.addAll(_columnFormats(ids[title]!, title, spec, col));
 
     format(SheetSchema.netWorth, SheetSchema.netWorthTable, 0);
     format(SheetSchema.netWorth, SheetSchema.netWorthTable, 8);
@@ -1652,6 +1643,154 @@ class TemplateService {
         numberPattern: _pattern(CellFormat.currency)));
     requests.add(_spendingCategoryValidation(ids[SheetSchema.spendingLog]!));
     return requests;
+  }
+
+  /// Header and data-row formats of one table column.
+  List<sheets.Request> _columnFormats(
+      int sheetId, String title, TableSpec spec, int col) {
+    final column = spec.columns[col];
+    final isFormula = column.role == CellRole.formula;
+    final pattern = _pattern(column.format);
+    return [
+      _cellFormat(
+        _range(sheetId, r1: 1, r2: 1, c1: col, c2: col),
+        bg: _mint,
+        fg: _white,
+        bold: true,
+      ),
+      if (pattern != null || isFormula)
+        _cellFormat(
+          _range(sheetId, r1: 2, r2: 1 + _seedRows(title), c1: col, c2: col),
+          bg: isFormula ? _mintFill : null,
+          numberPattern: pattern,
+          numberType: _numberType(column.format),
+        ),
+    ];
+  }
+
+  /// Red Type cells for sales in the Contributions ledger.
+  sheets.Request _sellHighlight(int sheetId) => sheets.Request(
+        addConditionalFormatRule: sheets.AddConditionalFormatRuleRequest(
+          index: 0,
+          rule: sheets.ConditionalFormatRule(
+            ranges: [
+              _range(sheetId, r1: 2, r2: contributionRows + 1, c1: 6, c2: 6),
+            ],
+            booleanRule: sheets.BooleanRule(
+              condition: sheets.BooleanCondition(
+                type: 'TEXT_EQ',
+                values: [sheets.ConditionValue(userEnteredValue: 'SELL')],
+              ),
+              format: sheets.CellFormat(
+                backgroundColor: _hex('F9DEDC'),
+                textFormat:
+                    sheets.TextFormat(foregroundColor: _red, bold: true),
+              ),
+            ),
+          ),
+        ),
+      );
+
+  static bool _isSellHighlight(sheets.ConditionalFormatRule rule) {
+    final condition = rule.booleanRule?.condition;
+    return condition?.type == 'TEXT_EQ' &&
+        (condition?.values ?? const [])
+            .any((v) => v.userEnteredValue == 'SELL');
+  }
+
+  /// Keeps the Contributions table whole. Restores it after rows were deleted
+  /// in Google Sheets, which shrinks its named range (grid rows, the range,
+  /// Type formulas and formats), and adds the red SELL highlight to sheets
+  /// made before it existed. Values are not touched. True when the table is
+  /// whole or was repaired.
+  Future<bool> repairContributionsTable() async {
+    const title = SheetSchema.contributions;
+    const spec = SheetSchema.contributionsTable;
+    final client = SheetsClient();
+    final loc = await client.namedRange(spec.namedRange);
+    if (loc == null) return false;
+
+    final auth = await _authService.getAuthenticatedClient();
+    final spreadsheetId = await client.activeSpreadsheetId();
+    if (auth == null || spreadsheetId == null) return false;
+    try {
+      final meta = await sheets.SheetsApi(auth).spreadsheets.get(
+            spreadsheetId,
+            $fields: 'sheets(properties(sheetId,gridProperties(rowCount)),'
+                'conditionalFormats(booleanRule(condition))),'
+                'namedRanges(namedRangeId,name)',
+          );
+      final sheet = (meta.sheets ?? <sheets.Sheet>[])
+          .firstWhere((s) => s.properties?.sheetId == loc.sheetId);
+      final highlighted =
+          (sheet.conditionalFormats ?? const []).any(_isSellHighlight);
+      final whole = loc.dataRowCount >= contributionRows;
+      final typeFormulas = _contributionsValues().single;
+      if (whole) {
+        // Clearing rows in Sheets also clears their Type formulas.
+        final current = await sheets.SheetsApi(auth).spreadsheets.values.get(
+            spreadsheetId, typeFormulas.range!,
+            valueRenderOption: 'FORMULA');
+        final rows = current.values ?? const [];
+        final expected = typeFormulas.values!;
+        var intact = rows.length == expected.length;
+        for (var i = 0; intact && i < rows.length; i++) {
+          intact = rows[i].isNotEmpty && rows[i][0] == expected[i][0];
+        }
+        if (intact && highlighted) return true;
+        // Cleared rows lose their colors and number formats with the
+        // formulas, so both come back together.
+        final ok = await client.batchUpdate([
+          if (!highlighted) _sellHighlight(loc.sheetId),
+          if (!intact)
+            for (var col = 0; col < spec.columns.length; col++)
+              ..._columnFormats(loc.sheetId, title, spec, col),
+        ]);
+        if (!ok || intact) return ok;
+        return await client.writeBatch({typeFormulas.range!: expected});
+      }
+
+      final rowCount = sheet.properties?.gridProperties?.rowCount ?? 0;
+      final rangeId = (meta.namedRanges ?? <sheets.NamedRange>[])
+          .firstWhere((nr) => nr.name == spec.namedRange)
+          .namedRangeId;
+      final missing = contributionRows + 10 - rowCount;
+      final ok = await client.batchUpdate([
+        if (!highlighted) _sellHighlight(loc.sheetId),
+        if (missing > 0)
+          sheets.Request(
+            appendDimension: sheets.AppendDimensionRequest(
+              sheetId: loc.sheetId,
+              dimension: 'ROWS',
+              length: missing,
+            ),
+          ),
+        sheets.Request(
+          updateNamedRange: sheets.UpdateNamedRangeRequest(
+            namedRange: sheets.NamedRange(
+              namedRangeId: rangeId,
+              name: spec.namedRange,
+              range: _range(loc.sheetId,
+                  r1: 1,
+                  r2: contributionRows + 1,
+                  c1: 0,
+                  c2: spec.columns.length - 1),
+            ),
+            fields: 'range',
+          ),
+        ),
+        for (var col = 0; col < spec.columns.length; col++)
+          ..._columnFormats(loc.sheetId, title, spec, col),
+      ]);
+      if (!ok) return false;
+      return await client.writeBatch({
+        for (final values in _contributionsValues())
+          values.range!: values.values!,
+      });
+    } catch (e) {
+      debugPrint('TemplateService: Contributions repair failed: $e');
+      return false;
+    }
   }
 
   sheets.Request _spendingCategoryValidation(int sheetId) => sheets.Request(
@@ -1708,11 +1847,9 @@ class TemplateService {
       if (plan.budgetPeriods.isNotEmpty)
         column(budget, 0, [for (final p in plan.budgetPeriods) dateOut(p)]),
       if (newBudget != null) ...[
-        sheets.ValueRange(
-            range: "'$budget'!A$budgetRow:C$budgetRow",
-            values: [
-              [dateOut(plan.openMonth), plan.income, newBudget[0]],
-            ]),
+        sheets.ValueRange(range: "'$budget'!A$budgetRow:C$budgetRow", values: [
+          [dateOut(plan.openMonth), plan.income, newBudget[0]],
+        ]),
         sheets.ValueRange(range: "'$budget'!E$budgetRow", values: [
           [newBudget[1]],
         ]),
@@ -1746,9 +1883,11 @@ class TemplateService {
 
   /// Written last, once the upgrade is verified.
   List<sheets.ValueRange> versionValues() => [
-        sheets.ValueRange(range: "'${SheetSchema.appMeta}'!A3:B3", values: const [
-          ['TemplateVersion', templateVersion],
-        ]),
+        sheets.ValueRange(
+            range: "'${SheetSchema.appMeta}'!A3:B3",
+            values: const [
+              ['TemplateVersion', templateVersion],
+            ]),
       ];
 
   /// Bars the dashboard's category chart has room for.
@@ -2053,8 +2192,7 @@ class TemplateService {
         _range(settingsId, r1: 3, r2: 3, c1: 1, c2: 1));
     add(SheetSchema.rangeSettingsFirstMonth,
         _range(settingsId, r1: 4, r2: 4, c1: 1, c2: 1));
-    add(
-        SheetSchema.rangeSettingsExpenseCategories,
+    add(SheetSchema.rangeSettingsExpenseCategories,
         _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 0, c2: 0));
     add(SheetSchema.rangeSettingsFixedCategories,
         _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 3, c2: 3));
@@ -2397,6 +2535,7 @@ class TemplateService {
     final redBg = _hex('F9DEDC');
 
     return [
+      _sellHighlight(ids[SheetSchema.contributions]!),
       // Budget over-allocation: Variable % < 0.
       boolRule(
         [_range(budgetId, r1: 2, r2: budgetRows + 1, c1: 8, c2: 8)],

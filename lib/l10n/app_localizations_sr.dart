@@ -626,14 +626,19 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get ibkrIntro =>
-      'Izaberite Activity Statement u CSV formatu (na engleskom). Uvoze se akcije i ETF-ovi iz dela Trades. Za tačan porez uvezite sve godine od prve kupovine.';
+      'Izaberite jedan ili više Activity Statement-a u CSV formatu (na engleskom), npr. po jedan za svaku godinu. Uvoze se akcije i ETF-ovi iz dela Trades. Za tačan porez uvezite sve godine od prve kupovine.';
 
   @override
-  String get ibkrPick => 'Izaberi CSV fajl';
+  String get ibkrPick => 'Izaberi CSV fajlove';
 
   @override
   String get ibkrNotRecognized =>
       'Fajl nema deo Trades iz IBKR Activity Statement-a.';
+
+  @override
+  String ibkrNotRecognizedFiles(String files) {
+    return 'Ovi fajlovi nemaju deo Trades iz IBKR Activity Statement-a: $files';
+  }
 
   @override
   String ibkrHoldingFailed(String name) {
@@ -771,6 +776,9 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get taxPhone => 'Telefon';
+
+  @override
+  String get taxIbkrAccount => 'IBKR nalog (npr. U1234567)';
 
   @override
   String taxNoPurchase(String sale, String units) {

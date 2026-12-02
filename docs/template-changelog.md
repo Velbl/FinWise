@@ -11,6 +11,17 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.6.1 — net worth without loans, red sales in Contributions
+- Net Worth (H) = Savings + Portfolio + Assets. Loans (I) stay beside it
+  but are no longer subtracted: monthly loan payments already reduce
+  Savings through the "Loan payments (auto)" Fixed Expenses row. New
+  sheets only; existing sheets keep their formula (change it by hand).
+- Contributions: the Type cell of a sale (SELL) is red. The app adds the
+  rule to existing sheets when the Contributions page opens or before
+  trades are written; their TemplateVersion stays 2026.6.0.
+- The app restores the Contributions table (rows, named range, Type
+  formulas, formats) when its rows were deleted in Google Sheets.
+
 ## 2026.6.0 — live open month
 - The last Net Worth row is the **open month** and holds live formulas
   (Savings, Portfolio, Fixed, Variable, Loans). Monthly update freezes it to

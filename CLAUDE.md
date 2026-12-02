@@ -13,7 +13,7 @@ Three independent version numbers — don't confuse them:
 | What | Where | Current |
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
-| Published template | `TemplateService.templateVersion` | `2026.6.0` |
+| Published template | `TemplateService.templateVersion` | `2026.6.1` |
 | App package | `pubspec.yaml` | `0.0.1+1` (git branches are `dev-v2026.x`) |
 
 Docs:
@@ -41,7 +41,7 @@ powershell -ExecutionPolicy Bypass -File tool\deploy.ps1   # release build + ins
 ```
 
 - **Analyzer baseline is not clean:** 163 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (148, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
+- **Tests are offline only** (149, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
@@ -121,7 +121,7 @@ test/
 
 Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spending Log, Goals, Loans, Portfolio, Contributions, Performance, Projection, hidden `_App`. Non-obvious rules:
 
-- **Net Worth** = Savings + Portfolio + Assets − Loans (column I). One row per month; `Period` is a real date (first of the month) — compare with `parsePeriod`, display with `periodLabel`.
+- **Net Worth** = Savings + Portfolio + Assets; Loans (column I) are listed beside it, not subtracted (template 2026.6.1; older sheets subtract them). One row per month; `Period` is a real date (first of the month) — compare with `parsePeriod`, display with `periodLabel`.
 - **Open month** = the last Net Worth row. Its cells are live formulas (`LiveMonth`); closed months are plain values, including Loans. Savings = previous + Income − (Fixed − goal contributions) − Variable − net Contributions; the first row starts from `Settings_OpeningSavings`. Don't write Savings, Fixed, Variable or Portfolio of the open month directly.
 - **Month close** (`month_close.dart`, `MonthCloseService`) is the only way to add a month: one atomic `batchUpdate` freezes the row, adds the Net Worth and Budget rows and deletes only that month's Spending Log entries by date.
 - **Income** of a new month comes from `Settings_MonthlyIncome`; `setMonthlyIncome` also shifts the open month by the difference.
@@ -130,7 +130,7 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 - **Percent values are whole numbers** (40 = 40%) everywhere.
 - **Spending Log** is dated entries. Editing a category total appends a delta adjustment row; the month close removes entries.
 - **Fixed Expenses:** the "Loan payments (auto)" and "Goal contributions (auto)" rows are formulas; updates must preserve them.
-- **Portfolio:** Units and Invested are `SUMIF`s over the append-only **Contributions** ledger. Signed: negative amount/units = sale; Amount includes commission. Type is a formula; Realized Profit (FIFO, EUR) is recomputed by the app on every write; columns I–L keep the original currency, price, commission and Trade ID, and rows without them are not taxable. Holdings with a ticker have a formula (GOOGLEFINANCE) Balance — write Balance only for manual holdings.
+- **Portfolio:** Units and Invested are `SUMIF`s over the append-only **Contributions** ledger. Signed: negative amount/units = sale; Amount includes commission. Type is a formula; Realized Profit (FIFO, EUR) is recomputed by the app on every write; columns I–L keep the original currency, price, commission and Trade ID, and rows without them are not taxable. `TemplateService.repairContributionsTable()` runs before ledger writes and when the Contributions page opens: it restores deleted rows (a shrunken named range), cleared Type formulas, formats and the red SELL rule. The IBKR import takes several CSV files and merges them by Trade ID. Holdings with a ticker have a formula (GOOGLEFINANCE) Balance — write Balance only for manual holdings.
 - **Performance** is fully formula-driven; the app writes nothing.
 - **Emergency fund** is a goal with the reserved name `kEmergencyFundName` (`goal.dart`), hidden from the ordinary goals list. Don't localize that name.
 - Seeded row counts per table are fixed (`TemplateService.*Rows`) and bound the named ranges; some formulas hardcode them (e.g. Net Worth's `Loans!G2:G21`).
@@ -164,7 +164,7 @@ Migration copies into a fresh template, verifies counts and totals, then renames
 ## Known Limitations
 
 - No offline mode; only the in-memory provider cache.
-- Tax: no options, short sales, splits, carried losses or interest income. Dividends (PP OPO) are read from the CSV each time and never stored; interest of late returns stays 0, and a currency without an NBS rate uses the statement's rate. The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals, and late returns get `VrstaPrijave` 3.
+- Tax: no options, short sales, splits, carried losses or interest income. Dividends (PP OPO) are read from the CSV each time and never stored; interest of late returns stays 0, and a currency without an NBS rate uses the statement's rate. The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals, and late returns get `VrstaPrijave` 3. Document numbers name the IBKR statement of each trade (`<account>_<year>_IBKR_H<half>`, account from the tax profile); part 8 lists them as placeholders, and the PDFs must be uploaded on ePorezi by hand.
 - Personal tax data lives only in `flutter_secure_storage` (`TaxProfileStore`), never in the sheet.
 - The template's currency number formats are hardcoded to €.
 - The in-place upgrade of a sheet without Contributions isn't repeatable if it is interrupted right after that sheet is added; restore the backup.
