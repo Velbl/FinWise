@@ -122,6 +122,12 @@ abstract class AppLocalizations {
   /// **'Goals'**
   String get navGoals;
 
+  /// No description provided for @navLoans.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans'**
+  String get navLoans;
+
   /// No description provided for @navInvest.
   ///
   /// In en, this message translates to:
@@ -253,6 +259,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'BUDGET USED'**
   String get dashBudgetUsed;
+
+  /// No description provided for @dashLeftThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'LEFT THIS MONTH'**
+  String get dashLeftThisMonth;
+
+  /// No description provided for @dashOfIncome.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% of income'**
+  String dashOfIncome(int percent);
+
+  /// No description provided for @dashSavingsTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings plan {percent}%'**
+  String dashSavingsTarget(int percent);
 
   /// No description provided for @dashSavingsPlan.
   ///

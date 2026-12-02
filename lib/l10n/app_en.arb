@@ -5,6 +5,7 @@
   "navSpending": "Spending",
   "navBudget": "Budget",
   "navGoals": "Goals",
+  "navLoans": "Loans",
   "navInvest": "Invest",
 
   "segSpending": "Spending",
@@ -30,6 +31,11 @@
 
   "dashNetWorth": "NET WORTH",
   "dashBudgetUsed": "BUDGET USED",
+  "dashLeftThisMonth": "LEFT THIS MONTH",
+  "dashOfIncome": "{percent}% of income",
+  "@dashOfIncome": {"placeholders": {"percent": {"type": "int"}}},
+  "dashSavingsTarget": "Savings plan {percent}%",
+  "@dashSavingsTarget": {"placeholders": {"percent": {"type": "int"}}},
   "dashSavingsPlan": "SAVINGS PLAN",
   "dashSavingsPlanChip": "Savings plan {percent}%",
   "@dashSavingsPlanChip": {"placeholders": {"percent": {"type": "int"}}},

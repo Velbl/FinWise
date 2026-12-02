@@ -5,6 +5,7 @@
   "navSpending": "Troškovi",
   "navBudget": "Budžet",
   "navGoals": "Ciljevi",
+  "navLoans": "Krediti",
   "navInvest": "Ulaganja",
 
   "segSpending": "Troškovi",
@@ -30,6 +31,11 @@
 
   "dashNetWorth": "NETO VREDNOST",
   "dashBudgetUsed": "ISKORIŠĆEN BUDŽET",
+  "dashLeftThisMonth": "OSTALO OVOG MESECA",
+  "dashOfIncome": "{percent}% prihoda",
+  "@dashOfIncome": {"placeholders": {"percent": {"type": "int"}}},
+  "dashSavingsTarget": "Plan štednje {percent}%",
+  "@dashSavingsTarget": {"placeholders": {"percent": {"type": "int"}}},
   "dashSavingsPlan": "PLAN ŠTEDNJE",
   "dashSavingsPlanChip": "Plan štednje {percent}%",
   "@dashSavingsPlanChip": {"placeholders": {"percent": {"type": "int"}}},

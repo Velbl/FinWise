@@ -21,6 +21,9 @@ class AppLocalizationsSr extends AppLocalizations {
   String get navGoals => 'Ciljevi';
 
   @override
+  String get navLoans => 'Krediti';
+
+  @override
   String get navInvest => 'Ulaganja';
 
   @override
@@ -85,6 +88,19 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get dashBudgetUsed => 'ISKORIŠĆEN BUDŽET';
+
+  @override
+  String get dashLeftThisMonth => 'OSTALO OVOG MESECA';
+
+  @override
+  String dashOfIncome(int percent) {
+    return '$percent% prihoda';
+  }
+
+  @override
+  String dashSavingsTarget(int percent) {
+    return 'Plan štednje $percent%';
+  }
 
   @override
   String get dashSavingsPlan => 'PLAN ŠTEDNJE';

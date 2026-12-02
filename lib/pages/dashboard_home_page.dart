@@ -85,33 +85,25 @@ class DashboardHomePage extends StatelessWidget {
     final burnColor = variableBudget <= 0
         ? _grey
         : (burn > 1 ? _red : (burn > elapsed + 0.1 ? _amber : _green));
-
-    // --- Savings rate ---
+    // --- Savings plan (Budget Savings %) ---
     final savingsPct = (plan?['savingsPercent'] as double?) ?? 0.0;
-    final investPct = (plan?['investmentsPercent'] as double?) ?? 0.0;
-    final savingsRate = savingsPct + investPct;
-    final savingsColor =
-        savingsRate >= 20 ? _green : (savingsRate >= 10 ? _amber : _red);
-    // Planned savings + investments amounts.
-    final savedAmount = ((plan?['savings'] as double?) ?? 0) +
-        ((plan?['investments'] as double?) ?? 0);
 
-    // --- Month-over-month deltas for the strip ---
-    final prevPlan = provider.previousMonthPlan;
-    final lastSpent = provider.lastMonthLifeExpenses;
-    final lastBudget = (prevPlan?['life'] as double?) ?? 0.0;
-    final lastBurn =
-        (lastBudget > 0 && lastSpent != null) ? lastSpent / lastBudget : null;
-    // Change in budget-used share, in percentage points (negative = spending
-    // a smaller share than last month).
-    final budgetDeltaPp = (variableBudget > 0 && lastBurn != null)
-        ? (burn - lastBurn) * 100
-        : null;
-    final lastRate = prevPlan == null
-        ? null
-        : ((prevPlan['savingsPercent'] as double?) ?? 0) +
-            ((prevPlan['investmentsPercent'] as double?) ?? 0);
-    final savingsDeltaPp = lastRate != null ? savingsRate - lastRate : null;
+    // --- Open month: income left vs. spent ---
+    // What the open month adds to Savings in Net Worth: Income − (Fixed −
+    // goal contributions) − Variable − net Contributions. Taken as the change
+    // in Savings from the previous row, so it matches the sheet exactly.
+    final open = hasNw ? nw.last : null;
+    final monthIncome = open?.incomes ?? 0.0;
+    final monthLeft = open == null
+        ? 0.0
+        : (nw.length >= 2
+            ? open.savings - nw[nw.length - 2].savings
+            : open.incomes - open.expenses - open.life);
+    final monthSpent = monthIncome - monthLeft;
+    final leftPct = monthIncome > 0 ? monthLeft / monthIncome * 100 : 0.0;
+    final spentPct = monthIncome > 0 ? monthSpent / monthIncome * 100 : 0.0;
+    final leftColor =
+        monthLeft < 0 ? _red : (leftPct >= savingsPct ? _green : _amber);
 
     // --- Portfolio / goals / loans ---
     final portfolio = provider.portfolioData;
@@ -127,16 +119,6 @@ class DashboardHomePage extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          _statusStrip(
-            t: AppLocalizations.of(context),
-            burnColor: burnColor,
-            burnOver: burn > 1,
-            hasBudget: variableBudget > 0,
-            savingsColor: savingsColor,
-            savingsRate: savingsRate,
-            portfolio: portfolio,
-          ),
-          const SizedBox(height: 16),
           _netWorthHero(context, settings, netWorth, mom, momPct, trend, nw),
           const SizedBox(height: 12),
           // Priority instruments: budget burn + savings rate (flat strip).
@@ -148,11 +130,13 @@ class DashboardHomePage extends StatelessWidget {
             spent: spent,
             variableBudget: variableBudget,
             daysLeft: daysLeft,
-            budgetDeltaPp: budgetDeltaPp,
-            savingsRate: savingsRate,
-            savingsColor: savingsColor,
-            savedAmount: savedAmount,
-            savingsDeltaPp: savingsDeltaPp,
+            savingsPct: savingsPct,
+            monthSpent: monthSpent,
+            spentPct: spentPct,
+            monthLeft: monthLeft,
+            leftPct: leftPct,
+            leftColor: leftColor,
+            hasIncome: monthIncome > 0,
             nw: nw,
           ),
           const SizedBox(height: 12),
@@ -181,75 +165,6 @@ class DashboardHomePage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           _monthlyUpdateButton(context),
-        ],
-      ),
-    );
-  }
-
-  // -------------------------------------------------------------------
-  // Status strip
-  // -------------------------------------------------------------------
-  Widget _statusStrip({
-    required AppLocalizations t,
-    required Color burnColor,
-    required bool burnOver,
-    required bool hasBudget,
-    required Color savingsColor,
-    required double savingsRate,
-    required portfolio,
-  }) {
-    final chips = <Widget>[];
-    if (hasBudget) {
-      chips.add(_chip(
-        burnOver ? t.dashOverBudget : t.dashOnBudget,
-        burnColor,
-        burnOver ? Icons.warning_amber_rounded : Icons.check_circle,
-      ));
-    }
-    if (savingsRate > 0) {
-      chips.add(_chip(
-        t.dashSavingsPlanChip(savingsRate.round()),
-        savingsColor,
-        savingsRate >= 20 ? Icons.trending_up : Icons.trending_down,
-      ));
-    }
-    if (portfolio != null && portfolio.summary.totalInvested > 0) {
-      final pos = portfolio.summary.isPositive;
-      chips.add(_chip(
-        'Portfolio',
-        pos ? _green : _red,
-        pos ? Icons.arrow_upward : Icons.arrow_downward,
-      ));
-    }
-    // Single line; scrolls horizontally rather than wrapping to a 2nd row.
-    if (chips.isEmpty) return const SizedBox.shrink();
-    return SizedBox(
-      height: 32,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: chips.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) => chips[i],
-      ),
-    );
-  }
-
-  Widget _chip(String label, Color color, IconData icon) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: color, size: 14),
-          const SizedBox(width: 6),
-          Text(label,
-              style: TextStyle(
-                  color: color, fontSize: 12, fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -333,13 +248,16 @@ class DashboardHomePage extends StatelessWidget {
     required double spent,
     required double variableBudget,
     required int daysLeft,
-    required double? budgetDeltaPp,
-    required double savingsRate,
-    required Color savingsColor,
-    required double savedAmount,
-    required double? savingsDeltaPp,
+    required double savingsPct,
+    required double monthSpent,
+    required double spentPct,
+    required double monthLeft,
+    required double leftPct,
+    required Color leftColor,
+    required bool hasIncome,
     required List nw,
   }) {
+    final t = AppLocalizations.of(context);
     final hasBudget = variableBudget > 0;
     return Container(
       clipBehavior: Clip.antiAlias,
@@ -354,20 +272,19 @@ class DashboardHomePage extends StatelessWidget {
             Expanded(
               child: _stripCell(
                 onTap: () => _push(context, const LifeExpensesPage()),
-                title: AppLocalizations.of(context).dashBudgetUsed,
-                bigValue: hasBudget ? '${(burn * 100).round()}%' : '—',
+                title: t.dashBudgetUsed,
+                bigValue: settings.formatCurrency(monthSpent),
                 barColor: burnColor,
                 barValue: burn,
-                captions: hasBudget
-                    ? [
-                        '${settings.formatCurrency(spent)} of '
-                            '${settings.formatCurrency(variableBudget)}',
-                        '$daysLeft days left',
-                      ]
-                    : const ['No budget set'],
-                // Budget: spending a smaller share than last month is good.
-                delta: _momDelta(
-                    value: budgetDeltaPp, unit: '%', goodWhenUp: false),
+                captions: [
+                  if (hasIncome) t.dashOfIncome(spentPct.round()),
+                  if (hasBudget)
+                    '${settings.formatCurrency(spent)} of '
+                        '${settings.formatCurrency(variableBudget)}'
+                  else
+                    'No budget set',
+                  if (hasBudget) '$daysLeft days left',
+                ],
               ),
             ),
             const VerticalDivider(width: 1, color: Color(0xFF2A2F3D)),
@@ -383,17 +300,15 @@ class DashboardHomePage extends StatelessWidget {
                             initialMetric: 'savings',
                           ),
                         ),
-                title: AppLocalizations.of(context).dashSavingsPlan,
-                bigValue: '${savingsRate.round()}%',
-                barColor: savingsColor,
-                barValue: savingsRate / 100,
+                title: t.dashLeftThisMonth,
+                titleColor: hasIncome ? leftColor : _muted,
+                bigValue: settings.formatCurrency(monthLeft),
+                barColor: leftColor,
+                barValue: leftPct / 100,
                 captions: [
-                  AppLocalizations.of(context)
-                      .dashPlanned(settings.formatCurrency(savedAmount)),
+                  if (hasIncome) t.dashOfIncome(leftPct.round()),
+                  t.dashSavingsTarget(savingsPct.round()),
                 ],
-                // Savings: a higher rate than last month is good.
-                delta: _momDelta(
-                    value: savingsDeltaPp, unit: '%', goodWhenUp: true),
               ),
             ),
           ],
@@ -409,7 +324,7 @@ class DashboardHomePage extends StatelessWidget {
     required Color barColor,
     required double barValue,
     required List<String> captions,
-    required Widget delta,
+    Color titleColor = _muted,
   }) {
     return InkWell(
       onTap: onTap,
@@ -420,8 +335,10 @@ class DashboardHomePage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(title,
-                style: const TextStyle(
-                    color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+                style: TextStyle(
+                    color: titleColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Text(bigValue,
                 style: const TextStyle(
@@ -445,41 +362,9 @@ class DashboardHomePage extends StatelessWidget {
                 valueColor: AlwaysStoppedAnimation<Color>(barColor),
               ),
             ),
-            const SizedBox(height: 8),
-            delta,
           ],
         ),
       ),
-    );
-  }
-
-  /// A "vs last mo: ±N{unit}" line; coloured green/red by whether the change
-  /// is good (direction depends on the metric), grey when ~flat.
-  Widget _momDelta({
-    required double? value,
-    required String unit,
-    required bool goodWhenUp,
-  }) {
-    if (value == null) return const SizedBox.shrink();
-    final up = value >= 0;
-    final flat = value.abs() < 0.5;
-    final good = goodWhenUp ? up : !up;
-    final color = flat ? _muted : (good ? _green : _red);
-    final sign = up ? '+' : '−';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text('vs last mo: ',
-            style: TextStyle(color: _muted, fontSize: 11)),
-        Text('$sign${value.abs().round()}$unit',
-            style: TextStyle(
-                color: color, fontSize: 11, fontWeight: FontWeight.w600)),
-        if (!flat) ...[
-          const SizedBox(width: 2),
-          Icon(up ? Icons.arrow_upward : Icons.arrow_downward,
-              color: color, size: 12),
-        ],
-      ],
     );
   }
 

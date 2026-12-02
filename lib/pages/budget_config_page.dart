@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
-import 'incomes_page.dart';
 import 'monthly_update_page.dart';
 import 'segmented_domain_page.dart';
 
@@ -401,22 +400,11 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
     );
   }
 
-  /// Static header actions for the embedded (segmented) view: edit income and
-  /// open the monthly update flow. Save stays in the body.
+  /// Static header actions for the embedded (segmented) view: open the
+  /// monthly update flow. Save stays in the body.
   @override
   List<Widget> buildSegmentActions(BuildContext context) {
     return [
-      IconButton(
-        icon: const Icon(Icons.payments_outlined, color: Color(0xFF4ECDC4)),
-        tooltip: 'Edit income',
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const IncomesPage()),
-          );
-          if (mounted) _loadPlanData();
-        },
-      ),
       IconButton(
         icon: const Icon(Icons.calendar_month, color: Color(0xFFFFB84D)),
         tooltip: 'Monthly Update',

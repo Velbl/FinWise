@@ -194,14 +194,14 @@ class _MainNavigationState extends State<MainNavigation> {
   Widget _buildGoalsTab() {
     final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
-      leftLabel: t.segGoals,
-      leftIcon: Icons.flag,
-      left: GoalsPage(key: _goalsKey, embedded: true),
-      leftKey: _goalsKey,
-      rightLabel: t.segLoans,
-      rightIcon: Icons.account_balance,
-      right: LoansPage(key: _loansKey, embedded: true),
-      rightKey: _loansKey,
+      leftLabel: t.segLoans,
+      leftIcon: Icons.account_balance,
+      left: LoansPage(key: _loansKey, embedded: true),
+      leftKey: _loansKey,
+      rightLabel: t.segGoals,
+      rightIcon: Icons.flag,
+      right: GoalsPage(key: _goalsKey, embedded: true),
+      rightKey: _goalsKey,
     );
   }
 
@@ -309,8 +309,8 @@ class _MainNavigationState extends State<MainNavigation> {
             ),
             _buildNavItem(
               index: _goalsIndex,
-              icon: Icons.flag,
-              label: t.navGoals,
+              icon: Icons.account_balance,
+              label: t.navLoans,
             ),
             _buildNavItem(
               index: _investIndex,
