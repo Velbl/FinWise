@@ -10,6 +10,8 @@ class GoogleDriveService {
 
   final GoogleAuthService _authService = GoogleAuthService();
 
+  /// Folder that holds the spreadsheet the app creates for a new user.
+  static const String appFolder = 'FinWise';
   static const String loanFolder = 'Loan Offers';
   static const String taxFolder = 'Tax documents';
   static const String excelMimeType =
@@ -25,8 +27,8 @@ class GoogleDriveService {
 
   /// Create or get a folder in Google Drive.
   ///
-  /// drive.readonly lists every folder with that name, but drive.file can
-  /// only write into ones this app created, so others are skipped.
+  /// With only the drive.file scope the list holds folders this app created;
+  /// the isAppAuthorized check skips any other folder of the same name.
   Future<String> _getOrCreateFolder(drive.DriveApi api, String name) async {
     final existing = await api.files.list(
       q: "name='$name' and "
@@ -48,6 +50,31 @@ class GoogleDriveService {
     final id = created.id;
     if (id == null) throw Exception('Failed to create $name folder');
     return id;
+  }
+
+  /// Move [fileId] (created by this app) into the [folder] folder, creating
+  /// the folder when needed. Returns false on failure: the file then stays
+  /// where it was and still works.
+  Future<bool> moveIntoFolder(String fileId, String folder) async {
+    try {
+      final api = await _driveApi();
+      final folderId = await _getOrCreateFolder(api, folder);
+      final file =
+          await api.files.get(fileId, $fields: 'parents') as drive.File;
+      final parents = (file.parents ?? const <String>[])
+          .where((p) => p != folderId)
+          .join(',');
+      await api.files.update(
+        drive.File(),
+        fileId,
+        addParents: folderId,
+        removeParents: parents.isEmpty ? null : parents,
+      );
+      return true;
+    } catch (e) {
+      debugPrint('GoogleDriveService: moving $fileId to $folder failed: $e');
+      return false;
+    }
   }
 
   /// Upload Excel file to Google Drive in "Loan Offers" folder

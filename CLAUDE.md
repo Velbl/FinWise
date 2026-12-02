@@ -63,7 +63,8 @@ pages / widgets ── FinanceDataProvider (cache) ──┐
 - `SheetsClient` caches the spreadsheet ID and named ranges for the process lifetime. Call `invalidate()` whenever the active sheet can change; `batchUpdate()` already drops cached named ranges.
 - `SheetsClient` calls catch API errors and return `null`/`false` (logged with `debugPrint`). Callers must check results — failures don't throw. The exceptions are `discoverSpreadsheetOrThrow()` and `compatibility()`, used at login where a network error must not look like "no sheet" or "legacy sheet".
 - **Sign-out** goes through `FinanceRepository.signOut()`: it clears caches and bumps `GoogleAuthService.sessionEpoch`, which re-keys the app root (fresh provider and navigation stack). New per-account state must be cleared there too.
-- **Discovery:** Drive files whose name contains "FinWise", excluding names containing `archive`, `preview` or `migrat`; an exact "FinWise" wins, else the oldest match. Titles are therefore load-bearing.
+- **Discovery:** Drive files whose name contains "FinWise", excluding names containing `archive`, `preview` or `migrat`; an exact "FinWise" wins, else the oldest match. Titles are therefore load-bearing. The only Drive scope is `drive.file`, so discovery sees only files the app created; a new user's sheet is moved into a `FinWise` folder.
+- **Web distribution:** `.github/workflows/pages.yml` deploys the web build to GitHub Pages (`/FinWise/` base href) on push to master; testers need no allow-list because the scopes are non-sensitive. Don't add sensitive/restricted scopes (`spreadsheets`, `drive`, `drive.readonly`): they would require Google verification. Setup in `WEB_AUTH_SETUP.md`.
 
 **Data-access rule:** UI code (pages, provider) reads and writes financial data only through `FinanceRepository`. Domain services address the sheet exclusively through named ranges (`SheetsClient.namedRange`, then `NamedRangeLocation.a1` for sub-ranges) and write only INPUT-role columns — never literal A1 anchors, never FORMULA columns. Exceptions: `LiveMonth` formulas (some cells are addressed directly), the ticker probe in `Contributions!N1`, and the app-managed Realized Profit column.
 
@@ -106,7 +107,7 @@ lib/
 │   ├── tax/                       # IBKR CSV import, NBS rates, capital gains, dividends,
 │   │                              #   PPDG-3R and PP OPO XML
 │   ├── app_settings_service.dart  # currency, language, hide-values (ChangeNotifier)
-│   ├── google_auth_service.dart   # OAuth (email, spreadsheets, drive.readonly, drive.file)
+│   ├── google_auth_service.dart   # OAuth (email, drive.file only: no verification needed)
 │   ├── google_drive_service.dart  # Drive uploads (loan export, tax documents)
 │   ├── loan_export_service.dart   # loan calculator Excel export
 │   └── google_sheets_service.dart # legacy v2026.2 reader; migration ONLY
@@ -168,6 +169,8 @@ Migration copies into a fresh template, verifies counts and totals, then renames
 ## Known Limitations
 
 - No offline mode; only the in-memory provider cache.
+- `drive.file` can't see sheets the app didn't create: a hand-made copy of the public template, or a v2026.2 sheet from outside the app (its migration can't find it).
+- Web sign-in uses google_sign_in 6; a page reload may require signing in again.
 - Tax: no options, short sales, splits, carried losses or interest income. Dividends (PP OPO) are read from the CSV each time and never stored; interest of late returns stays 0, and a currency without an NBS rate uses the statement's rate. The PPDG-3R XML follows ibkr-porez (see `THIRD_PARTY_NOTICES.md`) except that 10-year-exempt entries are left out of the totals, and late returns get `VrstaPrijave` 3. Document numbers name the IBKR statement of each trade (`<account>_<year>_IBKR_H<half>`, account from the tax profile); part 8 lists them as placeholders, and the PDFs must be uploaded on ePorezi by hand.
 - Personal tax data lives only in `flutter_secure_storage` (`TaxProfileStore`), never in the sheet.
 - The template's currency number formats are hardcoded to €.

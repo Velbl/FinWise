@@ -9,11 +9,13 @@ class GoogleAuthService {
   GoogleAuthService._internal();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
+    // Only non-sensitive scopes, so the OAuth app can be published without
+    // Google verification or a test-user list. drive.file covers the Sheets
+    // and Drive calls on files this app created (the FinWise sheet, its
+    // backups and exports), and discovery sees only those files.
     scopes: [
       'email',
-      'https://www.googleapis.com/auth/spreadsheets', // read/write + create spreadsheets by id
-      'https://www.googleapis.com/auth/drive.readonly', // search/list to discover an existing FinWise spreadsheet (drive.file only sees app-created files)
-      'https://www.googleapis.com/auth/drive.file', // create loan-export files (drive.readonly can't write)
+      'https://www.googleapis.com/auth/drive.file',
     ],
     clientId:
         '24927221679-3qeujdhrass7sh5gf3fr0c44fvvoft6i.apps.googleusercontent.com',

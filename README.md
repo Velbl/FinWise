@@ -26,8 +26,9 @@ works on its own, and the app reads and edits it.
 
 ## Privacy
 
-- Signs in with Google and asks for `email`, `spreadsheets`, `drive.readonly`
-  (to find the sheet) and `drive.file` (to create exports).
+- Signs in with Google and asks only for `email` and `drive.file`: the app sees
+  only the files it creates (the FinWise sheet in a `FinWise` folder, and
+  exports), nothing else in Drive.
 - Financial data is kept in the user's spreadsheet. Only preferences are stored
   on the device.
 - Data for the tax return is kept in the device's secure storage and deleted on

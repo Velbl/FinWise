@@ -14,11 +14,14 @@ OAuth consent screen in the Google Cloud project:
 | Scope | Why |
 |---|---|
 | `email` | identify the user |
-| `spreadsheets` | read/write the FinWise sheet |
-| `drive.readonly` | find an existing FinWise sheet |
-| `drive.file` | create export files (`drive.readonly` can't write) |
+| `drive.file` | create, find, read and write the files the app created: the FinWise sheet, its backups and the exports |
 
-Users who signed in before `drive.file` was added must consent again. If an
+Both scopes are non-sensitive, so the consent screen can be published without
+Google verification (see `WEB_AUTH_SETUP.md`). `drive.file` doesn't see files the
+app didn't create: a sheet copied by hand from the public template, or a
+v2026.2 sheet made outside the app, is invisible to it.
+
+Users who consented to an older scope set must consent again. If an
 export still fails with "insufficient permissions", use **Settings → Sign out**
 and sign in again; if needed, remove FinWise at
 <https://myaccount.google.com/permissions> first.

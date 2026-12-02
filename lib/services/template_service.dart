@@ -6,6 +6,7 @@ import 'domain/live_month.dart';
 import 'domain/sheet_values.dart' show dateOut;
 import 'domain/upgrade_plan.dart';
 import 'google_auth_service.dart';
+import 'google_drive_service.dart';
 import 'sheet_schema.dart';
 import 'sheets_client.dart';
 
@@ -188,7 +189,9 @@ class TemplateService {
     final existing = await SheetsClient().discoverSpreadsheetOrThrow();
     if (existing != null) return false;
 
-    await generateTemplate(title: 'FinWise');
+    final id = await generateTemplate(title: 'FinWise');
+    // Keep the user's Drive tidy; a failed move leaves the sheet in the root.
+    await GoogleDriveService().moveIntoFolder(id, GoogleDriveService.appFolder);
     // Discovery cached a null result for the brand-new user; clear it so the
     // freshly created sheet is picked up.
     SheetsClient().invalidate();

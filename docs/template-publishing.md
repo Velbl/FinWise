@@ -35,6 +35,9 @@ Net Worth A2 and Budget A2 to the release month before sharing.
 - Distribute the **"Make a copy"** link: take the normal URL and replace the
   trailing `/edit...` with **`/copy`**. Viewers get their own editable copy,
   your master stays read-only.
+- A copy made this way is **not visible to the app**: it holds only the
+  `drive.file` scope, which covers files the app created. App users should let
+  the app create their sheet at first sign-in instead.
 
 ## 4. Known limitations (document these for users)
 - **GOOGLEFINANCE freezes on Excel download.** Live prices work in Google
