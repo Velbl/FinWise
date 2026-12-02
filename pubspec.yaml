@@ -18,7 +18,7 @@ dependencies:
   google_sign_in: ^6.1.5
   googleapis: ^11.4.0
   googleapis_auth: ^1.4.1
-  http: ^1.1.0
+  http: ^1.6.0
   extension_google_sign_in_as_googleapis_auth: ^2.0.12
   fl_chart: ^0.66.0
   intl: ^0.20.2
