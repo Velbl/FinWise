@@ -52,8 +52,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         provider.invalidateLoans();
         await provider.loadLoans(forceRefresh: true);
 
-        if (mounted) {
-        }
+        if (mounted) {}
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -587,7 +586,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 final success = await _sheetsService.deleteLoan(_loan);
 
                 if (success && mounted) {
-
                   final provider = context.read<FinanceDataProvider>();
                   provider.invalidateLoans();
                   provider.invalidateFixedExpenses();

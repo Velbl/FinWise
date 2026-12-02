@@ -41,7 +41,8 @@ void main() {
     test('parses profit percent with a comma decimal separator', () {
       // Unlike the amount columns, the profit column treats ',' as a
       // decimal separator (European locale).
-      final summary = PortfolioSummary.fromRow(['x', '0', '100', '120', '20,5%']);
+      final summary =
+          PortfolioSummary.fromRow(['x', '0', '100', '120', '20,5%']);
 
       expect(summary.profitPercent, 20.5);
     });

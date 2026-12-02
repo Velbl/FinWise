@@ -43,8 +43,7 @@ CategoryProblem? checkCategoryName(
 }
 
 /// Positions of the rows whose [column] holds [name].
-List<int> rowsWithCategory(
-        List<List<dynamic>> rows, int column, String name) =>
+List<int> rowsWithCategory(List<List<dynamic>> rows, int column, String name) =>
     [
       for (var i = 0; i < rows.length; i++)
         if (sameCategory(asText(cellAt(rows[i], column)), name)) i,
@@ -116,7 +115,8 @@ class CategoriesService {
     final amountColumn = kind == CategoryKind.spending ? 3 : 1;
     return CategoryUsage(
       used.length,
-      used.fold(0, (sum, i) => sum + (asDouble(cellAt(rows[i], amountColumn)) ?? 0)),
+      used.fold(
+          0, (sum, i) => sum + (asDouble(cellAt(rows[i], amountColumn)) ?? 0)),
     );
   }
 

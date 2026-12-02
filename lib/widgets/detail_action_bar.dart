@@ -58,7 +58,8 @@ class DetailActionBar extends StatelessWidget {
                 width: double.infinity,
                 child: TextButton.icon(
                   onPressed: destructive.onTap,
-                  icon: Icon(destructive.icon, size: 18, color: destructive.color),
+                  icon: Icon(destructive.icon,
+                      size: 18, color: destructive.color),
                   label: Text(
                     destructive.label,
                     style: TextStyle(
@@ -82,8 +83,7 @@ class DetailActionBar extends StatelessWidget {
         foregroundColor: action.color,
         side: BorderSide(color: action.color.withValues(alpha: 0.5)),
         padding: const EdgeInsets.symmetric(vertical: 12),
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,

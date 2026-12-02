@@ -936,8 +936,7 @@ class _PlanTabState extends State<_PlanTab> {
       _recalculatePlan();
     });
     await _savePlanData();
-    if (mounted) {
-    }
+    if (mounted) {}
   }
 
   Future<void> _showConfigurator() async {

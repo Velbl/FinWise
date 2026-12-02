@@ -75,8 +75,8 @@ void main() {
       expect(scenario.payments.last.remainingBalance, closeTo(0, 0.01));
 
       // Total principal across the schedule equals the loan amount.
-      final totalPrincipal = scenario.payments
-          .fold<double>(0, (sum, p) => sum + p.principal);
+      final totalPrincipal =
+          scenario.payments.fold<double>(0, (sum, p) => sum + p.principal);
       expect(totalPrincipal, closeTo(10000, 0.01));
 
       // Interest accrues on a declining balance, so it must shrink.

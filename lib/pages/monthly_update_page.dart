@@ -440,8 +440,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
   Widget _field(String label, TextEditingController controller) => TextField(
         controller: controller,
         enabled: !_isProcessing,
-        keyboardType: const TextInputType.numberWithOptions(
-            decimal: true, signed: true),
+        keyboardType:
+            const TextInputType.numberWithOptions(decimal: true, signed: true),
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           labelText: label,

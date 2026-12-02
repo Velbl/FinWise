@@ -174,8 +174,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     });
 
     // Show "Saving..." snackbar immediately
-    if (mounted) {
-    }
+    if (mounted) {}
 
     // Save in background without blocking UI
     try {
