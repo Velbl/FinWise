@@ -14,7 +14,7 @@ Three independent version numbers — don't confuse them:
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
 | Published template | `TemplateService.templateVersion` | `2026.6.1` |
-| App package | `pubspec.yaml` | `0.0.1+1` (git branches are `dev-v2026.x`) |
+| App package | `pubspec.yaml` | `1.0.0+2` (tags `vX.Y.Z`; bump the build number after `+` on every install) |
 
 Docs:
 
