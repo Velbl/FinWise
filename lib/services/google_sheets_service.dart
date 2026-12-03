@@ -1105,7 +1105,6 @@ class GoogleSheetsService {
             targetDate: targetDate,
             monthsLeft: monthsLeft,
             monthlyPayment: monthlyPayment,
-            interestRate: rate,
             outstandingBalance: outstanding,
             totalPaymentsMade: totalPaid,
             completedFromExcel: completedPercentage,

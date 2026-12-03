@@ -11,6 +11,22 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.7.0 — loan installment, fixed locale
+- Loans: column C is the **Installment** (a fixed monthly payment, currency)
+  instead of Interest Rate %. With an installment, Months Left (E) =
+  outstanding ÷ installment, rounded up, and Monthly Payment (H) = the
+  installment (at most what is still owed); without one both follow the
+  Target Payoff Date (D) as before. H no longer errors when D is empty.
+- New sheets are created with the **en_GB** locale. The app writes formulas
+  in English syntax, which a decimal-comma locale (e.g. Serbian) can't
+  parse: every formula of such a sheet was `#ERROR!`. A sheet created that
+  way can't be repaired in place; delete (or rename to "… archive") it in
+  Drive and sign in again to get a new one.
+- In-place upgrade (minTemplateVersion 2026.7.0): sheets from 2026.6.x get
+  a backup, then C1 header, C cleared (the old interest rates would read as
+  installments), C formatted as currency and E/H rewritten. Older sheets
+  run the 2026.6 upgrade first, in the same pass.
+
 ## 2026.6.1 — net worth without loans, fixed budget, red sales
 - Net Worth (H) = Savings + Portfolio + Assets. Loans (I) stay beside it
   but are no longer subtracted: monthly loan payments already reduce

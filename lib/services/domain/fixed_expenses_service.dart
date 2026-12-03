@@ -96,13 +96,4 @@ class FixedExpensesService {
       data,
     );
   }
-
-  Future<bool> deleteFixedExpenseRow(String name) async {
-    final expenses = await fetchFixedExpensesFromFinances();
-    final descriptions = await fetchFixedExpenseDescriptions();
-    if (expenses == null || descriptions == null) return false;
-    expenses.remove(name);
-    // Auto rows are preserved by updateFixedExpensesInFinances regardless.
-    return updateFixedExpensesInFinances(expenses, descriptions: descriptions);
-  }
 }

@@ -356,6 +356,16 @@ class AppLocalizationsSr extends AppLocalizations {
       'Prihod nije sačuvan — možete ga podesiti kasnije.';
 
   @override
+  String get onboardLanguageLabel => 'Jezik';
+
+  @override
+  String get onboardCurrencyLabel => 'Valuta';
+
+  @override
+  String get onboardCurrencyHint =>
+      'Aplikacija prikazuje iznose u ovoj valuti. Možete je promeniti kasnije u podešavanjima.';
+
+  @override
   String get onboardBudgetTitle => 'Vaš budžet je spreman';
 
   @override
@@ -1018,4 +1028,30 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get projActual => 'Ostvareno';
+
+  @override
+  String get loanTermLabel => 'Rok otplate';
+
+  @override
+  String get loanTermInstallment => 'Rata';
+
+  @override
+  String get loanTermEndDate => 'Datum kraja';
+
+  @override
+  String get loanTermMonths => 'Meseci';
+
+  @override
+  String get loanInstallmentLabel => 'Mesečna rata';
+
+  @override
+  String get loanEndDatePick => 'Mesec poslednje rate';
+
+  @override
+  String get loanMonthsLabel => 'Broj meseci';
+
+  @override
+  String loanTermPreview(int months, String date) {
+    return '$months meseci · otplaćeno $date';
+  }
 }

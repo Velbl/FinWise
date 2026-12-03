@@ -132,6 +132,9 @@
   "onboardIncomeBody": "Ovo određuje vaš budžet i ciljeve štednje. Možete ga promeniti kad god vam se prihod promeni.",
   "onboardIncomeLabel": "Mesečni prihod",
   "onboardIncomeError": "Prihod nije sačuvan — možete ga podesiti kasnije.",
+  "onboardLanguageLabel": "Jezik",
+  "onboardCurrencyLabel": "Valuta",
+  "onboardCurrencyHint": "Aplikacija prikazuje iznose u ovoj valuti. Možete je promeniti kasnije u podešavanjima.",
   "onboardBudgetTitle": "Vaš budžet je spreman",
   "onboardBudgetBody": "FinWise vam je postavio razuman budžet. Pregledajte i prilagodite koliko ide na štednju, ulaganja i troškove — ili zadržite podrazumevane vrednosti i podesite kasnije u kartici Budžet.",
   "onboardReviewBudget": "Pregledaj i prilagodi budžet",
@@ -310,5 +313,13 @@
   "@spendingOverPlan": {"placeholders":{"plan":{"type":"String"},"over":{"type":"String"}}},
   "projCalculator": "Kalkulator",
   "projPlan": "Plan",
-  "projActual": "Ostvareno"
+  "projActual": "Ostvareno",
+  "loanTermLabel": "Rok otplate",
+  "loanTermInstallment": "Rata",
+  "loanTermEndDate": "Datum kraja",
+  "loanTermMonths": "Meseci",
+  "loanInstallmentLabel": "Mesečna rata",
+  "loanEndDatePick": "Mesec poslednje rate",
+  "loanMonthsLabel": "Broj meseci",
+  "loanTermPreview": "{months} meseci · otplaćeno {date}"
 }

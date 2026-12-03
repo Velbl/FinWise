@@ -493,8 +493,8 @@ class _PortfolioPageState extends State<PortfolioPage>
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: _cardColor,
           title: const Text(
             'Edit Investment',
@@ -542,7 +542,7 @@ class _PortfolioPageState extends State<PortfolioPage>
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text(
                 'Cancel',
                 style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -554,7 +554,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                 final balance = double.tryParse(balanceController.text.trim());
 
                 if (name.isNotEmpty && balance != null && balance >= 0) {
-                  Navigator.pop(context);
+                  Navigator.pop(dialogContext);
 
                   if (mounted) {}
 
@@ -570,8 +570,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                     final provider = context.read<FinanceDataProvider>();
                     provider.invalidatePortfolio();
                     await _loadPortfolioData();
-
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -597,7 +595,8 @@ class _PortfolioPageState extends State<PortfolioPage>
   void _showDeleteConfirmationDialog(PortfolioInvestment investment) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      // `context` below is the page's: the dialog's is gone once it closes.
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: _cardColor,
         title: const Text(
           'Delete Investment',
@@ -609,7 +608,7 @@ class _PortfolioPageState extends State<PortfolioPage>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text(
               'Cancel',
               style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -617,9 +616,7 @@ class _PortfolioPageState extends State<PortfolioPage>
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
-
-              if (mounted) {}
+              Navigator.pop(dialogContext);
 
               final success = await _sheetsService.deleteInvestment(investment);
 
@@ -627,8 +624,6 @@ class _PortfolioPageState extends State<PortfolioPage>
                 final provider = context.read<FinanceDataProvider>();
                 provider.invalidatePortfolio();
                 await _loadPortfolioData();
-
-                ScaffoldMessenger.of(context).hideCurrentSnackBar();
               } else if (mounted) {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(

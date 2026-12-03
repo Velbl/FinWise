@@ -728,6 +728,24 @@ abstract class AppLocalizations {
   /// **'Could not save income — you can set it later.'**
   String get onboardIncomeError;
 
+  /// No description provided for @onboardLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get onboardLanguageLabel;
+
+  /// No description provided for @onboardCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get onboardCurrencyLabel;
+
+  /// No description provided for @onboardCurrencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app shows amounts in this currency. You can change it later in settings.'**
+  String get onboardCurrencyHint;
+
   /// No description provided for @onboardBudgetTitle.
   ///
   /// In en, this message translates to:
@@ -1741,6 +1759,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Actual'**
   String get projActual;
+
+  /// No description provided for @loanTermLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repayment term'**
+  String get loanTermLabel;
+
+  /// No description provided for @loanTermInstallment.
+  ///
+  /// In en, this message translates to:
+  /// **'Installment'**
+  String get loanTermInstallment;
+
+  /// No description provided for @loanTermEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End date'**
+  String get loanTermEndDate;
+
+  /// No description provided for @loanTermMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get loanTermMonths;
+
+  /// No description provided for @loanInstallmentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly installment'**
+  String get loanInstallmentLabel;
+
+  /// No description provided for @loanEndDatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Month of the last installment'**
+  String get loanEndDatePick;
+
+  /// No description provided for @loanMonthsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of months'**
+  String get loanMonthsLabel;
+
+  /// No description provided for @loanTermPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months · paid off {date}'**
+  String loanTermPreview(int months, String date);
 }
 
 class _AppLocalizationsDelegate

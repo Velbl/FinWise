@@ -355,6 +355,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save income — you can set it later.';
 
   @override
+  String get onboardLanguageLabel => 'Language';
+
+  @override
+  String get onboardCurrencyLabel => 'Currency';
+
+  @override
+  String get onboardCurrencyHint =>
+      'The app shows amounts in this currency. You can change it later in settings.';
+
+  @override
   String get onboardBudgetTitle => 'Your budget is ready';
 
   @override
@@ -1012,4 +1022,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get projActual => 'Actual';
+
+  @override
+  String get loanTermLabel => 'Repayment term';
+
+  @override
+  String get loanTermInstallment => 'Installment';
+
+  @override
+  String get loanTermEndDate => 'End date';
+
+  @override
+  String get loanTermMonths => 'Months';
+
+  @override
+  String get loanInstallmentLabel => 'Monthly installment';
+
+  @override
+  String get loanEndDatePick => 'Month of the last installment';
+
+  @override
+  String get loanMonthsLabel => 'Number of months';
+
+  @override
+  String loanTermPreview(int months, String date) {
+    return '$months months · paid off $date';
+  }
 }

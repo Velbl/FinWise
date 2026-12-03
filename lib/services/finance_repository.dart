@@ -226,9 +226,6 @@ class FinanceRepository {
       _fixedExpenses.updateFixedExpensesInFinances(expenses,
           descriptions: descriptions);
 
-  Future<bool> deleteFixedExpenseRow(String name) =>
-      _fixedExpenses.deleteFixedExpenseRow(name);
-
   // -------------------------------------------------------------------
   // Goals
   // -------------------------------------------------------------------

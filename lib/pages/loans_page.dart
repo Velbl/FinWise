@@ -5,7 +5,8 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
-import '../utils/month_date.dart';
+import '../utils/amount_input.dart';
+import '../widgets/loan_term_fields.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
 import 'loan_detail_page.dart';
@@ -160,197 +161,143 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     }
   }
 
-  void _addLoan() {
+  Future<void> _addLoan() async {
     final nameController = TextEditingController();
     final principalController = TextEditingController();
-    final monthsController = TextEditingController();
-    final rateController = TextEditingController();
-    DateTime? selectedDate;
+    var term = const LoanTerm();
 
-    showDialog(
+    // The dialog only builds the loan; the write uses this page's context
+    // (the dialog's is gone once it closes).
+    final newLoan = await showDialog<Loan>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          backgroundColor: const Color(0xFF1E2432),
-          title: const Text(
-            'Add New Loan',
-            style: TextStyle(color: Colors.white),
-          ),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Loan Name',
-                    hintText: 'e.g., Home Loan, Car Loan',
-                    hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide:
-                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: principalController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: 'Principal Amount (Total Loan)',
-                    hintText: 'Original loan amount',
-                    hintStyle:
-                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    prefixText: '${_getCurrencySymbol()} ',
-                    prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
-                    enabledBorder: const UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                    ),
-                    focusedBorder: const UnderlineInputBorder(
-                      borderSide:
-                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          final principal = parseAmount(principalController.text);
+          final principalInEur = principal != null && principal > 0
+              ? AppSettingsService().convertToEur(principal)
+              : null;
+          final name = nameController.text.trim();
+          final canAdd =
+              name.isNotEmpty && principalInEur != null && term.isComplete;
+
+          return AlertDialog(
+            backgroundColor: const Color(0xFF1E2432),
+            title: const Text(
+              'Add New Loan',
+              style: TextStyle(color: Colors.white),
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameController,
+                    style: const TextStyle(color: Colors.white),
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: const InputDecoration(
+                      labelText: 'Loan Name',
+                      hintText: 'e.g., Home Loan, Car Loan',
+                      hintStyle:
+                          TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                      labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                      enabledBorder: UnderlineInputBorder(
+                        borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                      ),
+                      focusedBorder: UnderlineInputBorder(
+                        borderSide:
+                            BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: monthsController,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Number of months to pay off',
-                    hintText: 'e.g., 24 for a 2-year plan',
-                    hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixText: 'months',
-                    suffixStyle: TextStyle(color: Color(0xFFFF6B6B)),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide:
-                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: principalController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    onChanged: (_) => setDialogState(() {}),
+                    decoration: InputDecoration(
+                      labelText: 'Principal Amount (Total Loan)',
+                      hintText: 'Original loan amount',
+                      hintStyle: const TextStyle(
+                          color: Color(0xFF6B7280), fontSize: 12),
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      prefixText: '${_getCurrencySymbol()} ',
+                      prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                      enabledBorder: const UnderlineInputBorder(
+                        borderSide: BorderSide(color: Color(0xFFFF6B6B)),
+                      ),
+                      focusedBorder: const UnderlineInputBorder(
+                        borderSide:
+                            BorderSide(color: Color(0xFFFF6B6B), width: 2),
+                      ),
                     ),
                   ),
-                  onChanged: (value) {
-                    final months = int.tryParse(value.trim());
-                    setDialogState(() {
-                      selectedDate = (months != null && months > 0)
-                          ? dateFromMonths(months)
-                          : null;
-                    });
-                  },
+                  const SizedBox(height: 20),
+                  LoanTermFields(
+                    outstanding: principalInEur ?? 0,
+                    onChanged: (value) => setDialogState(() => term = value),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text(
+                  'Cancel',
+                  style: TextStyle(color: Color(0xFF9CA3AF)),
                 ),
-                if (selectedDate != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Payoff target: ${monthYearLabel(selectedDate!)}',
-                        style: const TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontSize: 12,
+              ),
+              TextButton(
+                onPressed: !canAdd
+                    ? null
+                    : () => Navigator.pop(
+                          dialogContext,
+                          Loan(
+                            id: '${name}_${DateTime.now().millisecondsSinceEpoch}',
+                            name: name,
+                            principalAmount: principalInEur,
+                            targetDate: term.targetDate,
+                            installment: term.installment,
+                            monthlyPayment: term.installment ?? 0.0,
+                            outstandingBalance: principalInEur,
+                            totalPaymentsMade: 0.0,
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: rateController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Interest Rate (% per year)',
-                    hintText: 'Annual interest rate (enter 0 if none)',
-                    hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixText: '%',
-                    suffixStyle: TextStyle(color: Color(0xFFFF6B6B)),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide:
-                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                    ),
+                child: Text(
+                  'Add',
+                  style: TextStyle(
+                    color: canAdd
+                        ? const Color(0xFFFF6B6B)
+                        : const Color(0xFF6B7280),
                   ),
                 ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
               ),
-            ),
-            TextButton(
-              onPressed: () async {
-                final name = nameController.text.trim();
-                final principal =
-                    double.tryParse(principalController.text.trim());
-                final rate = double.tryParse(rateController.text.trim());
-
-                if (name.isNotEmpty && principal != null && principal > 0) {
-                  final settings = AppSettingsService();
-                  final principalInEur = settings.convertToEur(principal);
-
-                  final newLoan = Loan(
-                    id: '${name}_${DateTime.now().millisecondsSinceEpoch}',
-                    name: name,
-                    principalAmount: principalInEur,
-                    targetDate: selectedDate,
-                    monthlyPayment: 0.0,
-                    interestRate: rate ?? 0,
-                    outstandingBalance: principalInEur,
-                    totalPaymentsMade: 0.0,
-                  );
-
-                  Navigator.pop(context);
-
-                  // Use insertDimension to add row properly within the table
-                  final success = await _sheetsService.addLoan(newLoan);
-
-                  if (success && mounted) {
-                    // Refresh the loans list
-                    final provider = context.read<FinanceDataProvider>();
-                    provider.invalidateLoans();
-                    provider.invalidateFixedExpenses();
-                    await _loadLoans();
-                  } else if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to add loan'),
-                        backgroundColor: Color(0xFFFF6B6B),
-                      ),
-                    );
-                  }
-                }
-              },
-              child: const Text(
-                'Add',
-                style: TextStyle(color: Color(0xFFFF6B6B)),
-              ),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
+    nameController.dispose();
+    principalController.dispose();
+    if (newLoan == null || !mounted) return;
+
+    final provider = context.read<FinanceDataProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final success = await _sheetsService.addLoan(newLoan);
+    if (success) {
+      provider.invalidateLoans();
+      provider.invalidateFixedExpenses();
+      if (mounted) await _loadLoans();
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Failed to add loan'),
+          backgroundColor: Color(0xFFFF6B6B),
+        ),
+      );
+    }
   }
 
   void _showSortDialog() {

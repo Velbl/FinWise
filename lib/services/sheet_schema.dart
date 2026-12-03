@@ -137,9 +137,17 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.6.0';
+  static const String minTemplateVersion = '2026.7.0';
 
-  static bool isTemplateCurrent(String? templateVersion) {
+  /// First template with the live open month (the large in-place upgrade).
+  static const String liveMonthTemplateVersion = '2026.6.0';
+
+  static bool isTemplateCurrent(String? templateVersion) =>
+      templateAtLeast(templateVersion, minTemplateVersion);
+
+  /// Whether [templateVersion] (MAJOR.MINOR.PATCH) is [minimum] or newer.
+  /// A missing or malformed version is never new enough.
+  static bool templateAtLeast(String? templateVersion, String minimum) {
     List<int>? parts(String? v) {
       final numbers = (v ?? '').trim().split('.').map(int.tryParse).toList();
       if (numbers.length != 3 || numbers.contains(null)) return null;
@@ -148,9 +156,9 @@ class SheetSchema {
 
     final actual = parts(templateVersion);
     if (actual == null) return false;
-    final minimum = parts(minTemplateVersion)!;
+    final min = parts(minimum)!;
     for (var i = 0; i < 3; i++) {
-      if (actual[i] != minimum[i]) return actual[i] > minimum[i];
+      if (actual[i] != min[i]) return actual[i] > min[i];
     }
     return true;
   }
@@ -329,16 +337,21 @@ class SheetSchema {
     columns: [
       ColumnSpec(0, 'Name', CellRole.input, CellFormat.text),
       ColumnSpec(1, 'Principal', CellRole.input, CellFormat.currency),
-      ColumnSpec(2, 'Interest Rate %', CellRole.input, CellFormat.percent),
+      // Optional fixed monthly installment. When set it drives Months Left
+      // and Monthly Payment; otherwise they follow the Target Payoff Date.
+      // Template 2026.7.0; older sheets had Interest Rate % here.
+      ColumnSpec(2, 'Installment', CellRole.input, CellFormat.currency),
       ColumnSpec(3, 'Target Payoff Date', CellRole.input, CellFormat.date),
       ColumnSpec(4, 'Months Left', CellRole.formula, CellFormat.integer,
-          formulaTemplate:
-              '=IF(D{row}="","",MAX(0,DATEDIF(TODAY(),D{row},"M")))'),
+          formulaTemplate: '=IF(C{row}>0,IF(G{row}<=0,0,'
+              'ROUNDUP(G{row}/C{row},0)),IF(D{row}="","",'
+              'MAX(0,DATEDIF(TODAY(),D{row},"M"))))'),
       ColumnSpec(5, 'Total Paid', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Outstanding', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=B{row}-F{row}'),
       ColumnSpec(7, 'Monthly Payment', CellRole.formula, CellFormat.currency,
-          formulaTemplate: '=IF(E{row}>0,G{row}/E{row},0)'),
+          formulaTemplate: '=IF(C{row}>0,MIN(C{row},MAX(0,G{row})),'
+              'IF(N(E{row})>0,G{row}/E{row},0))'),
       ColumnSpec(8, 'Progress %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=IF(B{row}>0,F{row}/B{row}*100,0)'),
     ],

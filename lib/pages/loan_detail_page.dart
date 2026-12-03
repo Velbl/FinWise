@@ -7,8 +7,9 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../l10n/app_localizations.dart';
 import '../models/loan.dart';
-import '../utils/month_date.dart';
+import '../utils/amount_input.dart';
 import '../widgets/detail_action_bar.dart';
+import '../widgets/loan_term_fields.dart';
 import '../widgets/loan_what_if_card.dart';
 import '../widgets/settings_button.dart';
 
@@ -87,16 +88,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     final principalController = TextEditingController(
       text: settings.convertFromEur(_loan.principalAmount).toStringAsFixed(2),
     );
-    final monthsController = TextEditingController(
-      text: _loan.targetDate != null ? '${_loan.monthsUntilTarget}' : '',
-    );
-    final rateController = TextEditingController(
-      text: _loan.interestRate.toStringAsFixed(2),
-    );
     final totalPaidController = TextEditingController(
       text: settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2),
     );
-    DateTime? selectedDate = _loan.targetDate;
+    var term = LoanTerm(
+      installment: _loan.installment,
+      targetDate: _loan.installment == null ? _loan.targetDate : null,
+    );
 
     showDialog(
       context: context,
@@ -185,68 +183,10 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextField(
-                  controller: monthsController,
-                  keyboardType: TextInputType.number,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Months left to pay off',
-                    hintText: 'e.g., 18',
-                    hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixText: 'months',
-                    suffixStyle: TextStyle(color: Color(0xFFFF6B6B)),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide:
-                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                    ),
-                  ),
-                  onChanged: (value) {
-                    final months = int.tryParse(value.trim());
-                    setDialogState(() {
-                      selectedDate = (months != null && months > 0)
-                          ? dateFromMonths(months)
-                          : null;
-                    });
-                  },
-                ),
-                if (selectedDate != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        'Payoff target: ${monthYearLabel(selectedDate!)}',
-                        style: const TextStyle(
-                          color: Color(0xFF9CA3AF),
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: rateController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Interest Rate (%)',
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixText: '%',
-                    suffixStyle: TextStyle(color: Color(0xFFFF6B6B)),
-                    enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Color(0xFFFF6B6B)),
-                    ),
-                    focusedBorder: UnderlineInputBorder(
-                      borderSide:
-                          BorderSide(color: Color(0xFFFF6B6B), width: 2),
-                    ),
-                  ),
+                LoanTermFields(
+                  initial: _loan,
+                  outstanding: _loan.outstandingBalance,
+                  onChanged: (value) => term = value,
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -285,26 +225,27 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
             TextButton(
               onPressed: () async {
                 final name = nameController.text.trim();
-                final principal =
-                    double.tryParse(principalController.text.trim());
-                final rate = double.tryParse(rateController.text.trim());
-                final totalPaid =
-                    double.tryParse(totalPaidController.text.trim());
+                final principal = parseAmount(principalController.text);
+                final totalPaid = parseAmount(totalPaidController.text);
 
                 if (name.isNotEmpty &&
                     principal != null &&
                     principal > 0 &&
                     totalPaid != null &&
-                    totalPaid >= 0) {
+                    totalPaid >= 0 &&
+                    term.isComplete) {
                   final principalInEur = settings.convertToEur(principal);
                   final totalPaidInEur = settings.convertToEur(totalPaid);
 
+                  // The term is either an installment or a payoff date.
                   setState(() {
                     _loan = _loan.copyWith(
                       name: name,
                       principalAmount: principalInEur,
-                      targetDate: selectedDate,
-                      interestRate: rate ?? 0,
+                      targetDate: term.targetDate,
+                      clearTargetDate: term.targetDate == null,
+                      installment: term.installment,
+                      clearInstallment: term.installment == null,
                       totalPaymentsMade: totalPaidInEur,
                     );
                   });
@@ -556,7 +497,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
   void _deleteLoan() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      // `context` below is the page's: the dialog's is gone once it closes.
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
         title: const Text(
           'Delete Loan',
@@ -568,7 +510,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text(
               'Cancel',
               style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -576,7 +518,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
 
               setState(() {
                 _isSaving = true;
@@ -779,10 +721,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           Expanded(
                             child: _buildInfoColumn(
                               'Target Date',
-                              _loan.targetDate != null
-                                  ? DateFormat('MMM d, y')
-                                      .format(_loan.targetDate!)
-                                  : 'Not set',
+                              _payoffLabel(),
                             ),
                           ),
                           Expanded(
@@ -798,8 +737,10 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              'Interest Rate',
-                              '${_loan.interestRate.toStringAsFixed(2)}%',
+                              'Installment',
+                              _loan.installment != null
+                                  ? _formatNumber(_loan.installment!)
+                                  : 'From date',
                             ),
                           ),
                           Expanded(
@@ -821,6 +762,19 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         );
       },
     );
+  }
+
+  /// The payoff month: the date the user set, or (with an installment)
+  /// this month plus the months the sheet computed.
+  String _payoffLabel() {
+    if (_loan.targetDate != null) {
+      return DateFormat('MMM y').format(_loan.targetDate!);
+    }
+    if (_loan.installment != null && _loan.monthsLeft != null) {
+      final now = DateTime.now();
+      return '≈ ${DateFormat('MMM y').format(DateTime(now.year, now.month + _loan.monthsLeft!))}';
+    }
+    return 'Not set';
   }
 
   Widget _buildInfoColumn(String label, String value) {

@@ -45,56 +45,93 @@ class SheetUpgradeService {
     final layoutErrors = _layoutErrors(meta);
     if (layoutErrors.isNotEmpty) return _refused(layoutErrors);
 
-    final hasContributions = _sheetTitles(meta).contains(
-      SheetSchema.contributions,
+    final template = TemplateService();
+    // Sheets from 2026.6 on already have the live open month; they only
+    // need the steps added since.
+    final needsLiveMonth = !SheetSchema.templateAtLeast(
+      await _templateVersion(api, id),
+      SheetSchema.liveMonthTemplateVersion,
     );
-    final plan = await _readPlan(api, id, hasContributions);
-    final settingsErrors = await _conflicts(api, id, meta, hasContributions);
-    final errors = [...plan.errors, ...settingsErrors];
-    if (errors.isNotEmpty) return _refused(errors);
 
-    final backup = await _backup(api, drive.DriveApi(client), id);
+    final checks = <MigrationCheck>[];
+    final notes = <String>[];
+    var dashboardOk = true;
 
-    if (!hasContributions) {
-      if (!await TemplateService().upgradeActiveSheetToContributions(
-        seedBefore: plan.openMonth,
-      )) {
+    if (needsLiveMonth) {
+      final hasContributions = _sheetTitles(meta).contains(
+        SheetSchema.contributions,
+      );
+      final plan = await _readPlan(api, id, hasContributions);
+      final settingsErrors = await _conflicts(api, id, meta, hasContributions);
+      final errors = [...plan.errors, ...settingsErrors];
+      if (errors.isNotEmpty) return _refused(errors);
+
+      final backup = await _backup(api, drive.DriveApi(client), id);
+      notes.add('Backup: $backup');
+
+      if (!hasContributions) {
+        if (!await template.upgradeActiveSheetToContributions(
+          seedBefore: plan.openMonth,
+        )) {
+          return MigrationReport(
+            success: false,
+            error: 'Adding the Contributions sheet failed.',
+            notes: notes,
+          );
+        }
+        meta = await _metadata(api, id);
+      }
+
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: template.upgradeRequests(meta),
+        ),
+        id,
+      );
+      await api.spreadsheets.values.batchUpdate(
+        sheets.BatchUpdateValuesRequest(
+          valueInputOption: 'USER_ENTERED',
+          data: template.upgradeValues(plan),
+        ),
+        id,
+      );
+      SheetsClient().invalidate();
+
+      final check = await _verifySavings(api, id, plan);
+      checks.add(check);
+      notes.addAll(plan.notes);
+      if (!check.passed) {
         return MigrationReport(
           success: false,
-          error: 'Adding the Contributions sheet failed.',
-          notes: ['Backup: $backup'],
+          checks: checks,
+          notes: notes,
+          error: 'Verification failed; the sheet is not marked as upgraded.',
         );
       }
-      meta = await _metadata(api, id);
+      dashboardOk = await template.addDashboardChartsToActiveSheet();
+    } else {
+      final backup = await _backup(api, drive.DriveApi(client), id);
+      notes.add('Backup: $backup');
     }
 
-    final template = TemplateService();
+    // 2026.7.0: Loans column C is the monthly installment, not the
+    // interest rate.
     await api.spreadsheets.batchUpdate(
       sheets.BatchUpdateSpreadsheetRequest(
-        requests: template.upgradeRequests(meta),
+        requests: template.loanInstallmentRequests(meta),
       ),
       id,
     );
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'USER_ENTERED',
-        data: template.upgradeValues(plan),
+        data: template.loanInstallmentValues(),
       ),
       id,
     );
-    SheetsClient().invalidate();
+    notes.add('Loans: the interest rate column is now the monthly '
+        'installment; the old interest rates were removed.');
 
-    final check = await _verifySavings(api, id, plan);
-    if (!check.passed) {
-      return MigrationReport(
-        success: false,
-        checks: [check],
-        notes: ['Backup: $backup', ...plan.notes],
-        error: 'Verification failed; the sheet is not marked as upgraded.',
-      );
-    }
-
-    final dashboardOk = await template.addDashboardChartsToActiveSheet();
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'RAW',
@@ -106,14 +143,26 @@ class SheetUpgradeService {
 
     return MigrationReport(
       success: true,
-      checks: [check],
+      checks: checks,
       notes: [
-        'Backup: $backup',
-        ...plan.notes,
+        ...notes,
         if (!dashboardOk) 'The Dashboard charts could not be rebuilt.',
       ],
       newSpreadsheetId: id,
     );
+  }
+
+  /// The sheet's `_App` TemplateVersion, or null when it has none. A failed
+  /// read throws: guessing would run the wrong steps.
+  Future<String?> _templateVersion(sheets.SheetsApi api, String id) async {
+    final result =
+        await api.spreadsheets.values.get(id, SheetSchema.rangeAppSyncState);
+    for (final row in result.values ?? const <List<Object?>>[]) {
+      if (asText(cellAt(row, 0)) == 'TemplateVersion') {
+        return asText(cellAt(row, 1));
+      }
+    }
+    return null;
   }
 
   MigrationReport _refused(List<String> errors) => MigrationReport(

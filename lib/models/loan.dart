@@ -6,7 +6,9 @@ class Loan {
   final int?
       monthsLeft; // From Excel "Number of months left" column (calculated)
   final double monthlyPayment; // From Excel (calculated)
-  final double interestRate; // Editable
+  /// Fixed monthly installment the user entered (Loans!C), or null when the
+  /// term comes from the target date.
+  final double? installment;
   final double outstandingBalance; // From Excel (calculated)
   final double totalPaymentsMade; // Editable - main column user updates monthly
   final double?
@@ -19,7 +21,7 @@ class Loan {
     this.targetDate,
     this.monthsLeft,
     required this.monthlyPayment,
-    required this.interestRate,
+    this.installment,
     required this.outstandingBalance,
     required this.totalPaymentsMade,
     this.completedFromExcel,
@@ -68,7 +70,7 @@ class Loan {
           : null,
       monthsLeft: map['monthsLeft'] as int?,
       monthlyPayment: (map['monthlyPayment'] as num).toDouble(),
-      interestRate: (map['interestRate'] as num).toDouble(),
+      installment: (map['installment'] as num?)?.toDouble(),
       outstandingBalance: (map['outstandingBalance'] as num).toDouble(),
       totalPaymentsMade: (map['totalPaymentsMade'] as num).toDouble(),
       completedFromExcel: map['completedFromExcel'] != null
@@ -85,21 +87,25 @@ class Loan {
       'targetDate': targetDate?.toIso8601String(),
       'monthsLeft': monthsLeft,
       'monthlyPayment': monthlyPayment,
-      'interestRate': interestRate,
+      'installment': installment,
       'outstandingBalance': outstandingBalance,
       'totalPaymentsMade': totalPaymentsMade,
       'completedFromExcel': completedFromExcel,
     };
   }
 
+  /// [clearTargetDate] / [clearInstallment] switch a loan between the two
+  /// ways of setting its term (a null argument keeps the current value).
   Loan copyWith({
     String? id,
     String? name,
     double? principalAmount,
     DateTime? targetDate,
+    bool clearTargetDate = false,
     int? monthsLeft,
     double? monthlyPayment,
-    double? interestRate,
+    double? installment,
+    bool clearInstallment = false,
     double? outstandingBalance,
     double? totalPaymentsMade,
     double? completedFromExcel,
@@ -108,13 +114,26 @@ class Loan {
       id: id ?? this.id,
       name: name ?? this.name,
       principalAmount: principalAmount ?? this.principalAmount,
-      targetDate: targetDate ?? this.targetDate,
+      targetDate: clearTargetDate ? null : targetDate ?? this.targetDate,
       monthsLeft: monthsLeft ?? this.monthsLeft,
       monthlyPayment: monthlyPayment ?? this.monthlyPayment,
-      interestRate: interestRate ?? this.interestRate,
+      installment: clearInstallment ? null : installment ?? this.installment,
       outstandingBalance: outstandingBalance ?? this.outstandingBalance,
       totalPaymentsMade: totalPaymentsMade ?? this.totalPaymentsMade,
       completedFromExcel: completedFromExcel ?? this.completedFromExcel,
     );
   }
+}
+
+/// Whole months from the start of this month to [target] (0 when past).
+int monthsUntil(DateTime target, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final months = (target.year - today.year) * 12 + target.month - today.month;
+  return months < 0 ? 0 : months;
+}
+
+/// Months needed to repay [outstanding] at [installment] a month.
+int monthsToRepay(double outstanding, double installment) {
+  if (outstanding <= 0 || installment <= 0) return 0;
+  return (outstanding / installment - 1e-9).ceil();
 }
