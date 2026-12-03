@@ -556,7 +556,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
   void _deleteLoan() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      // `context` below is the page's: the dialog's is gone once it closes.
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
         title: const Text(
           'Delete Loan',
@@ -568,7 +569,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text(
               'Cancel',
               style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -576,7 +577,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
 
               setState(() {
                 _isSaving = true;

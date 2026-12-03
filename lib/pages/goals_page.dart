@@ -177,8 +177,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
           title: const Text('Emergency Fund',
               style: TextStyle(color: Colors.white)),
@@ -234,7 +234,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text('Cancel',
                   style: TextStyle(color: Color(0xFF9CA3AF))),
             ),
@@ -243,7 +243,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                 final target = double.tryParse(targetController.text.trim());
                 if (target == null || target <= 0) return;
                 final targetInEur = settings.convertToEur(target);
-                Navigator.pop(context);
+                Navigator.pop(dialogContext);
 
                 final goal = Goal(
                   id: 'emergency_fund_${DateTime.now().millisecondsSinceEpoch}',
@@ -291,8 +291,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
 
     showDialog(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
+      builder: (_) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
           title: const Text(
             'Add New Goal',
@@ -430,7 +430,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () => Navigator.pop(dialogContext),
               child: const Text(
                 'Cancel',
                 style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -454,7 +454,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     deadline: selectedDate,
                   );
 
-                  Navigator.pop(context);
+                  Navigator.pop(dialogContext);
 
                   // Use insertDimension to add row properly within the table
                   final success = await _sheetsService.addGoal(newGoal);

@@ -296,121 +296,36 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
   }
 
   Future<void> _saveExpenses() async {
-    // Optimistic update: Update UI immediately
     final backupExpenses = Map<String, double>.from(_expenses);
+    final provider = context.read<FinanceDataProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _hasChanges = false);
 
+    final success = await _sheetsService
+        .updateFixedExpensesInFinances(_expenses, descriptions: _descriptions);
+
+    if (success) {
+      // Record the local last-modified date for the "This Month" header.
+      await AppSettingsService().markFixedExpensesModified();
+      provider.invalidateFixedExpenses();
+      provider.loadFixedExpenses(forceRefresh: true);
+      provider.loadAnalyticsData(forceRefresh: true);
+      return;
+    }
+
+    if (!mounted) return;
     setState(() {
-      _hasChanges = false;
+      _expenses
+        ..clear()
+        ..addAll(backupExpenses);
+      _hasChanges = true;
     });
-
-    // Show "Saving..." snackbar immediately
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Row(
-            children: [
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              ),
-              SizedBox(width: 12),
-              Text('Saving fixed expenses...'),
-            ],
-          ),
-          backgroundColor: Color(0xFF4ECDC4),
-          duration: Duration(seconds: 30), // Long duration while saving
-        ),
-      );
-    }
-
-    // Save in background without blocking UI
-    try {
-      final success = await _sheetsService.updateFixedExpensesInFinances(
-          _expenses,
-          descriptions: _descriptions);
-
-      if (success) {
-        // Record the local last-modified date for the "This Month" header.
-        await AppSettingsService().markFixedExpensesModified();
-        // Hide "Saving..." and show "Saved" snackbar IMMEDIATELY
-        if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.check_circle, color: Colors.white, size: 20),
-                  SizedBox(width: 12),
-                  Text('Fixed expenses saved successfully'),
-                ],
-              ),
-              backgroundColor: Color(0xFF4ECDC4),
-              duration: Duration(seconds: 2),
-            ),
-          );
-
-          // Invalidate cache and reload data
-          final provider = context.read<FinanceDataProvider>();
-          provider.invalidateFixedExpenses();
-          // Reload fixed expenses and analytics in background to reflect changes
-          provider.loadFixedExpenses(forceRefresh: true);
-          provider.loadAnalyticsData(
-              forceRefresh: true); // Reload analytics for immediate reflection
-        }
-      } else {
-        // Rollback on failure
-        setState(() {
-          _expenses.clear();
-          _expenses.addAll(backupExpenses);
-          _hasChanges = true;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).hideCurrentSnackBar();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Row(
-                children: [
-                  Icon(Icons.error_outline, color: Colors.white, size: 20),
-                  SizedBox(width: 12),
-                  Text('Failed to save fixed expenses'),
-                ],
-              ),
-              backgroundColor: Color(0xFFFF6B6B),
-              duration: Duration(seconds: 4),
-            ),
-          );
-        }
-      }
-    } catch (e) {
-      // Rollback on error
-      setState(() {
-        _expenses.clear();
-        _expenses.addAll(backupExpenses);
-        _hasChanges = true;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error_outline, color: Colors.white, size: 20),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Error: $e')),
-              ],
-            ),
-            backgroundColor: const Color(0xFFFF6B6B),
-            duration: const Duration(seconds: 4),
-          ),
-        );
-      }
-    }
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('Failed to save fixed expenses'),
+        backgroundColor: Color(0xFFFF6B6B),
+      ),
+    );
   }
 
   void _addExpense() {
@@ -626,11 +541,13 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     );
   }
 
-  void _deleteExpense(String category) {
+  Future<void> _deleteExpense(String category) async {
     if (_refuseAutoRow(category)) return;
-    showDialog(
+    // The dialog only answers yes/no: its own context is gone once it
+    // closes, so the delete itself must use this page's context.
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
         title: const Text(
           'Delete Expense',
@@ -642,126 +559,60 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text(
               'Cancel',
               style: TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
-            onPressed: () async {
-              Navigator.pop(context);
-
-              // Backup and remove locally
-              final backupExpenses = Map<String, double>.from(_expenses);
-              setState(() {
-                _expenses.remove(category);
-                _descriptions.remove(category);
-                _hasChanges =
-                    false; // Mark as no changes since we're saving immediately
-              });
-
-              // Show "Deleting..." snackbar
-              if (mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Row(
-                      children: [
-                        SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            valueColor:
-                                AlwaysStoppedAnimation<Color>(Colors.white),
-                          ),
-                        ),
-                        SizedBox(width: 12),
-                        Text('Deleting expense...'),
-                      ],
-                    ),
-                    backgroundColor: Color(0xFF4ECDC4),
-                    duration: Duration(seconds: 30),
-                  ),
-                );
-              }
-
-              // Delete row from sheet directly, then sync remaining rows
-              try {
-                final deleteOk =
-                    await _sheetsService.deleteFixedExpenseRow(category);
-                if (!deleteOk) {
-                  // Fallback: full rewrite without the deleted entry
-                  final batchOk = await _sheetsService
-                      .updateFixedExpensesInFinances(_expenses,
-                          descriptions: _descriptions);
-                  if (!batchOk) throw Exception('Failed to delete expense');
-                }
-                await AppSettingsService().markFixedExpensesModified();
-
-                // Show success message
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Row(
-                        children: [
-                          Icon(Icons.check_circle,
-                              color: Colors.white, size: 20),
-                          SizedBox(width: 12),
-                          Text('Expense deleted successfully'),
-                        ],
-                      ),
-                      backgroundColor: Color(0xFF4ECDC4),
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
-
-                  // Invalidate cache and reload data
-                  final provider = context.read<FinanceDataProvider>();
-                  provider.invalidateFixedExpenses();
-                  await provider.loadFixedExpenses(forceRefresh: true);
-                  provider.loadAnalyticsData(forceRefresh: true);
-
-                  // Update local state from provider
-                  if (mounted) {
-                    _loadFromProvider();
-                  }
-                }
-              } catch (e) {
-                // Rollback on error
-                setState(() {
-                  _expenses.clear();
-                  _expenses.addAll(backupExpenses);
-                  _hasChanges = false;
-                });
-
-                // Show error message
-                if (mounted) {
-                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Row(
-                        children: [
-                          const Icon(Icons.error_outline,
-                              color: Colors.white, size: 20),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text('Failed to delete: $e')),
-                        ],
-                      ),
-                      backgroundColor: const Color(0xFFFF6B6B),
-                      duration: const Duration(seconds: 4),
-                    ),
-                  );
-                }
-              }
-            },
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text(
               'Delete',
               style: TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    // Remove locally (the list updates at once), then write the remaining
+    // rows in one call. Unsaved edits of other rows are written with it.
+    final backupExpenses = Map<String, double>.from(_expenses);
+    final backupDescriptions = Map<String, String>.from(_descriptions);
+    final provider = context.read<FinanceDataProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _expenses.remove(category);
+      _descriptions.remove(category);
+      _hasChanges = false;
+    });
+
+    final ok = await _sheetsService.updateFixedExpensesInFinances(_expenses,
+        descriptions: _descriptions);
+    if (ok) {
+      await AppSettingsService().markFixedExpensesModified();
+      provider.invalidateFixedExpenses();
+      provider.loadAnalyticsData(forceRefresh: true);
+      await provider.loadFixedExpenses(forceRefresh: true);
+      if (mounted) _loadFromProvider();
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _expenses
+        ..clear()
+        ..addAll(backupExpenses);
+      _descriptions
+        ..clear()
+        ..addAll(backupDescriptions);
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('Failed to delete "$category". Try again.'),
+        backgroundColor: const Color(0xFFFF6B6B),
       ),
     );
   }

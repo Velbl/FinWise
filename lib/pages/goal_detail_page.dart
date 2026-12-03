@@ -533,7 +533,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
   void _deleteGoal() {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      // `context` below is the page's: the dialog's is gone once it closes.
+      builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
         title: const Text(
           'Delete Goal',
@@ -545,7 +546,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext),
             child: const Text(
               'Cancel',
               style: TextStyle(color: Color(0xFF9CA3AF)),
@@ -553,7 +554,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context); // Close dialog
+              Navigator.pop(dialogContext); // Close dialog
 
               setState(() {
                 _isSaving = true;

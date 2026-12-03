@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import '../services/finance_repository.dart';
 import '../models/networth_data.dart';
@@ -28,11 +30,58 @@ class FinanceDataProvider with ChangeNotifier {
   // Cache duration (5 minutes)
   static const Duration _cacheDuration = Duration(minutes: 5);
 
+  // Keys of [_inFlight] / [_reloadRequested].
+  static const _kNetworth = 'networth';
+  static const _kLifeExpenses = 'lifeExpenses';
+  static const _kFixedExpenses = 'fixedExpenses';
+  static const _kGoals = 'goals';
+  static const _kLoans = 'loans';
+  static const _kPortfolio = 'portfolio';
+  static const _kInvestmentHistory = 'investmentHistory';
+  static const _kBudgetPlan = 'budgetPlan';
+
+  /// Loads in progress, by domain.
+  final Map<String, Future<void>> _inFlight = {};
+
+  /// Domains whose running load may have read the sheet before the latest
+  /// write: it reads once more before it completes.
+  final Set<String> _reloadRequested = {};
+
+  /// Runs [fetch] for [key] unless a load is already running. A forced load
+  /// that finds one running makes it read again and waits for that result,
+  /// so a caller that just wrote never gets the data from before its write.
+  Future<void> _load(
+      String key, bool forceRefresh, Future<void> Function() fetch) {
+    final running = _inFlight[key];
+    if (running != null) {
+      if (forceRefresh) _reloadRequested.add(key);
+      return running;
+    }
+    final done = Completer<void>();
+    _inFlight[key] = done.future;
+    () async {
+      notifyListeners();
+      try {
+        do {
+          _reloadRequested.remove(key);
+          await fetch();
+        } while (_reloadRequested.contains(key) && !_disposed);
+        done.complete();
+      } catch (e, stack) {
+        debugPrint('Error loading $key: $e');
+        done.completeError(e, stack);
+      } finally {
+        _inFlight.remove(key);
+        _reloadRequested.remove(key);
+        notifyListeners();
+      }
+    }();
+    return done.future;
+  }
+
   // Networth Data
   List<NetworthData>? _networthData;
   DateTime? _networthDataTimestamp;
-  bool _isLoadingNetworthData = false;
-  bool _reloadNetworth = false;
 
   // Plan Life Expenses
   double? _planLife;
@@ -49,43 +98,36 @@ class FinanceDataProvider with ChangeNotifier {
   List<SpendingEntry>? _spendingEntries;
   DateTime? _lifeExpensesTableTimestamp;
   String? _lifeExpensesLastModified;
-  bool _isLoadingLifeExpenses = false;
 
   // Fixed Expenses
   Map<String, double>? _fixedExpenses;
   Map<String, String>? _fixedExpenseDescriptions;
   DateTime? _fixedExpensesTimestamp;
-  bool _isLoadingFixedExpenses = false;
 
   // Goals
   List<Goal>? _goals;
   DateTime? _goalsTimestamp;
-  bool _isLoadingGoals = false;
 
   // Loans
   List<Loan>? _loans;
   DateTime? _loansTimestamp;
-  bool _isLoadingLoans = false;
 
   // Portfolio
   PortfolioData? _portfolioData;
   DateTime? _portfolioTimestamp;
-  bool _isLoadingPortfolio = false;
 
   // Investment History (for Portfolio trend chart)
   Map<DateTime, double>? _investmentHistory;
   DateTime? _investmentHistoryTimestamp;
-  bool _isLoadingInvestmentHistory = false;
 
   // Budget Plan Data
   Map<String, dynamic>? _budgetPlanData;
   Map<String, dynamic>? _previousMonthPlan; // prior month row (for MoM)
   DateTime? _budgetPlanDataTimestamp;
-  bool _isLoadingBudgetPlan = false;
 
   // Getters
   List<NetworthData>? get networthData => _networthData;
-  bool get isLoadingNetworthData => _isLoadingNetworthData;
+  bool get isLoadingNetworthData => _inFlight.containsKey(_kNetworth);
 
   double? get planLife => _planLife;
   double? get actualLifeExpenses => _actualLifeExpenses;
@@ -133,29 +175,10 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_networthDataTimestamp)) {
       return; // Use cached data
     }
-
-    if (_isLoadingNetworthData) {
-      // The running request may have read the sheet before the latest write.
-      _reloadNetworth = _reloadNetworth || forceRefresh;
-      return;
-    }
-
-    _isLoadingNetworthData = true;
-    notifyListeners();
-
-    try {
-      do {
-        _reloadNetworth = false;
-        _networthData = await _sheetsService.fetchNetworthData();
-        _networthDataTimestamp = DateTime.now();
-      } while (_reloadNetworth && !_disposed);
-    } catch (e) {
-      debugPrint('Error loading networth data: $e');
-      rethrow;
-    } finally {
-      _isLoadingNetworthData = false;
-      notifyListeners();
-    }
+    return _load(_kNetworth, forceRefresh, () async {
+      _networthData = await _sheetsService.fetchNetworthData();
+      _networthDataTimestamp = DateTime.now();
+    });
   }
 
   /// Load plan life expenses with caching
@@ -197,13 +220,7 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_lifeExpensesTableTimestamp)) {
       return;
     }
-
-    if (_isLoadingLifeExpenses) return;
-
-    _isLoadingLifeExpenses = true;
-    notifyListeners();
-
-    try {
+    return _load(_kLifeExpenses, forceRefresh, () async {
       final results = await Future.wait([
         _sheetsService.fetchLifeExpensesTable(),
         _sheetsService.fetchLifeExpensesTimestamp(),
@@ -228,13 +245,7 @@ class FinanceDataProvider with ChangeNotifier {
       _lifeExpensesLastModified = results[1] as String?;
       _spendingEntries = results[2] as List<SpendingEntry>?;
       _lifeExpensesTableTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading life expenses table: $e');
-      rethrow;
-    } finally {
-      _isLoadingLifeExpenses = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load fixed expenses with caching
@@ -242,25 +253,12 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_fixedExpensesTimestamp)) {
       return;
     }
-
-    if (_isLoadingFixedExpenses) return;
-
-    _isLoadingFixedExpenses = true;
-    notifyListeners();
-
-    try {
-      final result = await _sheetsService.fetchFixedExpensesFromFinances();
-      _fixedExpenses = result;
+    return _load(_kFixedExpenses, forceRefresh, () async {
+      _fixedExpenses = await _sheetsService.fetchFixedExpensesFromFinances();
       _fixedExpenseDescriptions =
           await _sheetsService.fetchFixedExpenseDescriptions();
       _fixedExpensesTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading fixed expenses: $e');
-      rethrow;
-    } finally {
-      _isLoadingFixedExpenses = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load goals with caching
@@ -268,23 +266,10 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_goalsTimestamp)) {
       return;
     }
-
-    if (_isLoadingGoals) return;
-
-    _isLoadingGoals = true;
-    notifyListeners();
-
-    try {
-      final result = await _sheetsService.fetchGoals();
-      _goals = result;
+    return _load(_kGoals, forceRefresh, () async {
+      _goals = await _sheetsService.fetchGoals();
       _goalsTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading goals: $e');
-      rethrow;
-    } finally {
-      _isLoadingGoals = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load loans with caching
@@ -292,23 +277,10 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_loansTimestamp)) {
       return;
     }
-
-    if (_isLoadingLoans) return;
-
-    _isLoadingLoans = true;
-    notifyListeners();
-
-    try {
-      final result = await _sheetsService.fetchLoans();
-      _loans = result;
+    return _load(_kLoans, forceRefresh, () async {
+      _loans = await _sheetsService.fetchLoans();
       _loansTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading loans: $e');
-      rethrow;
-    } finally {
-      _isLoadingLoans = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load portfolio with caching
@@ -316,23 +288,10 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_portfolioTimestamp)) {
       return;
     }
-
-    if (_isLoadingPortfolio) return;
-
-    _isLoadingPortfolio = true;
-    notifyListeners();
-
-    try {
-      final result = await _sheetsService.fetchPortfolioInvestments();
-      _portfolioData = result;
+    return _load(_kPortfolio, forceRefresh, () async {
+      _portfolioData = await _sheetsService.fetchPortfolioInvestments();
       _portfolioTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading portfolio: $e');
-      rethrow;
-    } finally {
-      _isLoadingPortfolio = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load investment history with caching (for Portfolio trend chart)
@@ -340,23 +299,10 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_investmentHistoryTimestamp)) {
       return;
     }
-
-    if (_isLoadingInvestmentHistory) return;
-
-    _isLoadingInvestmentHistory = true;
-    notifyListeners();
-
-    try {
-      final result = await _sheetsService.fetchInvestmentHistory();
-      _investmentHistory = result;
+    return _load(_kInvestmentHistory, forceRefresh, () async {
+      _investmentHistory = await _sheetsService.fetchInvestmentHistory();
       _investmentHistoryTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading investment history: $e');
-      rethrow;
-    } finally {
-      _isLoadingInvestmentHistory = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load budget plan with caching
@@ -364,13 +310,7 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_budgetPlanDataTimestamp)) {
       return;
     }
-
-    if (_isLoadingBudgetPlan) return;
-
-    _isLoadingBudgetPlan = true;
-    notifyListeners();
-
-    try {
+    return _load(_kBudgetPlan, forceRefresh, () async {
       final planData = await _sheetsService.fetchCurrentMonthPlan();
 
       if (planData != null) {
@@ -385,13 +325,7 @@ class FinanceDataProvider with ChangeNotifier {
       _budgetPlanData = planData;
       _previousMonthPlan = await _sheetsService.fetchPreviousMonthPlan();
       _budgetPlanDataTimestamp = DateTime.now();
-    } catch (e) {
-      debugPrint('Error loading budget plan: $e');
-      rethrow;
-    } finally {
-      _isLoadingBudgetPlan = false;
-      notifyListeners();
-    }
+    });
   }
 
   /// Load all analytics data (for Analytics page)
