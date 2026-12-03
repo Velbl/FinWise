@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter analyze)",
+      "Bash(flutter analyze *)",
+      "Bash(flutter test)",
+      "Bash(flutter test *)",
+      "PowerShell(flutter analyze)",
+      "PowerShell(flutter analyze *)",
+      "PowerShell(flutter test)",
+      "PowerShell(flutter test *)"
+    ]
+  }
+}
