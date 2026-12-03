@@ -1028,4 +1028,30 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get projActual => 'Ostvareno';
+
+  @override
+  String get loanTermLabel => 'Rok otplate';
+
+  @override
+  String get loanTermInstallment => 'Rata';
+
+  @override
+  String get loanTermEndDate => 'Datum kraja';
+
+  @override
+  String get loanTermMonths => 'Meseci';
+
+  @override
+  String get loanInstallmentLabel => 'Mesečna rata';
+
+  @override
+  String get loanEndDatePick => 'Mesec poslednje rate';
+
+  @override
+  String get loanMonthsLabel => 'Broj meseci';
+
+  @override
+  String loanTermPreview(int months, String date) {
+    return '$months meseci · otplaćeno $date';
+  }
 }

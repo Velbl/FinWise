@@ -1759,6 +1759,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Actual'**
   String get projActual;
+
+  /// No description provided for @loanTermLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Repayment term'**
+  String get loanTermLabel;
+
+  /// No description provided for @loanTermInstallment.
+  ///
+  /// In en, this message translates to:
+  /// **'Installment'**
+  String get loanTermInstallment;
+
+  /// No description provided for @loanTermEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'End date'**
+  String get loanTermEndDate;
+
+  /// No description provided for @loanTermMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Months'**
+  String get loanTermMonths;
+
+  /// No description provided for @loanInstallmentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly installment'**
+  String get loanInstallmentLabel;
+
+  /// No description provided for @loanEndDatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Month of the last installment'**
+  String get loanEndDatePick;
+
+  /// No description provided for @loanMonthsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of months'**
+  String get loanMonthsLabel;
+
+  /// No description provided for @loanTermPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months · paid off {date}'**
+  String loanTermPreview(int months, String date);
 }
 
 class _AppLocalizationsDelegate

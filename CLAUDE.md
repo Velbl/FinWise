@@ -13,8 +13,8 @@ Three independent version numbers — don't confuse them:
 | What | Where | Current |
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
-| Published template | `TemplateService.templateVersion` | `2026.6.1` |
-| App package | `pubspec.yaml` | `1.0.0+2` (bump the build number after `+` on every install) |
+| Published template | `TemplateService.templateVersion` | `2026.7.0` |
+| App package | `pubspec.yaml` | `1.0.0+3` (bump the build number after `+` on every install) |
 
 Releases are quarterly: tag `vYYYY.Q` (`v2026.4` = Q4 2026, the last of that year) on the last master commit of the quarter: changes made after a quarter's tag but before the quarter ends still belong to it, so the tag is moved forward (delete and re-push it). There are no `vX.Y.Z` tags. The app version follows the tags: each year is one major version, closed by its Q4 release (`v2026.4` = `1.0.0`, `v2027.4` = `2.0.0`); Q1–Q3 releases raise the minor (`v2027.1` = `1.1.0`, `v2027.2` = `1.2.0`, `v2027.3` = `1.3.0`); small changes between releases raise the patch (`1.1.1`, `1.1.2`, …).
 
@@ -43,8 +43,8 @@ powershell -ExecutionPolicy Bypass -File tool\deploy.ps1   # release build + ins
 ```
 
 - **CI** (`.github/workflows/ci.yml`, Flutter pinned to 3.47.1) runs on every PR and push to master: committed l10n, `dart format --set-exit-if-changed`, `flutter analyze --no-fatal-infos`, `flutter test`, web and debug APK builds, and a gitleaks secret scan. Run the same checks locally before pushing; keep the pinned version in step with local Flutter. Dependabot (`.github/dependabot.yml`) proposes pub and action updates weekly.
-- **Analyzer baseline is not clean:** 158 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (149, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan, month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
+- **Analyzer baseline is not clean:** 130 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
+- **Tests are offline only** (158, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan (incl. the 2026.7.0 loans step), month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out, onboarding and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
@@ -131,6 +131,8 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 - **Income** of a new month comes from `Settings_MonthlyIncome`; `setMonthlyIncome` also shifts the open month by the difference.
 - **Categories** live in Settings (30 slots each). Deleting log entries clears cells; never delete sheet rows.
 - **Budget:** Savings % and Investments % are inputs, amounts are formulas; Variable % is the remainder. Fixed Expenses (H) is not planned: it is the same month's Net Worth Fixed (live for the open month) and Fixed % (G) follows from it (template 2026.6.1; older sheets have G as an input).
+- **Loans:** the term is either the Installment (C, a fixed monthly payment) or the Target Payoff Date (D); the app writes one and leaves the other empty (`LoanTermFields`). Months Left (E) and Monthly Payment (H) follow whichever is set (template 2026.7.0; C was Interest Rate % before, and loans have no interest rate any more).
+- **Locale:** generated sheets use `TemplateService.sheetLocale` (en_GB). Formulas are written in English syntax, which a decimal-comma locale can't parse (`#ERROR!` everywhere).
 - **Percent values are whole numbers** (40 = 40%) everywhere.
 - **Spending Log** is dated entries. Editing a category total appends a delta adjustment row; the month close removes entries.
 - **Fixed Expenses:** the "Loan payments (auto)" and "Goal contributions (auto)" rows are formulas; updates must preserve them.
@@ -144,6 +146,7 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 
 - **Schema changes:** update `sheet_schema.dart` and `docs/v2026.3-sheet-schema.md` in the same commit; `sheet_schema_test.dart` guards integrity.
 - **Template changes:** bump `templateVersion`, add a `docs/template-changelog.md` entry, and consider sheets already in use — they need an in-place upgrade: raise `SheetSchema.minTemplateVersion` and extend `SheetUpgradeService` / `buildUpgradePlan` (validate first, back up, write `TemplateVersion` last; keep it repeatable).
+- **Dialogs:** a dialog's `builder` context is gone once it closes. Return a value from `showDialog` and do the async work (sheet writes, provider, ScaffoldMessenger) with the page's context; don't name the builder parameter `context` when its body awaits.
 - **Dev actions** (generate template, rebuild Dashboard) are in the settings menu (`settings_button.dart`), `kDebugMode` only.
 - **Currency:** values are EUR in the sheet, models and provider. Convert only at the UI edge: `formatCurrency()` already converts from EUR (passing it a converted value double-converts), and `convertToEur()` applies to user input. EUR/USD/RSD with hardcoded rates; use `formatCurrency` so hide-values works. `Currency` must match `TemplateService.currencyCodes`.
 - **Localization:** new UI strings go in **both** `.arb` files, then `flutter gen-l10n`; use `AppLocalizations.of(context)`. Coverage is partial (budget, incomes, portfolio, projection, statistics, login, net-worth breakdown and loan calculator pages are not localized yet).

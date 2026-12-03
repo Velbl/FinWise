@@ -712,7 +712,8 @@ class MigrationService {
         [
           loan.name,
           loan.principalAmount,
-          loan.interestRate,
+          // v2026.2 loans have a payoff date and no fixed installment.
+          '',
           loan.targetDate != null ? dateOut(loan.targetDate!) : '',
         ],
     ];

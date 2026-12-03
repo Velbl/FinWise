@@ -15,7 +15,7 @@ void main() {
         name: 'Car loan',
         principalAmount: principalAmount,
         monthlyPayment: 250,
-        interestRate: 4.5,
+        installment: 250,
         outstandingBalance: outstandingBalance,
         totalPaymentsMade: principalAmount - outstandingBalance,
         completedFromExcel: completedFromExcel,
@@ -38,6 +38,39 @@ void main() {
     test('reports fully paid when nothing is outstanding', () {
       expect(makeLoan(outstandingBalance: 0).isFullyPaid, isTrue);
       expect(makeLoan(outstandingBalance: 0.01).isFullyPaid, isFalse);
+    });
+
+    test('copyWith switches between installment and payoff date', () {
+      final byDate = makeLoan().copyWith(
+        targetDate: DateTime(2028, 5),
+        clearInstallment: true,
+      );
+      expect(byDate.installment, isNull);
+      expect(byDate.targetDate, DateTime(2028, 5));
+
+      final byInstallment =
+          byDate.copyWith(installment: 300, clearTargetDate: true);
+      expect(byInstallment.installment, 300);
+      expect(byInstallment.targetDate, isNull);
+
+      // Null arguments keep the current values.
+      expect(byInstallment.copyWith(name: 'x').installment, 300);
+    });
+  });
+
+  group('Loan term helpers', () {
+    test('months to repay round up a partial last installment', () {
+      expect(monthsToRepay(1000, 250), 4);
+      expect(monthsToRepay(1001, 250), 5);
+      expect(monthsToRepay(0, 250), 0);
+      expect(monthsToRepay(1000, 0), 0);
+    });
+
+    test('months until a payoff month count whole months', () {
+      final now = DateTime(2026, 12, 3);
+      expect(monthsUntil(DateTime(2027, 12, 1), now: now), 12);
+      expect(monthsUntil(DateTime(2026, 12, 1), now: now), 0);
+      expect(monthsUntil(DateTime(2025, 1, 1), now: now), 0);
     });
   });
 

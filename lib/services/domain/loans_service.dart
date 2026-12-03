@@ -5,9 +5,10 @@ import 'sheet_values.dart';
 
 /// v2026.3 Loans sheet access (named range `Loans_Table`).
 ///
-/// Input columns: A Name, B Principal, C Interest Rate %, D Target Payoff
-/// Date, F Total Paid. E/G/H/I are seeded formulas (months left,
-/// outstanding, monthly payment, progress %). All inputs live on the [Loan]
+/// Input columns: A Name, B Principal, C Installment (optional), D Target
+/// Payoff Date, F Total Paid. E/G/H/I are seeded formulas (months left,
+/// outstanding, monthly payment, progress %); an installment in C drives E
+/// and H, otherwise the date in D does. All inputs live on the [Loan]
 /// model, so updates rewrite the whole input surface with blank padding.
 class LoansService {
   static final LoansService _instance = LoansService._internal();
@@ -15,6 +16,9 @@ class LoansService {
   LoansService._internal();
 
   final SheetsClient _client = SheetsClient();
+
+  static double? _positive(double? value) =>
+      value != null && value > 0 ? value : null;
 
   Future<List<Loan>?> fetchLoans() async {
     final rows = await _client.read(
@@ -33,7 +37,7 @@ class LoansService {
         id: '${name}_$index',
         name: name,
         principalAmount: asDouble(cellAt(row, 1)) ?? 0.0,
-        interestRate: asDouble(cellAt(row, 2)) ?? 0.0,
+        installment: _positive(asDouble(cellAt(row, 2))),
         targetDate: asDate(cellAt(row, 3)),
         monthsLeft: asInt(cellAt(row, 4)),
         totalPaymentsMade: asDouble(cellAt(row, 5)) ?? 0.0,
@@ -54,7 +58,7 @@ class LoansService {
         [
           loan.name,
           loan.principalAmount,
-          loan.interestRate,
+          loan.installment ?? '',
           loan.targetDate != null ? dateOut(loan.targetDate!) : '',
         ],
     ];

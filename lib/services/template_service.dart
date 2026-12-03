@@ -42,7 +42,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.6.1';
+  static const String templateVersion = '2026.7.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -433,19 +433,62 @@ class TemplateService {
     ];
   }
 
+  /// Months Left (E): from the Installment (C) when set, else from the
+  /// Target Payoff Date (D).
+  static String _loanMonthsLeft(int r) => _guarded(
+      r,
+      'IF(C$r>0,IF(G$r<=0,0,ROUNDUP(G$r/C$r,0)),'
+      'IF(D$r="","",MAX(0,DATEDIF(TODAY(),D$r,"M"))))');
+
+  /// Monthly Payment (H): the Installment (C), at most what is still owed;
+  /// without one, the outstanding amount spread over the months left.
+  static String _loanPayment(int r) =>
+      _guarded(r, 'IF(C$r>0,MIN(C$r,MAX(0,G$r)),IF(N(E$r)>0,G$r/E$r,0))');
+
   List<sheets.ValueRange> _loansValues() {
-    String monthsLeft(int r) =>
-        _guarded(r, 'IF(D$r="","",MAX(0,DATEDIF(TODAY(),D$r,"M")))');
     return [
-      _formulaColumn(SheetSchema.loans, 4, loanRows, monthsLeft),
+      _formulaColumn(SheetSchema.loans, 4, loanRows, _loanMonthsLeft),
       _formulaColumn(
           SheetSchema.loans, 6, loanRows, (r) => _guarded(r, 'B$r-F$r')),
-      _formulaColumn(SheetSchema.loans, 7, loanRows,
-          (r) => _guarded(r, 'IF(E$r>0,G$r/E$r,0)')),
+      _formulaColumn(SheetSchema.loans, 7, loanRows, _loanPayment),
       _formulaColumn(SheetSchema.loans, 8, loanRows,
           (r) => _guarded(r, 'IF(B$r>0,F$r/B$r*100,0)')),
     ];
   }
+
+  // =====================================================================
+  // Template 2026.7.0: loan installment instead of interest rate
+  // =====================================================================
+
+  /// Formats the Loans Installment column (C) as currency; it held a
+  /// percent before.
+  List<sheets.Request> loanInstallmentRequests(sheets.Spreadsheet meta) {
+    final loansId = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.loans)
+        .properties!
+        .sheetId!;
+    return [
+      _cellFormat(
+        _range(loansId, r1: 2, r2: loanRows + 1, c1: 2, c2: 2),
+        numberPattern: _pattern(CellFormat.currency),
+      ),
+    ];
+  }
+
+  /// Header and formulas of the Loans installment columns. Clears the old
+  /// interest rates in C, which would otherwise be read as installments.
+  /// Repeatable: everything is rewritten each time.
+  List<sheets.ValueRange> loanInstallmentValues() => [
+        sheets.ValueRange(
+          range: "'${SheetSchema.loans}'!C1:C${loanRows + 1}",
+          values: [
+            [SheetSchema.loansTable.columns[2].header],
+            for (var r = 0; r < loanRows; r++) [''],
+          ],
+        ),
+        _formulaColumn(SheetSchema.loans, 4, loanRows, _loanMonthsLeft),
+        _formulaColumn(SheetSchema.loans, 7, loanRows, _loanPayment),
+      ];
 
   List<sheets.ValueRange> _portfolioValues() {
     const sheet = SheetSchema.portfolio;

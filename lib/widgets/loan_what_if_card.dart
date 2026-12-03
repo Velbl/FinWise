@@ -1,25 +1,20 @@
 import 'package:flutter/material.dart';
 import '../models/loan.dart';
 import '../services/app_settings_service.dart';
+import '../utils/amount_input.dart';
 
 /// In-place "what if I pay extra?" calculator for a specific loan.
 ///
-/// Simulates the loan's actual remaining balance and current monthly payment,
-/// then shows how an extra monthly amount shortens the payoff and cuts total
-/// interest. Self-contained (no sheet writes) — pure local modelling.
+/// Takes the loan's remaining balance and current monthly payment and shows
+/// how an extra monthly amount shortens the payoff. Loans carry no interest
+/// rate (the payment already includes it), so this is plain division.
+/// Self-contained (no sheet writes).
 class LoanWhatIfCard extends StatefulWidget {
   final Loan loan;
   const LoanWhatIfCard({super.key, required this.loan});
 
   @override
   State<LoanWhatIfCard> createState() => _LoanWhatIfCardState();
-}
-
-class _PayoffResult {
-  final int months;
-  final double interest;
-  final bool valid; // false if the payment can't cover monthly interest
-  const _PayoffResult(this.months, this.interest, this.valid);
 }
 
 class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
@@ -38,24 +33,6 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
     super.dispose();
   }
 
-  /// Amortise [balance] at [annualRate]% with a fixed total monthly [pay].
-  _PayoffResult _simulate(double balance, double annualRate, double pay) {
-    if (pay <= 0) return const _PayoffResult(0, 0, false);
-    final r = annualRate / 100 / 12;
-    var bal = balance;
-    var interest = 0.0;
-    var months = 0;
-    while (bal > 0.01 && months < 1200) {
-      final i = bal * r;
-      final principal = pay - i;
-      if (principal <= 0.01) return const _PayoffResult(0, 0, false);
-      bal -= principal;
-      interest += i;
-      months++;
-    }
-    return _PayoffResult(months, interest, true);
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = AppSettingsService();
@@ -67,8 +44,8 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
     final paidOff = balance <= 0.01;
     final canModel = !paidOff && basePay > 0;
 
-    final base = _simulate(balance, loan.interestRate, basePay);
-    final withExtra = _simulate(balance, loan.interestRate, basePay + _extra);
+    final baseMonths = monthsToRepay(balance, basePay);
+    final extraMonths = monthsToRepay(balance, basePay + _extra);
 
     return Container(
       width: double.infinity,
@@ -112,8 +89,8 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white, fontSize: 18),
-              onChanged: (v) =>
-                  setState(() => _extra = double.tryParse(v.trim()) ?? 0),
+              onChanged: (v) => setState(
+                  () => _extra = settings.convertToEur(parseAmount(v) ?? 0)),
               decoration: InputDecoration(
                 labelText: 'Extra per month',
                 labelStyle: const TextStyle(color: _muted),
@@ -134,36 +111,14 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
               ),
             ),
             const SizedBox(height: 16),
-            if (!base.valid)
-              const Text(
-                'The current monthly payment barely covers interest — '
-                'increase it to make progress.',
-                style: TextStyle(color: Color(0xFFFF6B6B), fontSize: 13),
-              )
-            else ...[
-              _resultRow(
-                'Payoff time',
-                _months(base.months),
-                _extra > 0 && withExtra.valid
-                    ? _months(withExtra.months)
-                    : null,
-              ),
-              const SizedBox(height: 10),
-              _resultRow(
-                'Total interest',
-                settings.formatCurrency(base.interest),
-                _extra > 0 && withExtra.valid
-                    ? settings.formatCurrency(withExtra.interest)
-                    : null,
-              ),
-              if (_extra > 0 && withExtra.valid) ...[
-                const SizedBox(height: 14),
-                _savingsBanner(
-                  monthsSaved: base.months - withExtra.months,
-                  interestSaved: base.interest - withExtra.interest,
-                  settings: settings,
-                ),
-              ],
+            _resultRow(
+              'Payoff time',
+              _months(baseMonths),
+              _extra > 0 ? _months(extraMonths) : null,
+            ),
+            if (_extra > 0) ...[
+              const SizedBox(height: 14),
+              _savingsBanner(monthsSaved: baseMonths - extraMonths),
             ],
           ],
         ],
@@ -217,8 +172,6 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
 
   Widget _savingsBanner({
     required int monthsSaved,
-    required double interestSaved,
-    required AppSettingsService settings,
   }) {
     return Container(
       width: double.infinity,
@@ -230,8 +183,7 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
       child: Text(
         monthsSaved <= 0
             ? 'Add an amount to see your savings.'
-            : 'Pay off ${_months(monthsSaved)} sooner and save '
-                '${settings.formatCurrency(interestSaved)} in interest.',
+            : 'Pay off ${_months(monthsSaved)} sooner.',
         style: const TextStyle(
           color: _mint,
           fontSize: 13,

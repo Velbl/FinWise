@@ -313,5 +313,13 @@
   "@spendingOverPlan": {"placeholders":{"plan":{"type":"String"},"over":{"type":"String"}}},
   "projCalculator": "Kalkulator",
   "projPlan": "Plan",
-  "projActual": "Ostvareno"
+  "projActual": "Ostvareno",
+  "loanTermLabel": "Rok otplate",
+  "loanTermInstallment": "Rata",
+  "loanTermEndDate": "Datum kraja",
+  "loanTermMonths": "Meseci",
+  "loanInstallmentLabel": "Mesečna rata",
+  "loanEndDatePick": "Mesec poslednje rate",
+  "loanMonthsLabel": "Broj meseci",
+  "loanTermPreview": "{months} meseci · otplaćeno {date}"
 }
