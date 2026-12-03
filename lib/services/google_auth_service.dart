@@ -62,17 +62,52 @@ class GoogleAuthService {
 
   void endSession() => sessionEpoch.value++;
 
-  /// Get authenticated HTTP client for API calls
+  /// Get authenticated HTTP client for API calls.
+  ///
+  /// On the web the access token can arrive a moment after sign-in (or have
+  /// to be requested for the scopes first), so `authenticatedClient()` may
+  /// return null right after a successful sign-in. Retry a few times, asking
+  /// for the scopes and re-signing in silently, before giving up.
   Future<auth.AuthClient?> getAuthenticatedClient() async {
     if (_currentUser == null) {
       return null;
     }
 
+    const delays = [
+      Duration.zero,
+      Duration(milliseconds: 400),
+      Duration(milliseconds: 1000),
+      Duration(milliseconds: 2000),
+    ];
+    for (var attempt = 0; attempt < delays.length; attempt++) {
+      if (attempt > 0) {
+        await Future<void>.delayed(delays[attempt]);
+        await _refreshWebAuthorization();
+        if (_currentUser == null) return null;
+      }
+      try {
+        final client = await _googleSignIn.authenticatedClient();
+        if (client != null) return client;
+        debugPrint('Authenticated client unavailable (attempt ${attempt + 1})');
+      } catch (error) {
+        debugPrint('Error getting authenticated client: $error');
+      }
+      if (!kIsWeb) return null; // retries only help on the web
+    }
+    return null;
+  }
+
+  Future<void> _refreshWebAuthorization() async {
+    if (!kIsWeb) return;
     try {
-      return await _googleSignIn.authenticatedClient();
+      final scopes = _googleSignIn.scopes;
+      if (!await _googleSignIn.canAccessScopes(scopes)) {
+        await _googleSignIn.requestScopes(scopes);
+      }
+      final account = await _googleSignIn.signInSilently();
+      if (account != null) _currentUser = account;
     } catch (error) {
-      debugPrint('Error getting authenticated client: $error');
-      return null;
+      debugPrint('Error refreshing web authorization: $error');
     }
   }
 }
