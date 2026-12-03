@@ -48,6 +48,10 @@ class TemplateService {
   /// `Currency` enum in app_settings_service.dart.
   static const List<String> currencyCodes = ['EUR', 'USD', 'RSD'];
 
+  /// Locale of every generated sheet. The formulas the app writes use
+  /// English syntax, which a locale with a decimal comma can't parse.
+  static const String sheetLocale = 'en_GB';
+
   static const List<String> defaultSpendingCategories = [
     'Groceries',
     'Dining out',
@@ -232,7 +236,14 @@ class TemplateService {
     final grey = _hex('9CA3AF');
 
     return sheets.Spreadsheet(
-      properties: sheets.SpreadsheetProperties(title: title),
+      // Formulas are written in English syntax (`,` between arguments). A
+      // locale with a decimal comma (e.g. Serbian, German) expects `;`, so
+      // without a fixed locale every formula of a new sheet is #ERROR!.
+      // en_GB: decimal point, `,` separators, dd/mm dates typed by hand.
+      properties: sheets.SpreadsheetProperties(
+        title: title,
+        locale: sheetLocale,
+      ),
       sheets: [
         sheet(SheetSchema.dashboard, 0, tab: _mint, rows: 70, cols: 6),
         sheet(SheetSchema.startHere, 1, tab: _mint, rows: 60, cols: 4),
