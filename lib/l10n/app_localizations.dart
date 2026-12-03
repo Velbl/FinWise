@@ -728,6 +728,24 @@ abstract class AppLocalizations {
   /// **'Could not save income — you can set it later.'**
   String get onboardIncomeError;
 
+  /// No description provided for @onboardLanguageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get onboardLanguageLabel;
+
+  /// No description provided for @onboardCurrencyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get onboardCurrencyLabel;
+
+  /// No description provided for @onboardCurrencyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app shows amounts in this currency. You can change it later in settings.'**
+  String get onboardCurrencyHint;
+
   /// No description provided for @onboardBudgetTitle.
   ///
   /// In en, this message translates to:

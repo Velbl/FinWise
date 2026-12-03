@@ -355,6 +355,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not save income — you can set it later.';
 
   @override
+  String get onboardLanguageLabel => 'Language';
+
+  @override
+  String get onboardCurrencyLabel => 'Currency';
+
+  @override
+  String get onboardCurrencyHint =>
+      'The app shows amounts in this currency. You can change it later in settings.';
+
+  @override
   String get onboardBudgetTitle => 'Your budget is ready';
 
   @override

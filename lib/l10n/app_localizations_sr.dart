@@ -356,6 +356,16 @@ class AppLocalizationsSr extends AppLocalizations {
       'Prihod nije sačuvan — možete ga podesiti kasnije.';
 
   @override
+  String get onboardLanguageLabel => 'Jezik';
+
+  @override
+  String get onboardCurrencyLabel => 'Valuta';
+
+  @override
+  String get onboardCurrencyHint =>
+      'Aplikacija prikazuje iznose u ovoj valuti. Možete je promeniti kasnije u podešavanjima.';
+
+  @override
   String get onboardBudgetTitle => 'Vaš budžet je spreman';
 
   @override

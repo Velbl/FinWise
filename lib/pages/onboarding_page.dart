@@ -92,6 +92,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -119,8 +120,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
               ],
             ),
           ),
-          _dots(),
-          _bottomBar(),
+          // Give the field room while the keyboard is open.
+          if (!keyboardOpen) _dots(),
+          _bottomBar(compact: keyboardOpen),
         ],
       ),
     );
@@ -145,9 +147,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  Widget _bottomBar() {
+  Widget _bottomBar({bool compact = false}) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 28),
+      padding: EdgeInsets.fromLTRB(24, compact ? 8 : 16, 24, compact ? 8 : 28),
       child: SizedBox(
         width: double.infinity,
         height: 52,
@@ -184,75 +186,156 @@ class _OnboardingPageState extends State<OnboardingPage> {
     required String subtitle,
     Widget? child,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+    // Scrollable, so the open keyboard can't cover the field: the content
+    // stays centred while it fits and scrolls once it doesn't.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 28),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: _accent.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Icon(icon, color: _accent, size: 36),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                title,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                    color: Color(0xFF9CA3AF), fontSize: 15, height: 1.4),
+              ),
+              if (child != null) ...[
+                const SizedBox(height: 28),
+                child,
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _label(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: Color(0xFF9CA3AF),
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      );
+
+  ButtonStyle get _segmentStyle => SegmentedButton.styleFrom(
+        foregroundColor: Colors.white,
+        selectedForegroundColor: _bg,
+        selectedBackgroundColor: _accent,
+        side: const BorderSide(color: Color(0xFF3A3F50)),
+      );
+
+  Widget _welcomePage() {
+    final t = AppLocalizations.of(context);
+    final settings = AppSettingsService();
+    return _scaffoldPage(
+      icon: Icons.savings_outlined,
+      title: t.onboardWelcomeTitle,
+      subtitle: t.onboardWelcomeBody,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.15),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(icon, color: _accent, size: 36),
+          _label(t.onboardLanguageLabel),
+          SegmentedButton<String>(
+            key: const Key('onboardLanguage'),
+            showSelectedIcon: false,
+            style: _segmentStyle,
+            segments: [
+              for (final entry in AppSettingsService.supportedLanguages.entries)
+                ButtonSegment(value: entry.key, label: Text(entry.value)),
+            ],
+            selected: {settings.languageCode},
+            // The app root listens to the settings, so the whole onboarding
+            // is translated at once.
+            onSelectionChanged: (s) => settings.setLanguage(s.first),
           ),
-          const SizedBox(height: 24),
-          Text(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            subtitle,
-            style: const TextStyle(
-                color: Color(0xFF9CA3AF), fontSize: 15, height: 1.4),
-          ),
-          if (child != null) ...[
-            const SizedBox(height: 28),
-            child,
-          ],
         ],
       ),
     );
   }
 
-  Widget _welcomePage() {
-    final t = AppLocalizations.of(context);
-    return _scaffoldPage(
-      icon: Icons.savings_outlined,
-      title: t.onboardWelcomeTitle,
-      subtitle: t.onboardWelcomeBody,
-    );
+  Future<void> _selectCurrency(Currency currency) async {
+    await AppSettingsService().setCurrency(currency);
+    if (!mounted) return;
+    // A saved amount was converted with the old currency: save it again.
+    setState(() => _incomeSaved = false);
   }
 
   Widget _incomePage() {
     final t = AppLocalizations.of(context);
+    final currency = AppSettingsService().currency;
     return _scaffoldPage(
       icon: Icons.payments_outlined,
       title: t.onboardIncomeTitle,
       subtitle: t.onboardIncomeBody,
-      child: TextField(
-        controller: _incomeController,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        style: const TextStyle(color: Colors.white, fontSize: 18),
-        decoration: InputDecoration(
-          labelText: t.onboardIncomeLabel,
-          labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-          prefixText: '${AppSettingsService().currency.symbol} ',
-          prefixStyle: const TextStyle(color: _accent, fontSize: 18),
-          enabledBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: _accent),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _label(t.onboardCurrencyLabel),
+          SegmentedButton<Currency>(
+            key: const Key('onboardCurrency'),
+            showSelectedIcon: false,
+            style: _segmentStyle,
+            segments: [
+              for (final c in const [Currency.eur, Currency.rsd, Currency.usd])
+                ButtonSegment(value: c, label: Text(c.code)),
+            ],
+            selected: {currency},
+            onSelectionChanged: (s) => _selectCurrency(s.first),
           ),
-          focusedBorder: const UnderlineInputBorder(
-            borderSide: BorderSide(color: _accent, width: 2),
+          const SizedBox(height: 8),
+          Text(
+            t.onboardCurrencyHint,
+            style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
           ),
-        ),
+          const SizedBox(height: 20),
+          TextField(
+            key: const Key('onboardIncome'),
+            controller: _incomeController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            // Keep the field and the button under it above the keyboard.
+            scrollPadding: const EdgeInsets.only(bottom: 120),
+            onChanged: (_) => _incomeSaved = false,
+            style: const TextStyle(color: Colors.white, fontSize: 18),
+            decoration: InputDecoration(
+              labelText: t.onboardIncomeLabel,
+              labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+              prefixText: '${currency.symbol} ',
+              prefixStyle: const TextStyle(color: _accent, fontSize: 18),
+              enabledBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: _accent),
+              ),
+              focusedBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: _accent, width: 2),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
