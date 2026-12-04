@@ -1807,6 +1807,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{months} months · paid off {date}'**
   String loanTermPreview(int months, String date);
+
+  /// No description provided for @projPlanOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Overview'**
+  String get projPlanOverview;
+
+  /// No description provided for @projInvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Invested'**
+  String get projInvested;
+
+  /// No description provided for @projInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest'**
+  String get projInterest;
+
+  /// No description provided for @projTotalInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Interest'**
+  String get projTotalInterest;
+
+  /// No description provided for @projTotalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Value'**
+  String get projTotalValue;
+
+  /// No description provided for @projTotalInterestEarned.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Interest Earned'**
+  String get projTotalInterestEarned;
+
+  /// No description provided for @projAddYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Year'**
+  String get projAddYear;
+
+  /// No description provided for @projSavePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Plan'**
+  String get projSavePlan;
+
+  /// No description provided for @projSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving...'**
+  String get projSaving;
+
+  /// No description provided for @budgetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Budget Configuration'**
+  String get budgetTitle;
+
+  /// No description provided for @budgetMonthlyUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Update'**
+  String get budgetMonthlyUpdate;
+
+  /// No description provided for @budgetMonthlyIncomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Incomes'**
+  String get budgetMonthlyIncomes;
+
+  /// No description provided for @budgetSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings'**
+  String get budgetSavings;
+
+  /// No description provided for @budgetInvestments.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments'**
+  String get budgetInvestments;
+
+  /// No description provided for @budgetPercentage.
+  ///
+  /// In en, this message translates to:
+  /// **'Percentage'**
+  String get budgetPercentage;
+
+  /// No description provided for @budgetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get budgetAmount;
+
+  /// No description provided for @budgetExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Expenses'**
+  String get budgetExpenses;
+
+  /// No description provided for @budgetLife.
+  ///
+  /// In en, this message translates to:
+  /// **'Life'**
+  String get budgetLife;
+
+  /// No description provided for @budgetSavePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Budget Plan'**
+  String get budgetSavePlan;
+
+  /// No description provided for @goalMonthlySavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Savings'**
+  String get goalMonthlySavings;
+
+  /// No description provided for @goalRemainingAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining Amount'**
+  String get goalRemainingAmount;
+
+  /// No description provided for @goalTargetDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Date'**
+  String get goalTargetDate;
+
+  /// No description provided for @goalMonthsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Months Left'**
+  String get goalMonthsLeft;
+
+  /// No description provided for @projYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year {year}'**
+  String projYear(int year);
+
+  /// No description provided for @goalAmountOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{current} of {target}'**
+  String goalAmountOf(String current, String target);
 }
 
 class _AppLocalizationsDelegate

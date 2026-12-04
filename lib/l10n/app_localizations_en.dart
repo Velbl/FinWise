@@ -1048,4 +1048,83 @@ class AppLocalizationsEn extends AppLocalizations {
   String loanTermPreview(int months, String date) {
     return '$months months · paid off $date';
   }
+
+  @override
+  String get projPlanOverview => 'Plan Overview';
+
+  @override
+  String get projInvested => 'Invested';
+
+  @override
+  String get projInterest => 'Interest';
+
+  @override
+  String get projTotalInterest => 'Total Interest';
+
+  @override
+  String get projTotalValue => 'Total Value';
+
+  @override
+  String get projTotalInterestEarned => 'Total Interest Earned';
+
+  @override
+  String get projAddYear => 'Add Year';
+
+  @override
+  String get projSavePlan => 'Save Plan';
+
+  @override
+  String get projSaving => 'Saving...';
+
+  @override
+  String get budgetTitle => 'Budget Configuration';
+
+  @override
+  String get budgetMonthlyUpdate => 'Monthly Update';
+
+  @override
+  String get budgetMonthlyIncomes => 'Monthly Incomes';
+
+  @override
+  String get budgetSavings => 'Savings';
+
+  @override
+  String get budgetInvestments => 'Investments';
+
+  @override
+  String get budgetPercentage => 'Percentage';
+
+  @override
+  String get budgetAmount => 'Amount';
+
+  @override
+  String get budgetExpenses => 'Expenses';
+
+  @override
+  String get budgetLife => 'Life';
+
+  @override
+  String get budgetSavePlan => 'Save Budget Plan';
+
+  @override
+  String get goalMonthlySavings => 'Monthly Savings';
+
+  @override
+  String get goalRemainingAmount => 'Remaining Amount';
+
+  @override
+  String get goalTargetDate => 'Target Date';
+
+  @override
+  String get goalMonthsLeft => 'Months Left';
+
+  @override
+  String projYear(int year) {
+    return 'Year $year';
+  }
+
+  @override
+  String goalAmountOf(String current, String target) {
+    return '$current of $target';
+  }
 }

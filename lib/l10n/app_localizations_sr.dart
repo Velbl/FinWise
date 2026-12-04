@@ -1054,4 +1054,83 @@ class AppLocalizationsSr extends AppLocalizations {
   String loanTermPreview(int months, String date) {
     return '$months meseci · otplaćeno $date';
   }
+
+  @override
+  String get projPlanOverview => 'Pregled plana';
+
+  @override
+  String get projInvested => 'Uloženo';
+
+  @override
+  String get projInterest => 'Kamata';
+
+  @override
+  String get projTotalInterest => 'Ukupna kamata';
+
+  @override
+  String get projTotalValue => 'Ukupna vrednost';
+
+  @override
+  String get projTotalInterestEarned => 'Ukupno zarađena kamata';
+
+  @override
+  String get projAddYear => 'Dodaj godinu';
+
+  @override
+  String get projSavePlan => 'Sačuvaj plan';
+
+  @override
+  String get projSaving => 'Čuvanje...';
+
+  @override
+  String get budgetTitle => 'Podešavanje budžeta';
+
+  @override
+  String get budgetMonthlyUpdate => 'Mesečno ažuriranje';
+
+  @override
+  String get budgetMonthlyIncomes => 'Mesečni prihodi';
+
+  @override
+  String get budgetSavings => 'Štednja';
+
+  @override
+  String get budgetInvestments => 'Ulaganja';
+
+  @override
+  String get budgetPercentage => 'Procenat';
+
+  @override
+  String get budgetAmount => 'Iznos';
+
+  @override
+  String get budgetExpenses => 'Troškovi';
+
+  @override
+  String get budgetLife => 'Život';
+
+  @override
+  String get budgetSavePlan => 'Sačuvaj plan budžeta';
+
+  @override
+  String get goalMonthlySavings => 'Mesečna štednja';
+
+  @override
+  String get goalRemainingAmount => 'Preostali iznos';
+
+  @override
+  String get goalTargetDate => 'Ciljni datum';
+
+  @override
+  String get goalMonthsLeft => 'Preostalo meseci';
+
+  @override
+  String projYear(int year) {
+    return 'Godina $year';
+  }
+
+  @override
+  String goalAmountOf(String current, String target) {
+    return '$current od $target';
+  }
 }

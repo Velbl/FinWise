@@ -630,7 +630,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
-              _goal.name,
+              _goal.name == kEmergencyFundName ? t.emergencyTitle : _goal.name,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
@@ -716,7 +716,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
 
                       // Current / Target Amount
                       Text(
-                        '${_formatNumber(_goal.currentAmount)} of ${_formatNumber(_goal.targetAmount)}',
+                        t.goalAmountOf(_formatNumber(_goal.currentAmount),
+                            _formatNumber(_goal.targetAmount)),
                         style: const TextStyle(
                           color: Color(0xFF9CA3AF),
                           fontSize: 16,
@@ -729,13 +730,13 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              'Monthly Savings',
+                              t.goalMonthlySavings,
                               _formatNumber(_goal.monthlyAmount),
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
-                              'Remaining Amount',
+                              t.goalRemainingAmount,
                               _formatNumber(_goal.remainingAmount),
                             ),
                           ),
@@ -748,13 +749,15 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                           children: [
                             Expanded(
                               child: _buildInfoColumn(
-                                'Target Date',
-                                DateFormat('MMM d, y').format(_goal.deadline!),
+                                t.goalTargetDate,
+                                DateFormat.yMMMd(Localizations.localeOf(context)
+                                        .toString())
+                                    .format(_goal.deadline!),
                               ),
                             ),
                             Expanded(
                               child: _buildInfoColumn(
-                                'Months Left',
+                                t.goalMonthsLeft,
                                 '${_goal.monthsUntilTarget}',
                               ),
                             ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:provider/provider.dart';
+import '../l10n/app_localizations.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
@@ -333,9 +334,9 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               ),
-              title: const Text(
-                'Budget Configuration',
-                style: TextStyle(
+              title: Text(
+                AppLocalizations.of(context).budgetTitle,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -346,7 +347,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                   IconButton(
                     icon: const Icon(Icons.calendar_month,
                         color: Color(0xFFFFB84D)),
-                    tooltip: 'Monthly Update',
+                    tooltip: AppLocalizations.of(context).budgetMonthlyUpdate,
                     onPressed: () {
                       Navigator.push(
                         context,
@@ -374,7 +375,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
     return [
       IconButton(
         icon: const Icon(Icons.calendar_month, color: Color(0xFFFFB84D)),
-        tooltip: 'Monthly Update',
+        tooltip: AppLocalizations.of(context).budgetMonthlyUpdate,
         onPressed: () {
           Navigator.push(
             context,
@@ -420,7 +421,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                           backgroundColor: const Color(0xFF4ECDC4),
                           foregroundColor: Colors.white,
                         ),
-                        child: const Text('Retry'),
+                        child: Text(AppLocalizations.of(context).commonRetry),
                       ),
                     ],
                   ),
@@ -526,9 +527,9 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text(
-            'Monthly Incomes',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).budgetMonthlyIncomes,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 16,
               fontWeight: FontWeight.w600,
@@ -549,7 +550,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
 
   Widget _buildSavingsConfig() {
     return _buildConfigSection(
-      title: 'Savings',
+      title: AppLocalizations.of(context).budgetSavings,
       color: const Color(0xFF4ECDC4),
       isPercent: _savingsInPercent,
       onToggle: (value) => setState(() => _savingsInPercent = value),
@@ -562,7 +563,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
 
   Widget _buildInvestmentsConfig() {
     return _buildConfigSection(
-      title: 'Investments',
+      title: AppLocalizations.of(context).budgetInvestments,
       color: const Color(0xFFB084CC),
       isPercent: _investmentsInPercent,
       onToggle: (value) => setState(() => _investmentsInPercent = value),
@@ -635,7 +636,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                       ),
                     ),
                     child: Text(
-                      'Percentage',
+                      AppLocalizations.of(context).budgetPercentage,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: isPercent
@@ -669,7 +670,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                       ),
                     ),
                     child: Text(
-                      'Amount',
+                      AppLocalizations.of(context).budgetAmount,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: !isPercent
@@ -693,7 +694,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
-                labelText: 'Percentage',
+                labelText: AppLocalizations.of(context).budgetPercentage,
                 labelStyle:
                     TextStyle(color: Colors.white.withValues(alpha: 0.6)),
                 suffixText: '%',
@@ -722,7 +723,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white, fontSize: 16),
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: AppLocalizations.of(context).budgetAmount,
                 labelStyle:
                     TextStyle(color: Colors.white.withValues(alpha: 0.6)),
                 prefixText: '€ ',
@@ -753,14 +754,14 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
     return Column(
       children: [
         _buildReadOnlyRow(
-          'Expenses',
+          AppLocalizations.of(context).budgetExpenses,
           _expenses,
           _expensesPercent,
           const Color(0xFFFF6B6B),
         ),
         const SizedBox(height: 12),
         _buildReadOnlyRow(
-          'Life',
+          AppLocalizations.of(context).budgetLife,
           _life,
           _lifePercent,
           const Color(0xFFFFB84D),
@@ -845,9 +846,9 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                   strokeWidth: 2,
                 ),
               )
-            : const Text(
-                'Save Budget Plan',
-                style: TextStyle(
+            : Text(
+                AppLocalizations.of(context).budgetSavePlan,
+                style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
                 ),
