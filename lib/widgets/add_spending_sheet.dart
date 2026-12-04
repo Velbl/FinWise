@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
@@ -8,10 +9,12 @@ import '../services/domain/spending_service.dart';
 import '../services/finance_repository.dart';
 import '../theme/fw_theme.dart';
 import '../utils/amount_input.dart';
+import 'amount_numpad.dart';
 
-/// Quick entry for a Spending Log expense, as a bottom sheet: amount first
-/// (autofocus, numeric keyboard), then a category chip, optional description.
-/// "Add another" keeps the sheet open. Saves through [FinanceRepository] and
+/// Quick entry for a Spending Log expense, as a bottom sheet in three steps:
+/// amount (on-screen numpad), category (chips), name (system keyboard, only
+/// here). The Add bar is pinned above the input zone. "Add another" keeps the
+/// sheet open. Saves through [FinanceRepository] and
 /// refreshes the provider; only failures produce a SnackBar.
 ///
 /// Returns the number of entries added.
@@ -76,6 +79,8 @@ Future<int> showAddExpenseSheet(
   return added ?? 0;
 }
 
+enum _Step { amount, category, name }
+
 class _AddExpenseSheet extends StatefulWidget {
   final List<String> categories;
   final AddExpenseCallback onAdd;
@@ -92,43 +97,88 @@ class _AddExpenseSheet extends StatefulWidget {
 }
 
 class _AddExpenseSheetState extends State<_AddExpenseSheet> {
-  final _amount = TextEditingController();
-  final _description = TextEditingController();
+  /// Last category used per sheet kind (title), for the current app session.
+  static final Map<String, String> _lastCategory = {};
+
+  // Mobile: the amount is a buffer edited by the numpad (always a dot as the
+  // separator); web keeps a text field so a hardware keyboard and paste work.
+  String _amountBuffer = '';
+  final _amountController = TextEditingController();
+  final _name = TextEditingController();
   final _amountFocus = FocusNode();
-  final _descriptionFocus = FocusNode();
-  late String? _category =
-      widget.categories.isNotEmpty ? widget.categories.first : null;
+  final _nameFocus = FocusNode();
+  late String? _category = _initialCategory();
+  _Step _step = _Step.amount;
   bool _saving = false;
   int _added = 0;
   String? _lastAdded;
 
+  String get _kind => widget.title ?? '';
+
+  String? _initialCategory() {
+    final last = _lastCategory[_kind];
+    return last != null && widget.categories.contains(last) ? last : null;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _nameFocus.addListener(() {
+      if (_nameFocus.hasFocus && _step != _Step.name) {
+        setState(() => _step = _Step.name);
+      }
+    });
+    _amountFocus.addListener(() {
+      if (_amountFocus.hasFocus && _step != _Step.amount) {
+        setState(() => _step = _Step.amount);
+      }
+    });
+  }
+
   @override
   void dispose() {
-    _amount.dispose();
-    _description.dispose();
+    _amountController.dispose();
+    _name.dispose();
     _amountFocus.dispose();
-    _descriptionFocus.dispose();
+    _nameFocus.dispose();
     super.dispose();
   }
 
-  bool get _valid {
-    final a = parseAmount(_amount.text);
-    return a != null &&
-        a > 0 &&
-        (_category?.isNotEmpty ?? false) &&
-        _description.text.trim().isNotEmpty;
+  String get _amountText => kIsWeb ? _amountController.text : _amountBuffer;
+
+  double? get _amountValue => parseAmount(_amountText);
+
+  bool get _amountOk => (_amountValue ?? 0) > 0;
+
+  bool get _valid =>
+      _amountOk &&
+      (_category?.isNotEmpty ?? false) &&
+      _name.text.trim().isNotEmpty;
+
+  void _goTo(_Step step) {
+    setState(() => _step = step);
+    if (step == _Step.name) {
+      _nameFocus.requestFocus();
+    } else if (step == _Step.amount && kIsWeb) {
+      _amountFocus.requestFocus();
+    } else {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
   }
+
+  /// The next field that still needs input after the amount.
+  void _next() =>
+      _goTo((_category?.isEmpty ?? true) ? _Step.category : _Step.name);
 
   Future<void> _save({required bool another}) async {
     if (!_valid || _saving) return;
     final t = AppLocalizations.of(context);
     final settings = AppSettingsService();
     final messenger = ScaffoldMessenger.of(context);
-    final amountEur = settings.convertToEur(parseAmount(_amount.text)!);
+    final amountEur = settings.convertToEur(_amountValue!);
     final category = _category!;
     setState(() => _saving = true);
-    final error =
-        await widget.onAdd(category, _description.text.trim(), amountEur);
+    final error = await widget.onAdd(category, _name.text.trim(), amountEur);
     if (!mounted) return;
     if (error != null) {
       setState(() => _saving = false);
@@ -139,152 +189,267 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       return;
     }
     _added++;
+    _lastCategory[_kind] = category;
     if (another) {
       setState(() {
         _saving = false;
         _lastAdded =
             t.addSpendingAdded(settings.formatCurrency(amountEur), category);
-        _amount.clear();
-        _description.clear();
+        _amountBuffer = '';
+        _amountController.clear();
+        _name.clear();
       });
-      _amountFocus.requestFocus();
+      _goTo(_Step.amount);
     } else {
       Navigator.pop(context, _added);
     }
+  }
+
+  Widget _field({
+    required _Step step,
+    required String label,
+    required Widget child,
+    VoidCallback? onTap,
+  }) {
+    final active = _step == step;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: FwColors.surfaceHigh,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+              color: active ? FwColors.accent : Colors.transparent, width: 1.5),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        color: active ? FwColors.accent : FwColors.textMuted,
+                        fontSize: 12)),
+                const SizedBox(height: 2),
+                child,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _amountField(String symbol, String separator) {
+    if (kIsWeb) {
+      return TextField(
+        controller: _amountController,
+        focusNode: _amountFocus,
+        autofocus: true,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        style: const TextStyle(
+            color: Colors.white, fontSize: 28, fontWeight: FontWeight.bold),
+        decoration: InputDecoration(
+          isDense: true,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          filled: false,
+          hintText: '0',
+          prefixText: '$symbol ',
+        ),
+        onChanged: (_) => setState(() {}),
+        textInputAction: TextInputAction.next,
+        onSubmitted: (_) => _amountOk ? _next() : null,
+      );
+    }
+    final empty = _amountBuffer.isEmpty;
+    return Text(
+      '$symbol ${empty ? '0' : _amountBuffer.replaceAll('.', separator)}',
+      key: const ValueKey('amount-display'),
+      style: TextStyle(
+          color: empty ? FwColors.textMuted : Colors.white,
+          fontSize: 28,
+          fontWeight: FontWeight.bold),
+    );
+  }
+
+  Widget _categoryZone(AppLocalizations t) {
+    if (widget.categories.isEmpty) {
+      return Text(widget.noCategoriesText ?? t.addSpendingNoCategories,
+          style: const TextStyle(color: FwColors.warning));
+    }
+    return SingleChildScrollView(
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final c in widget.categories)
+            ChoiceChip(
+              label: Text(c),
+              selected: c == _category,
+              showCheckmark: false,
+              selectedColor: FwColors.accent.withValues(alpha: 0.2),
+              backgroundColor: FwColors.surfaceHigh,
+              side: BorderSide(
+                  color: c == _category ? FwColors.accent : Colors.transparent),
+              labelStyle: TextStyle(
+                  color: c == _category ? FwColors.accent : Colors.white),
+              onSelected: (_) {
+                setState(() => _category = c);
+                _goTo(_Step.name);
+              },
+            ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final symbol = AppSettingsService().currency.symbol;
-    return SingleChildScrollView(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 12,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: FwColors.outline,
-                borderRadius: BorderRadius.circular(2),
+    final separator =
+        Localizations.localeOf(context).languageCode == 'sr' ? ',' : '.';
+
+    Widget? zone;
+    if (_step == _Step.category) {
+      zone = SizedBox(height: AmountNumpad.height, child: _categoryZone(t));
+    } else if (_step == _Step.amount && !kIsWeb) {
+      zone = AmountNumpad(
+        decimalSeparator: separator,
+        nextEnabled: _amountOk,
+        onNext: _next,
+        onKey: (k) =>
+            setState(() => _amountBuffer = applyAmountKey(_amountBuffer, k)),
+      );
+    }
+
+    return Padding(
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: FwColors.outline,
+                  borderRadius: BorderRadius.circular(2),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(widget.title ?? t.addSpendingTitle,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600)),
-          if (_lastAdded != null) ...[
-            const SizedBox(height: 6),
-            Row(children: [
-              const Icon(Icons.check_circle,
-                  color: FwColors.positive, size: 16),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(_lastAdded!,
-                    style: const TextStyle(
-                        color: FwColors.textMuted, fontSize: 13)),
+            const SizedBox(height: 12),
+            Text(widget.title ?? t.addSpendingTitle,
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600)),
+            if (_lastAdded != null) ...[
+              const SizedBox(height: 6),
+              Row(children: [
+                const Icon(Icons.check_circle,
+                    color: FwColors.positive, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(_lastAdded!,
+                      style: const TextStyle(
+                          color: FwColors.textMuted, fontSize: 13)),
+                ),
+              ]),
+            ],
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _field(
+                      step: _Step.amount,
+                      label: t.commonAmount,
+                      onTap: () => _goTo(_Step.amount),
+                      child: _amountField(symbol, separator),
+                    ),
+                    _field(
+                      step: _Step.category,
+                      label: t.addSpendingCategory,
+                      onTap: () => _goTo(_Step.category),
+                      child: Text(
+                        _category ?? t.addSpendingPickCategory,
+                        style: TextStyle(
+                            color: _category == null
+                                ? FwColors.textMuted
+                                : Colors.white,
+                            fontSize: 18),
+                      ),
+                    ),
+                    _field(
+                      step: _Step.name,
+                      label: t.addSpendingDescription,
+                      onTap: () => _goTo(_Step.name),
+                      child: TextField(
+                        controller: _name,
+                        focusNode: _nameFocus,
+                        keyboardType: TextInputType.text,
+                        textCapitalization: TextCapitalization.sentences,
+                        onChanged: (_) => setState(() {}),
+                        style:
+                            const TextStyle(color: Colors.white, fontSize: 18),
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _save(another: false),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          filled: false,
+                          contentPadding: EdgeInsets.zero,
+                          hintText: t.addSpendingNameHint,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ]),
-          ],
-          const SizedBox(height: 16),
-          TextField(
-            controller: _amount,
-            focusNode: _amountFocus,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(
-                color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold),
-            decoration: InputDecoration(
-              hintText: '0',
-              prefixText: '$symbol ',
-              prefixStyle:
-                  const TextStyle(color: FwColors.textMuted, fontSize: 24),
             ),
-            onChanged: (_) => setState(() {}),
-            textInputAction: TextInputAction.next,
-            // Next: continue straight to the description with a text keyboard.
-            onSubmitted: (_) => _descriptionFocus.requestFocus(),
-          ),
-          const SizedBox(height: 16),
-          if (widget.categories.isEmpty)
-            Text(widget.noCategoriesText ?? t.addSpendingNoCategories,
-                style: const TextStyle(color: FwColors.warning))
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            const SizedBox(height: 4),
+            Row(
               children: [
-                for (final c in widget.categories)
-                  ChoiceChip(
-                    label: Text(c),
-                    selected: c == _category,
-                    showCheckmark: false,
-                    selectedColor: FwColors.accent.withValues(alpha: 0.2),
-                    backgroundColor: FwColors.surfaceHigh,
-                    side: BorderSide(
-                        color: c == _category
-                            ? FwColors.accent
-                            : Colors.transparent),
-                    labelStyle: TextStyle(
-                        color: c == _category ? FwColors.accent : Colors.white),
-                    onSelected: (_) {
-                      setState(() => _category = c);
-                      _descriptionFocus.requestFocus();
-                    },
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed:
+                        _valid && !_saving ? () => _save(another: true) : null,
+                    child: Text(t.addSpendingAnother),
                   ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed:
+                        _valid && !_saving ? () => _save(another: false) : null,
+                    child: _saving
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                                strokeWidth: 2, color: FwColors.bg),
+                          )
+                        : Text(t.commonAdd),
+                  ),
+                ),
               ],
             ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _description,
-            focusNode: _descriptionFocus,
-            keyboardType: TextInputType.text,
-            textCapitalization: TextCapitalization.sentences,
-            onChanged: (_) => setState(() {}),
-            style: const TextStyle(color: Colors.white),
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _save(another: false),
-            decoration: InputDecoration(labelText: t.addSpendingDescription),
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed:
-                      _valid && !_saving ? () => _save(another: true) : null,
-                  child: Text(t.addSpendingAnother),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed:
-                      _valid && !_saving ? () => _save(another: false) : null,
-                  child: _saving
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: FwColors.bg),
-                        )
-                      : Text(t.commonAdd),
-                ),
-              ),
-            ],
-          ),
-        ],
+            if (zone != null) ...[const SizedBox(height: 12), zone],
+          ],
+        ),
       ),
     );
   }

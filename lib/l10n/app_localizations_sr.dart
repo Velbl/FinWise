@@ -940,6 +940,21 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get addSpendingCategory => 'Kategorija';
+
+  @override
+  String get addSpendingPickCategory => 'Izaberi kategoriju';
+
+  @override
+  String get addSpendingNameHint => 'Dodirni da upišeš naziv';
+
+  @override
+  String get addSpendingNext => 'Dalje';
+
+  @override
+  String get addSpendingBackspace => 'Obriši poslednju cifru';
+
+  @override
   String addSpendingFailed(String error) {
     return 'Trošak nije dodat: $error';
   }

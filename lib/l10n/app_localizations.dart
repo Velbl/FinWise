@@ -1616,6 +1616,36 @@ abstract class AppLocalizations {
   /// **'Added {amount} · {category}'**
   String addSpendingAdded(String amount, String category);
 
+  /// No description provided for @addSpendingCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get addSpendingCategory;
+
+  /// No description provided for @addSpendingPickCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category'**
+  String get addSpendingPickCategory;
+
+  /// No description provided for @addSpendingNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to enter a name'**
+  String get addSpendingNameHint;
+
+  /// No description provided for @addSpendingNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get addSpendingNext;
+
+  /// No description provided for @addSpendingBackspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete last digit'**
+  String get addSpendingBackspace;
+
   /// No description provided for @addSpendingFailed.
   ///
   /// In en, this message translates to:
