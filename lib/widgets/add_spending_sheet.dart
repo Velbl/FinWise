@@ -97,6 +97,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   final _amount = TextEditingController();
   final _description = TextEditingController();
   final _amountFocus = FocusNode();
+  final _descriptionFocus = FocusNode();
   late String? _category =
       widget.categories.isNotEmpty ? widget.categories.first : null;
   bool _saving = false;
@@ -108,6 +109,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     _amount.dispose();
     _description.dispose();
     _amountFocus.dispose();
+    _descriptionFocus.dispose();
     super.dispose();
   }
 
@@ -212,7 +214,9 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                   const TextStyle(color: FwColors.textMuted, fontSize: 24),
             ),
             onChanged: (_) => setState(() {}),
-            onSubmitted: (_) => _save(another: false),
+            textInputAction: TextInputAction.next,
+            // Next: continue straight to the description with a text keyboard.
+            onSubmitted: (_) => _descriptionFocus.requestFocus(),
           ),
           const SizedBox(height: 16),
           if (widget.categories.isEmpty)
@@ -236,16 +240,23 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                             : Colors.transparent),
                     labelStyle: TextStyle(
                         color: c == _category ? FwColors.accent : Colors.white),
-                    onSelected: (_) => setState(() => _category = c),
+                    onSelected: (_) {
+                      setState(() => _category = c);
+                      _descriptionFocus.requestFocus();
+                    },
                   ),
               ],
             ),
           const SizedBox(height: 16),
           TextField(
             controller: _description,
+            focusNode: _descriptionFocus,
+            keyboardType: TextInputType.text,
+            textCapitalization: TextCapitalization.sentences,
             onChanged: (_) => setState(() {}),
             style: const TextStyle(color: Colors.white),
             textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _save(another: false),
             decoration: InputDecoration(labelText: t.addSpendingDescription),
           ),
           const SizedBox(height: 20),
