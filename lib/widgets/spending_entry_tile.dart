@@ -37,8 +37,9 @@ class SpendingEntryTile extends StatelessWidget {
         ? DateFormat.yMMMd(Localizations.localeOf(context).toString())
             .format(entry.date!)
         : '';
+    final name = entry.description.trim();
     final subtitleParts = <String>[
-      if (entry.description.trim().isNotEmpty) entry.description.trim(),
+      if (showCategory && entry.category.isNotEmpty) entry.category,
       if (dateText.isNotEmpty) dateText,
     ];
 
@@ -50,15 +51,15 @@ class SpendingEntryTile extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         title: Text(
-          showCategory && entry.category.isNotEmpty
-              ? entry.category
-              : (subtitleParts.isNotEmpty
-                  ? subtitleParts.first
+          name.isNotEmpty
+              ? name
+              : (entry.category.isNotEmpty
+                  ? entry.category
                   : AppLocalizations.of(context).spendingExpenseFallback),
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 15,
-            fontWeight: FontWeight.w500,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
           ),
         ),
         subtitle: subtitleParts.isEmpty
@@ -66,9 +67,7 @@ class SpendingEntryTile extends StatelessWidget {
             : Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  showCategory
-                      ? subtitleParts.join(' · ')
-                      : subtitleParts.skip(1).join(' · '),
+                  subtitleParts.join(' · '),
                   style: const TextStyle(
                     color: FwColors.textMuted,
                     fontSize: 12,

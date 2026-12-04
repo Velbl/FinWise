@@ -27,7 +27,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get navInvest => 'Ulaganja';
 
   @override
-  String get segSpending => 'Troškovi';
+  String get segSpending => 'Promenljivi';
 
   @override
   String get segFixed => 'Fiksni';
@@ -925,7 +925,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get addSpendingTitle => 'Novi trošak';
 
   @override
-  String get addSpendingDescription => 'Opis (opciono)';
+  String get addSpendingDescription => 'Naziv troška';
 
   @override
   String get addSpendingAnother => 'Dodaj još jedan';
@@ -951,7 +951,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get commonUndo => 'VRATI';
 
   @override
-  String get fabSpending => 'Trošak';
+  String get fabSpending => 'Promenljivi';
 
   @override
   String get dashSpentThisMonth => 'POTROŠENO OVOG MESECA';
@@ -1572,7 +1572,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get statSavingsDelta => 'Štednja (mesečna Δ)';
 
   @override
-  String get statLifeExpenses => 'Životni troškovi';
+  String get statLifeExpenses => 'Promenljivi troškovi';
 
   @override
   String get statAnnualSummary => 'Godišnji pregled';

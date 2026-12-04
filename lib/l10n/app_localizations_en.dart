@@ -12,7 +12,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navHome => 'Home';
 
   @override
-  String get navSpending => 'Spending';
+  String get navSpending => 'Expenses';
 
   @override
   String get navBudget => 'Budget';
@@ -27,7 +27,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navInvest => 'Invest';
 
   @override
-  String get segSpending => 'Spending';
+  String get segSpending => 'Variable';
 
   @override
   String get segFixed => 'Fixed';
@@ -540,7 +540,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoriesTitle => 'Categories';
 
   @override
-  String get categoriesSpending => 'Spending';
+  String get categoriesSpending => 'Variable';
 
   @override
   String get categoriesFixed => 'Fixed expenses';
@@ -916,10 +916,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get addSpendingTitle => 'Add spending';
+  String get addSpendingTitle => 'Add variable expense';
 
   @override
-  String get addSpendingDescription => 'Description (optional)';
+  String get addSpendingDescription => 'Name of expense';
 
   @override
   String get addSpendingAnother => 'Add another';
@@ -945,7 +945,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonUndo => 'UNDO';
 
   @override
-  String get fabSpending => 'Spending';
+  String get fabSpending => 'Variable';
 
   @override
   String get dashSpentThisMonth => 'SPENT THIS MONTH';
@@ -1566,7 +1566,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statSavingsDelta => 'Savings (Monthly Δ)';
 
   @override
-  String get statLifeExpenses => 'Life Expenses';
+  String get statLifeExpenses => 'Variable expenses';
 
   @override
   String get statAnnualSummary => 'Annual Summary';

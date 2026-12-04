@@ -60,7 +60,10 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
 
   bool get _valid {
     final a = parseAmount(_amount.text);
-    return a != null && a > 0 && (_category?.isNotEmpty ?? false);
+    return a != null &&
+        a > 0 &&
+        (_category?.isNotEmpty ?? false) &&
+        _description.text.trim().isNotEmpty;
   }
 
   Future<void> _save({required bool another}) async {
@@ -116,7 +119,7 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final symbol = AppSettingsService().currency.symbol;
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
@@ -202,6 +205,7 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
           const SizedBox(height: 16),
           TextField(
             controller: _description,
+            onChanged: (_) => setState(() {}),
             style: const TextStyle(color: Colors.white),
             textInputAction: TextInputAction.done,
             decoration: InputDecoration(labelText: t.addSpendingDescription),
