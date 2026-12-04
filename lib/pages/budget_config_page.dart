@@ -282,9 +282,15 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
         // the pop, so it stays valid whether or not this page is still mounted.
         provider.invalidateBudgetPlan();
         // Reload budget and analytics data in background to reflect changes
-        provider.loadBudgetPlan(forceRefresh: true);
         provider.loadAnalyticsData(
             forceRefresh: true); // Reload analytics for immediate reflection
+        await provider.loadBudgetPlan(forceRefresh: true);
+        // Re-baseline the page on the saved plan so the unsaved-changes
+        // banner disappears.
+        if (mounted) {
+          setState(() => _isSaving = false);
+          _loadFromProvider();
+        }
       } else {
         // Rollback on failure
         scaffoldMessenger.hideCurrentSnackBar();
@@ -320,6 +326,10 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
           duration: const Duration(seconds: 4),
         ),
       );
+    } finally {
+      // The page stays alive when embedded in the Budget tab: without this
+      // the save button spins forever.
+      if (mounted && _isSaving) setState(() => _isSaving = false);
     }
   }
 
