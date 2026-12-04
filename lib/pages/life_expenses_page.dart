@@ -395,6 +395,9 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
       messenger.showSnackBar(
         SnackBar(
           content: Text(t.spendingDeleted),
+          // Snackbars with an action persist by default; auto-dismiss instead.
+          persist: false,
+          duration: const Duration(seconds: 5),
           action: SnackBarAction(
             label: t.commonUndo,
             // Undo re-appends the same entry with its original date.

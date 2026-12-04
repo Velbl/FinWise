@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSpending.
   ///
   /// In en, this message translates to:
-  /// **'Spending'**
+  /// **'Expenses'**
   String get navSpending;
 
   /// No description provided for @navBudget.
@@ -137,7 +137,7 @@ abstract class AppLocalizations {
   /// No description provided for @segSpending.
   ///
   /// In en, this message translates to:
-  /// **'Spending'**
+  /// **'Variable'**
   String get segSpending;
 
   /// No description provided for @segFixed.
@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// No description provided for @categoriesSpending.
   ///
   /// In en, this message translates to:
-  /// **'Spending'**
+  /// **'Variable'**
   String get categoriesSpending;
 
   /// No description provided for @categoriesFixed.
@@ -1589,13 +1589,13 @@ abstract class AppLocalizations {
   /// No description provided for @addSpendingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add spending'**
+  /// **'Add variable expense'**
   String get addSpendingTitle;
 
   /// No description provided for @addSpendingDescription.
   ///
   /// In en, this message translates to:
-  /// **'Description (optional)'**
+  /// **'Name of expense'**
   String get addSpendingDescription;
 
   /// No description provided for @addSpendingAnother.
@@ -1637,7 +1637,7 @@ abstract class AppLocalizations {
   /// No description provided for @fabSpending.
   ///
   /// In en, this message translates to:
-  /// **'Spending'**
+  /// **'Variable'**
   String get fabSpending;
 
   /// No description provided for @dashSpentThisMonth.
@@ -2777,7 +2777,7 @@ abstract class AppLocalizations {
   /// No description provided for @statLifeExpenses.
   ///
   /// In en, this message translates to:
-  /// **'Life Expenses'**
+  /// **'Variable expenses'**
   String get statLifeExpenses;
 
   /// No description provided for @statAnnualSummary.
