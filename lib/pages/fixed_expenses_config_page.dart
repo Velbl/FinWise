@@ -7,6 +7,7 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/categories_service.dart';
 import '../utils/amount_input.dart';
+import '../widgets/add_spending_sheet.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
@@ -329,105 +330,23 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     );
   }
 
-  void _addExpense() {
-    var category = '';
-    final amountController = TextEditingController();
-    final descriptionController = TextEditingController();
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2432),
-        title: Text(
-          AppLocalizations.of(context).fixedAddTitle,
-          style: const TextStyle(color: Colors.white),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _categoryAutocomplete(
-              label: AppLocalizations.of(context).fixedCategoryLabel,
-              initialValue: '',
-              onChanged: (value) => category = value,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: amountController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                labelText: AppLocalizations.of(context).commonAmount,
-                labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                prefixText: '${_getCurrencySymbol()} ',
-                prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
-                enabledBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-                ),
-                focusedBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: descriptionController,
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                labelText:
-                    AppLocalizations.of(context).commonDescriptionOptional,
-                labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                enabledBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4)),
-                ),
-                focusedBorder: const UnderlineInputBorder(
-                  borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              AppLocalizations.of(context).commonCancel,
-              style: const TextStyle(color: Color(0xFF9CA3AF)),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              final trimmed = category.trim();
-              final amount = parseAmount(amountController.text);
-
-              if (trimmed.isNotEmpty &&
-                  !isAutoCategory(trimmed) &&
-                  amount != null &&
-                  amount > 0) {
-                // Convert from selected currency to EUR
-                final settings = AppSettingsService();
-                final amountInEur = settings.convertToEur(amount);
-                final desc = descriptionController.text.trim();
-
-                setState(() {
-                  _expenses[trimmed] = amountInEur;
-                  if (desc.isEmpty) {
-                    _descriptions.remove(trimmed);
-                  } else {
-                    _descriptions[trimmed] = desc;
-                  }
-                  _hasChanges = true;
-                });
-                Navigator.pop(context);
-              }
-            },
-            child: Text(
-              AppLocalizations.of(context).commonAdd,
-              style: const TextStyle(color: Color(0xFF4ECDC4)),
-            ),
-          ),
-        ],
-      ),
+  Future<void> _addExpense() async {
+    final t = AppLocalizations.of(context);
+    await showAddExpenseSheet(
+      context,
+      categories: _categories,
+      title: t.fixedAddTitle,
+      noCategoriesText: t.fixedNoCategories,
+      onAdd: (category, name, amountEur) async {
+        if (isAutoCategory(category)) return t.fixedAutoRow;
+        if (!mounted) return null;
+        setState(() {
+          _expenses[category] = amountEur;
+          _descriptions[category] = name;
+          _hasChanges = true;
+        });
+        return null;
+      },
     );
   }
 
@@ -483,8 +402,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               controller: descriptionController,
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                labelText:
-                    AppLocalizations.of(context).commonDescriptionOptional,
+                labelText: AppLocalizations.of(context).addSpendingDescription,
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 enabledBorder: const UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4)),
@@ -510,6 +428,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
               final newAmount = parseAmount(amountController.text);
 
               if (trimmed.isNotEmpty &&
+                  descriptionController.text.trim().isNotEmpty &&
                   !isAutoCategory(trimmed) &&
                   newAmount != null &&
                   newAmount > 0) {
@@ -988,7 +907,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                                 vertical: 8,
                                               ),
                                               title: Text(
-                                                category,
+                                                (_descriptions[category] ?? '')
+                                                        .isNotEmpty
+                                                    ? _descriptions[category]!
+                                                    : category,
                                                 style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 16,
@@ -1017,8 +939,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                                           const EdgeInsets.only(
                                                               top: 2),
                                                       child: Text(
-                                                        _descriptions[
-                                                            category]!,
+                                                        category,
                                                         style: const TextStyle(
                                                           color:
                                                               Color(0xFF9CA3AF),

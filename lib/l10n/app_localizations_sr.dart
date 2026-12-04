@@ -2081,6 +2081,10 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get fixedNoCategories =>
+      'Još nema kategorija fiksnih troškova. Dodaj ih u Kategorijama.';
+
+  @override
   String get fixedAddTitle => 'Dodaj fiksni trošak';
 
   @override

@@ -2074,6 +2074,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get fixedNoCategories =>
+      'No fixed categories yet. Add them under Categories.';
+
+  @override
   String get fixedAddTitle => 'Add Fixed Expense';
 
   @override

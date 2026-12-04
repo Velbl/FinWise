@@ -3650,6 +3650,12 @@ abstract class AppLocalizations {
   /// **'Sold {units}u of {name}'**
   String portfolioSold(String units, String name);
 
+  /// No description provided for @fixedNoCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'No fixed categories yet. Add them under Categories.'**
+  String get fixedNoCategories;
+
   /// No description provided for @fixedAddTitle.
   ///
   /// In en, this message translates to:

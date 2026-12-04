@@ -23,24 +23,77 @@ Future<int> showAddSpendingSheet(
       await FinanceRepository().fetchCategories(CategoryKind.spending) ??
       const <String>[];
   if (!context.mounted) return 0;
+  return showAddExpenseSheet(
+    context,
+    categories: cats,
+    onAdd: (category, name, amountEur) async {
+      final t = AppLocalizations.of(context);
+      final provider = context.read<FinanceDataProvider>();
+      try {
+        final ok = await FinanceRepository().addSpendingEntry(
+          category: category,
+          description: name,
+          amount: amountEur,
+        );
+        if (!ok) return t.addSpendingFailed('—');
+      } on SpendingLogFullException {
+        return t.spendingLogFull;
+      } catch (e) {
+        return t.addSpendingFailed(e.toString());
+      }
+      provider.invalidateLifeExpenses();
+      provider.loadLifeExpensesTable(forceRefresh: true);
+      provider.loadAnalyticsData(forceRefresh: true);
+      return null;
+    },
+  );
+}
+
+/// Saves one expense; returns an error message, or null on success. Amount is
+/// in EUR.
+typedef AddExpenseCallback = Future<String?> Function(
+    String category, String name, double amountEur);
+
+/// The shared add-expense bottom sheet, used for variable (Spending Log) and
+/// fixed expenses: amount, category chip, mandatory name. [onAdd] does the
+/// actual write. Returns the number of expenses added.
+Future<int> showAddExpenseSheet(
+  BuildContext context, {
+  required List<String> categories,
+  required AddExpenseCallback onAdd,
+  String? title,
+  String? noCategoriesText,
+}) async {
   final added = await showModalBottomSheet<int>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _AddSpendingSheet(categories: cats),
+    builder: (_) => _AddExpenseSheet(
+      categories: categories,
+      onAdd: onAdd,
+      title: title,
+      noCategoriesText: noCategoriesText,
+    ),
   );
   return added ?? 0;
 }
 
-class _AddSpendingSheet extends StatefulWidget {
+class _AddExpenseSheet extends StatefulWidget {
   final List<String> categories;
-  const _AddSpendingSheet({required this.categories});
+  final AddExpenseCallback onAdd;
+  final String? title;
+  final String? noCategoriesText;
+  const _AddExpenseSheet(
+      {required this.categories,
+      required this.onAdd,
+      this.title,
+      this.noCategoriesText});
 
   @override
-  State<_AddSpendingSheet> createState() => _AddSpendingSheetState();
+  State<_AddExpenseSheet> createState() => _AddExpenseSheetState();
 }
 
-class _AddSpendingSheetState extends State<_AddSpendingSheet> {
+class _AddExpenseSheetState extends State<_AddExpenseSheet> {
   final _amount = TextEditingController();
   final _description = TextEditingController();
   final _amountFocus = FocusNode();
@@ -71,23 +124,11 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
     final t = AppLocalizations.of(context);
     final settings = AppSettingsService();
     final messenger = ScaffoldMessenger.of(context);
-    final provider = context.read<FinanceDataProvider>();
     final amountEur = settings.convertToEur(parseAmount(_amount.text)!);
     final category = _category!;
     setState(() => _saving = true);
-    String? error;
-    try {
-      final ok = await FinanceRepository().addSpendingEntry(
-        category: category,
-        description: _description.text.trim(),
-        amount: amountEur,
-      );
-      if (!ok) error = t.addSpendingFailed('—');
-    } on SpendingLogFullException {
-      error = t.spendingLogFull;
-    } catch (e) {
-      error = t.addSpendingFailed(e.toString());
-    }
+    final error =
+        await widget.onAdd(category, _description.text.trim(), amountEur);
     if (!mounted) return;
     if (error != null) {
       setState(() => _saving = false);
@@ -98,9 +139,6 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
       return;
     }
     _added++;
-    provider.invalidateLifeExpenses();
-    provider.loadLifeExpensesTable(forceRefresh: true);
-    provider.loadAnalyticsData(forceRefresh: true);
     if (another) {
       setState(() {
         _saving = false;
@@ -141,7 +179,7 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
             ),
           ),
           const SizedBox(height: 16),
-          Text(t.addSpendingTitle,
+          Text(widget.title ?? t.addSpendingTitle,
               style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
@@ -178,7 +216,7 @@ class _AddSpendingSheetState extends State<_AddSpendingSheet> {
           ),
           const SizedBox(height: 16),
           if (widget.categories.isEmpty)
-            Text(t.addSpendingNoCategories,
+            Text(widget.noCategoriesText ?? t.addSpendingNoCategories,
                 style: const TextStyle(color: FwColors.warning))
           else
             Wrap(

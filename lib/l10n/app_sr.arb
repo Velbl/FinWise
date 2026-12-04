@@ -631,6 +631,7 @@
   "portfolioEnterTradeFields": "Unesite jedinice i cenu (ili ukupan iznos) za ovu transakciju.",
   "portfolioBought": "Kupljeno {units}j: {name}",
   "portfolioSold": "Prodato {units}j: {name}",
+  "fixedNoCategories": "Još nema kategorija fiksnih troškova. Dodaj ih u Kategorijama.",
   "fixedAddTitle": "Dodaj fiksni trošak",
   "fixedEditTitle": "Izmeni fiksni trošak",
   "incomeAdded": "Prihod je dodat",
