@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../l10n/app_localizations.dart';
 import '../models/loan_data.dart';
 import '../services/app_settings_service.dart';
 import '../services/loan_export_service.dart';
@@ -152,22 +153,11 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
     final targetDate = DateTime(startDate.year, startDate.month + month - 1, 1);
 
     // Format as "index - Month Year" (e.g., "1 - August 2025")
-    final monthNames = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December'
-    ];
+    final monthName =
+        DateFormat.MMMM(Localizations.localeOf(context).toString())
+            .format(targetDate);
 
-    return '$month - ${monthNames[targetDate.month - 1]} ${targetDate.year}';
+    return '$month - $monthName ${targetDate.year}';
   }
 
   Future<String?> _showFileNameDialog(String extension) async {
@@ -180,24 +170,25 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
       builder: (context) {
         return AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
-          title: const Text(
-            'Export Document',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+          title: Text(
+            AppLocalizations.of(context).lcExportTitle,
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.bold),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Enter file name:',
-                style: TextStyle(color: Colors.white70, fontSize: 14),
+              Text(
+                AppLocalizations.of(context).lcEnterFileName,
+                style: const TextStyle(color: Colors.white70, fontSize: 14),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: controller,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  hintText: 'Enter file name',
+                  hintText: AppLocalizations.of(context).loanCalcFileName,
                   hintStyle: const TextStyle(color: Colors.white38),
                   suffixText: '.$extension',
                   suffixStyle: const TextStyle(color: Colors.white70),
@@ -223,9 +214,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(null),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Colors.white70),
+              child: Text(
+                AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Colors.white70),
               ),
             ),
             ElevatedButton(
@@ -240,10 +231,10 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF4ECDC4),
               ),
-              child: const Text(
-                'Export',
-                style:
-                    TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+              child: Text(
+                AppLocalizations.of(context).lcExport,
+                style: const TextStyle(
+                    color: Colors.white, fontWeight: FontWeight.bold),
               ),
             ),
           ],
@@ -298,7 +289,8 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
       if (mounted && fileId != null) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Excel file exported successfully: $fileName'),
+            content:
+                Text(AppLocalizations.of(context).loanCalcExportOk(fileName)),
             backgroundColor: const Color(0xFF4ECDC4),
             duration: const Duration(seconds: 3),
           ),
@@ -308,7 +300,8 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error exporting Excel: $e'),
+            content:
+                Text(AppLocalizations.of(context).loanCalcExportFailed('$e')),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -331,9 +324,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Loan Calculator',
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context).loanCalculator,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -383,9 +376,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Apartment Details',
-              style: TextStyle(
+            Text(
+              AppLocalizations.of(context).lcApartmentDetails,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -394,7 +387,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             const SizedBox(height: 24),
             _buildTextField(
               controller: _apartmentPriceController,
-              label: 'Total Apartment Price',
+              label: AppLocalizations.of(context).loanCalcApartmentPrice,
               prefix: currencySymbol,
               keyboardType: TextInputType.number,
               onChanged: (_) =>
@@ -403,7 +396,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             const SizedBox(height: 16),
             _buildTextField(
               controller: _downPaymentController,
-              label: 'Down Payment',
+              label: AppLocalizations.of(context).loanCalcDownPayment,
               suffix: '%',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
@@ -427,9 +420,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Down Payment Amount:',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).lcDownPaymentAmount,
+                        style: const TextStyle(
                           color: Color(0xFF9CA3AF),
                           fontSize: 14,
                         ),
@@ -448,9 +441,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Loan Amount:',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).lcLoanAmount,
+                        style: const TextStyle(
                           color: Color(0xFF9CA3AF),
                           fontSize: 14,
                         ),
@@ -469,9 +462,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Loan Terms',
-              style: TextStyle(
+            Text(
+              AppLocalizations.of(context).lcLoanTerms,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -479,9 +472,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             ),
             const SizedBox(height: 16),
             // Interest Rate Type Selector
-            const Text(
-              'Interest Rate Type',
-              style: TextStyle(
+            Text(
+              AppLocalizations.of(context).lcRateType,
+              style: const TextStyle(
                 color: Color(0xFF9CA3AF),
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
@@ -500,16 +493,19 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               child: Row(
                 children: [
                   Expanded(
-                    child:
-                        _buildRateTypeButton('Fixed', InterestRateType.fixed),
+                    child: _buildRateTypeButton(
+                        AppLocalizations.of(context).lcFixed,
+                        InterestRateType.fixed),
                   ),
                   Expanded(
                     child: _buildRateTypeButton(
-                        'Combined', InterestRateType.combined),
+                        AppLocalizations.of(context).lcCombined,
+                        InterestRateType.combined),
                   ),
                   Expanded(
                     child: _buildRateTypeButton(
-                        'Variable', InterestRateType.variable),
+                        AppLocalizations.of(context).lcVariable,
+                        InterestRateType.variable),
                   ),
                 ],
               ),
@@ -518,8 +514,8 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             _buildTextField(
               controller: _interestRateController,
               label: _rateType == InterestRateType.combined
-                  ? 'Fixed Interest Rate'
-                  : 'Annual Interest Rate',
+                  ? AppLocalizations.of(context).lcFixedRate
+                  : AppLocalizations.of(context).lcAnnualRate,
               suffix: '%',
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
@@ -528,7 +524,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               const SizedBox(height: 16),
               _buildTextField(
                 controller: _variableRateController,
-                label: 'Variable Interest Rate',
+                label: AppLocalizations.of(context).loanCalcVariableRate,
                 suffix: '%',
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
@@ -540,7 +536,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                     flex: 2,
                     child: _buildTextField(
                       controller: _fixedPeriodController,
-                      label: 'Fixed Rate Period',
+                      label: AppLocalizations.of(context).loanCalcFixedPeriod,
                       suffix: _useYearsForFixedPeriod ? 'years' : '%',
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
@@ -551,9 +547,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Unit',
-                          style: TextStyle(
+                        Text(
+                          AppLocalizations.of(context).lcUnit,
+                          style: const TextStyle(
                             color: Color(0xFF9CA3AF),
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -579,10 +575,12 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                               isExpanded: true,
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 16),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
-                                    value: true, child: Text('Years')),
-                                DropdownMenuItem(
+                                    value: true,
+                                    child: Text(AppLocalizations.of(context)
+                                        .loanCalcYears)),
+                                const DropdownMenuItem(
                                     value: false, child: Text('%')),
                               ],
                               onChanged: (value) {
@@ -602,14 +600,14 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             const SizedBox(height: 16),
             _buildTextField(
               controller: _termYearsController,
-              label: 'Loan Term',
+              label: AppLocalizations.of(context).loanCalcTerm,
               suffix: 'years',
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 24),
-            const Text(
-              'Extra Payments (Optional)',
-              style: TextStyle(
+            Text(
+              AppLocalizations.of(context).lcExtraPayments,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
@@ -618,7 +616,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             const SizedBox(height: 16),
             _buildTextField(
               controller: _extraPaymentController,
-              label: 'Recurring Monthly Extra Payment',
+              label: AppLocalizations.of(context).loanCalcExtraPayment,
               prefix: currencySymbol,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
@@ -641,8 +639,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 icon: const Icon(Icons.calendar_today),
                 label: Text(
                   _earlyPayments.isEmpty
-                      ? 'Add One-Time Early Payments'
-                      : 'Early Payments (${_earlyPayments.length})',
+                      ? AppLocalizations.of(context).lcAddEarly
+                      : AppLocalizations.of(context)
+                          .lcEarlyCount(_earlyPayments.length),
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -664,9 +663,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                   ),
                   elevation: 0,
                 ),
-                child: const Text(
-                  'Calculate',
-                  style: TextStyle(
+                child: Text(
+                  AppLocalizations.of(context).projCalculate,
+                  style: const TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
@@ -737,14 +736,14 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
           ),
           validator: (value) {
             if (required && (value == null || value.isEmpty)) {
-              return 'This field is required';
+              return AppLocalizations.of(context).lcRequired;
             }
             if (value != null && value.isNotEmpty) {
               if (double.tryParse(value) == null) {
-                return 'Please enter a valid number';
+                return AppLocalizations.of(context).lcInvalidNumber;
               }
               if (double.parse(value) < 0) {
-                return 'Please enter a positive number';
+                return AppLocalizations.of(context).lcPositiveNumber;
               }
             }
             return null;
@@ -780,7 +779,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               )
             : const Icon(Icons.table_chart, size: 20),
         label: Text(
-          _isExporting ? 'Exporting...' : 'Export to Excel',
+          _isExporting
+              ? AppLocalizations.of(context).lcExporting
+              : AppLocalizations.of(context).lcExportExcel,
           style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.bold,
@@ -831,7 +832,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
           children: [
             Expanded(
               child: _buildSummaryCard(
-                title: 'Standard Monthly',
+                title: AppLocalizations.of(context).loanCalcStandardMonthly,
                 value: _formatCurrency(standard.payments.first.payment),
                 color: const Color(0xFF9CA3AF),
                 icon: Icons.calendar_month,
@@ -840,7 +841,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             const SizedBox(width: 12),
             Expanded(
               child: _buildSummaryCard(
-                title: 'Standard Interest',
+                title: AppLocalizations.of(context).loanCalcStandardInterest,
                 value: _formatCurrency(standard.totalInterestPaid),
                 color: const Color(0xFFFF6B6B),
                 icon: Icons.trending_up,
@@ -867,9 +868,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                   children: [
                     const Icon(Icons.speed, color: Color(0xFF4ECDC4), size: 20),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Reduce Term Strategy',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context).lcReduceTermStrategy,
+                      style: const TextStyle(
                         color: Color(0xFF4ECDC4),
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -881,11 +882,13 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 Row(
                   children: [
                     Expanded(
-                        child: _buildCompactStat('Time Saved',
-                            '${_comparison!.reduceTermTimeSaved} mo')),
+                        child: _buildCompactStat(
+                            AppLocalizations.of(context).lcTimeSaved,
+                            AppLocalizations.of(context).lcMonthsShort(
+                                _comparison!.reduceTermTimeSaved))),
                     Expanded(
                         child: _buildCompactStat(
-                            'Interest Saved',
+                            AppLocalizations.of(context).lcInterestSaved,
                             _formatCurrency(
                                 _comparison!.reduceTermInterestSavings))),
                   ],
@@ -912,9 +915,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                     const Icon(Icons.payments,
                         color: Color(0xFFFFB84D), size: 20),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Reduce Payment Strategy',
-                      style: TextStyle(
+                    Text(
+                      AppLocalizations.of(context).lcReducePaymentStrategy,
+                      style: const TextStyle(
                         color: Color(0xFFFFB84D),
                         fontSize: 14,
                         fontWeight: FontWeight.bold,
@@ -927,12 +930,12 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                   children: [
                     Expanded(
                         child: _buildCompactStat(
-                            'New Payment',
+                            AppLocalizations.of(context).lcNewPayment,
                             _formatCurrency(
                                 reducePayment.payments.last.payment))),
                     Expanded(
                         child: _buildCompactStat(
-                            'Interest Saved',
+                            AppLocalizations.of(context).lcInterestSaved,
                             _formatCurrency(
                                 _comparison!.reducePaymentInterestSavings))),
                   ],
@@ -1044,9 +1047,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Amortization',
-                    style: TextStyle(
+                  Text(
+                    AppLocalizations.of(context).lcAmortization,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -1069,10 +1072,15 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                             const TextStyle(color: Colors.white, fontSize: 12),
                         icon: const Icon(Icons.arrow_drop_down,
                             color: Color(0xFF4ECDC4), size: 20),
-                        items: const [
-                          DropdownMenuItem(value: 0, child: Text('Balance')),
+                        items: [
                           DropdownMenuItem(
-                              value: 1, child: Text('Principal/Interest')),
+                              value: 0,
+                              child: Text(AppLocalizations.of(context)
+                                  .loanCalcBalance)),
+                          DropdownMenuItem(
+                              value: 1,
+                              child: Text(AppLocalizations.of(context)
+                                  .loanCalcPrincipalInterest)),
                         ],
                         onChanged: (value) {
                           setState(() {
@@ -1155,7 +1163,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Monthly',
+                        AppLocalizations.of(context).projMonthly,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: _showMonthlyView
@@ -1184,7 +1192,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        'Yearly',
+                        AppLocalizations.of(context).lcYearly,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: !_showMonthlyView
@@ -1266,9 +1274,9 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                         color: const Color(0xFFFFB84D).withValues(alpha: 0.2),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        'Early Payment',
-                        style: TextStyle(
+                      child: Text(
+                        AppLocalizations.of(context).lcEarlyPayment,
+                        style: const TextStyle(
                           color: Color(0xFFFFB84D),
                           fontSize: 10,
                           fontWeight: FontWeight.bold,
@@ -1295,14 +1303,14 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
             children: [
               Expanded(
                 child: _buildPaymentDetail(
-                  'Principal',
+                  AppLocalizations.of(context).projPrincipal,
                   _formatCurrency(payment.principal),
                   const Color(0xFF4ECDC4),
                 ),
               ),
               Expanded(
                 child: _buildPaymentDetail(
-                  'Interest',
+                  AppLocalizations.of(context).projInterest,
                   _formatCurrency(payment.interest),
                   const Color(0xFFFF6B6B),
                 ),
@@ -1316,7 +1324,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 if (payment.extraPayment > 0)
                   Expanded(
                     child: _buildPaymentDetail(
-                      'Extra Payment',
+                      AppLocalizations.of(context).lcExtraPayment,
                       _formatCurrency(payment.extraPayment),
                       const Color(0xFF4ECDC4),
                     ),
@@ -1324,7 +1332,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 if (payment.oneTimePayment > 0)
                   Expanded(
                     child: _buildPaymentDetail(
-                      'One-Time Payment',
+                      AppLocalizations.of(context).lcOneTimePayment,
                       _formatCurrency(payment.oneTimePayment),
                       const Color(0xFFFFB84D),
                     ),
@@ -1334,7 +1342,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
           ],
           const SizedBox(height: 8),
           _buildPaymentDetail(
-            'Remaining',
+            AppLocalizations.of(context).lcRemaining,
             _formatCurrency(payment.remainingBalance),
             const Color(0xFF9CA3AF),
           ),
@@ -1475,16 +1483,18 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
                 final monthIndex = spot.x.toInt() * sampleInterval;
                 final years = (monthIndex / 12).floor();
                 final months = monthIndex % 12;
-                final period =
-                    years > 0 ? '${years}y ${months}m' : '${months}m';
+                final t = AppLocalizations.of(context);
+                final period = years > 0
+                    ? t.lcPeriodYearsMonths(years, months)
+                    : t.lcPeriodMonths(months);
 
                 String strategyName;
                 if (spot.barIndex == 0) {
-                  strategyName = 'Standard';
+                  strategyName = t.lcStandard;
                 } else if (spot.barIndex == 1) {
-                  strategyName = 'Reduce Term';
+                  strategyName = t.lcReduceTerm;
                 } else {
-                  strategyName = 'Reduce Payment';
+                  strategyName = t.lcReducePayment;
                 }
 
                 return LineTooltipItem(
@@ -1797,9 +1807,9 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: const Color(0xFF1E2432),
-      title: const Text(
-        'One-Time Early Payments',
-        style: TextStyle(color: Colors.white),
+      title: Text(
+        AppLocalizations.of(context).lcOneTimeEarly,
+        style: const TextStyle(color: Colors.white),
       ),
       content: SizedBox(
         width: double.maxFinite,
@@ -1814,7 +1824,7 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
                     keyboardType: TextInputType.number,
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
-                      labelText: 'Month',
+                      labelText: AppLocalizations.of(context).loanCalcMonth,
                       labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                       hintText: '1-${widget.maxMonths}',
                       hintStyle: const TextStyle(color: Color(0xFF6B7280)),
@@ -1835,7 +1845,7 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
                         const TextInputType.numberWithOptions(decimal: true),
                     style: const TextStyle(color: Colors.white),
                     decoration: InputDecoration(
-                      labelText: 'Amount',
+                      labelText: AppLocalizations.of(context).commonAmount,
                       labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                       prefixText: '${widget.currencySymbol} ',
                       prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -1858,11 +1868,11 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
             ),
             const SizedBox(height: 16),
             if (_payments.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24.0),
+              Padding(
+                padding: const EdgeInsets.all(24.0),
                 child: Text(
-                  'No early payments scheduled',
-                  style: TextStyle(
+                  AppLocalizations.of(context).lcNoEarly,
+                  style: const TextStyle(
                     color: Color(0xFF9CA3AF),
                     fontSize: 14,
                   ),
@@ -1929,9 +1939,9 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
-            'Cancel',
-            style: TextStyle(color: Color(0xFF9CA3AF)),
+          child: Text(
+            AppLocalizations.of(context).commonCancel,
+            style: const TextStyle(color: Color(0xFF9CA3AF)),
           ),
         ),
         TextButton(
@@ -1939,9 +1949,9 @@ class _EarlyPaymentDialogState extends State<_EarlyPaymentDialog> {
             widget.onSave(_payments);
             Navigator.pop(context);
           },
-          child: const Text(
-            'Save',
-            style: TextStyle(color: Color(0xFF4ECDC4)),
+          child: Text(
+            AppLocalizations.of(context).commonSave,
+            style: const TextStyle(color: Color(0xFF4ECDC4)),
           ),
         ),
       ],
@@ -2096,18 +2106,18 @@ class _InteractiveBalanceChartState extends State<InteractiveBalanceChart> {
             ),
           ),
           const SizedBox(height: 8),
-          _buildTooltipRow('Standard', standardPayment.remainingBalance,
-              const Color(0xFF9CA3AF)),
+          _buildTooltipRow(AppLocalizations.of(context).lcStandard,
+              standardPayment.remainingBalance, const Color(0xFF9CA3AF)),
           if (widget.reduceTermPayments != null &&
               monthIndex < widget.reduceTermPayments!.length)
             _buildTooltipRow(
-                'Reduce Term',
+                AppLocalizations.of(context).lcReduceTerm,
                 widget.reduceTermPayments![monthIndex].remainingBalance,
                 const Color(0xFF4ECDC4)),
           if (widget.reducePaymentPayments != null &&
               monthIndex < widget.reducePaymentPayments!.length)
             _buildTooltipRow(
-                'Reduce Payment',
+                AppLocalizations.of(context).lcReducePayment,
                 widget.reducePaymentPayments![monthIndex].remainingBalance,
                 const Color(0xFFFFB84D)),
         ],
@@ -2158,21 +2168,8 @@ class _InteractiveBalanceChartState extends State<InteractiveBalanceChart> {
   }
 
   String _getMonthName(int month) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
-    return months[month - 1];
+    return DateFormat.MMM(Localizations.localeOf(context).toString())
+        .format(DateTime(2000, month, 1));
   }
 }
 
@@ -2236,8 +2233,8 @@ class BalanceChartPainter extends CustomPainter {
       ..color = const Color(0xFF9CA3AF)
       ..strokeWidth = 2;
 
-    canvas.drawLine(
-        Offset(chartLeft, chartTop), Offset(chartLeft, chartBottom), axisPaint);
+    canvas.drawLine(const Offset(chartLeft, chartTop),
+        Offset(chartLeft, chartBottom), axisPaint);
     canvas.drawLine(Offset(chartLeft, chartBottom),
         Offset(chartRight, chartBottom), axisPaint);
   }
@@ -2587,7 +2584,10 @@ class _InteractivePaymentBreakdownChartState
     final monthNumber = payment.month;
     final years = monthNumber ~/ 12;
     final months = monthNumber % 12;
-    final dateStr = years > 0 ? 'Y${years}M$months' : 'M$months';
+    final t = AppLocalizations.of(context);
+    final dateStr = years > 0
+        ? t.lcTooltipYearsMonths(years, months)
+        : t.lcTooltipMonths(months);
     final total = payment.principal + payment.interest;
 
     return Container(
@@ -2618,14 +2618,14 @@ class _InteractivePaymentBreakdownChartState
           ),
           const SizedBox(height: 4),
           Text(
-            'Principal: ${widget.formatCurrency(payment.principal)}',
+            t.lcPrincipalAmount(widget.formatCurrency(payment.principal)),
             style: const TextStyle(
               color: Color(0xFF4ECDC4),
               fontSize: 11,
             ),
           ),
           Text(
-            'Interest: ${widget.formatCurrency(payment.interest)}',
+            t.lcInterestAmount(widget.formatCurrency(payment.interest)),
             style: const TextStyle(
               color: Color(0xFFFF6B6B),
               fontSize: 11,
@@ -2633,7 +2633,7 @@ class _InteractivePaymentBreakdownChartState
           ),
           const Divider(color: Color(0xFF2A3142), height: 8),
           Text(
-            'Total: ${widget.formatCurrency(total)}',
+            t.lcTotalAmount(widget.formatCurrency(total)),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 11,
@@ -2731,8 +2731,8 @@ class PaymentBreakdownChartPainter extends CustomPainter {
       ..color = const Color(0xFF9CA3AF)
       ..strokeWidth = 2;
 
-    canvas.drawLine(
-        Offset(chartLeft, chartTop), Offset(chartLeft, chartBottom), axisPaint);
+    canvas.drawLine(const Offset(chartLeft, chartTop),
+        Offset(chartLeft, chartBottom), axisPaint);
     canvas.drawLine(Offset(chartLeft, chartBottom),
         Offset(chartRight, chartBottom), axisPaint);
   }

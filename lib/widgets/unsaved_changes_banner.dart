@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 /// A slim in-body banner shown at the top of an embedded segment page when it
 /// has unsaved edits. Replaces the per-page AppBar "Save" action (which can't
@@ -29,10 +30,10 @@ class UnsavedChangesBanner extends StatelessWidget {
         children: [
           Icon(Icons.edit_note, color: accent, size: 20),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
-              'You have unsaved changes',
-              style: TextStyle(color: Colors.white, fontSize: 13),
+              AppLocalizations.of(context).commonUnsavedBanner,
+              style: const TextStyle(color: Colors.white, fontSize: 13),
             ),
           ),
           TextButton(
@@ -42,9 +43,9 @@ class UnsavedChangesBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               visualDensity: VisualDensity.compact,
             ),
-            child: const Text(
-              'Save',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            child: Text(
+              AppLocalizations.of(context).commonSave,
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],

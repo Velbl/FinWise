@@ -272,9 +272,9 @@ class _MultiLineChartState extends State<MultiLineChart>
                         ],
                       );
                     } else {
-                      return LineTooltipItem(
+                      return const LineTooltipItem(
                         '',
-                        const TextStyle(fontSize: 0),
+                        TextStyle(fontSize: 0),
                       );
                     }
                   }).toList();

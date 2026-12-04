@@ -59,13 +59,13 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.calculate_outlined, color: _purple, size: 20),
-              SizedBox(width: 8),
+              const Icon(Icons.calculate_outlined, color: _purple, size: 20),
+              const SizedBox(width: 8),
               Text(
-                'What if I pay extra?',
-                style: TextStyle(
+                AppLocalizations.of(context).whatIfTitle,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
@@ -76,11 +76,11 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
           const SizedBox(height: 4),
           Text(
             paidOff
-                ? 'This loan is already paid off. 🎉'
+                ? AppLocalizations.of(context).whatIfPaidOff
                 : !canModel
-                    ? 'Add a monthly payment to this loan to model extra payments.'
-                    : 'Model an extra amount on top of your '
-                        '${settings.formatCurrency(basePay)} monthly payment.',
+                    ? AppLocalizations.of(context).whatIfNoPayment
+                    : AppLocalizations.of(context)
+                        .whatIfModel(settings.formatCurrency(basePay)),
             style: const TextStyle(color: _muted, fontSize: 12),
           ),
           if (canModel) ...[
@@ -113,7 +113,7 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
             ),
             const SizedBox(height: 16),
             _resultRow(
-              'Payoff time',
+              AppLocalizations.of(context).whatIfPayoffTime,
               _months(baseMonths),
               _extra > 0 ? _months(extraMonths) : null,
             ),
@@ -130,9 +130,10 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
   String _months(int m) {
     final y = m ~/ 12;
     final r = m % 12;
-    if (y == 0) return '$m mo';
-    if (r == 0) return '${y}y';
-    return '${y}y ${r}m';
+    final t = AppLocalizations.of(context);
+    if (y == 0) return t.lcMonthsShort(m);
+    if (r == 0) return t.whatIfYears(y);
+    return t.lcPeriodYearsMonths(y, r);
   }
 
   Widget _resultRow(String label, String base, String? after) {
@@ -183,8 +184,8 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
       ),
       child: Text(
         monthsSaved <= 0
-            ? 'Add an amount to see your savings.'
-            : 'Pay off ${_months(monthsSaved)} sooner.',
+            ? AppLocalizations.of(context).whatIfAddAmount
+            : AppLocalizations.of(context).whatIfSooner(_months(monthsSaved)),
         style: const TextStyle(
           color: _mint,
           fontSize: 13,

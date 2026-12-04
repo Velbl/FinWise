@@ -2738,6 +2738,684 @@ abstract class AppLocalizations {
   /// **'Investments ({count})'**
   String portfolioInvestmentsCount(int count);
 
+  /// No description provided for @statAllMetrics.
+  ///
+  /// In en, this message translates to:
+  /// **'All Metrics'**
+  String get statAllMetrics;
+
+  /// No description provided for @statIncomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomes'**
+  String get statIncomes;
+
+  /// No description provided for @statNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth'**
+  String get statNetWorth;
+
+  /// No description provided for @statNetWorthTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth Trend'**
+  String get statNetWorthTrend;
+
+  /// No description provided for @statYearlyAverages.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly Averages'**
+  String get statYearlyAverages;
+
+  /// No description provided for @statSavingsDelta.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings (Monthly Δ)'**
+  String get statSavingsDelta;
+
+  /// No description provided for @statLifeExpenses.
+  ///
+  /// In en, this message translates to:
+  /// **'Life Expenses'**
+  String get statLifeExpenses;
+
+  /// No description provided for @statAnnualSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual Summary'**
+  String get statAnnualSummary;
+
+  /// No description provided for @statDataHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Data History'**
+  String get statDataHistory;
+
+  /// No description provided for @whatIfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What if I pay extra?'**
+  String get whatIfTitle;
+
+  /// No description provided for @whatIfPaidOff.
+  ///
+  /// In en, this message translates to:
+  /// **'This loan is already paid off. 🎉'**
+  String get whatIfPaidOff;
+
+  /// No description provided for @whatIfNoPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a monthly payment to this loan to model extra payments.'**
+  String get whatIfNoPayment;
+
+  /// No description provided for @whatIfModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Model an extra amount on top of your {amount} monthly payment.'**
+  String whatIfModel(String amount);
+
+  /// No description provided for @whatIfPayoffTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Payoff time'**
+  String get whatIfPayoffTime;
+
+  /// No description provided for @whatIfAddAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an amount to see your savings.'**
+  String get whatIfAddAmount;
+
+  /// No description provided for @whatIfSooner.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay off {duration} sooner.'**
+  String whatIfSooner(String duration);
+
+  /// No description provided for @whatIfYears.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y'**
+  String whatIfYears(int years);
+
+  /// No description provided for @nwAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get nwAssets;
+
+  /// No description provided for @nwPortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get nwPortfolio;
+
+  /// No description provided for @nwBreakdownTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Net Worth Breakdown'**
+  String get nwBreakdownTitle;
+
+  /// No description provided for @nwNoAllocation.
+  ///
+  /// In en, this message translates to:
+  /// **'No allocation data'**
+  String get nwNoAllocation;
+
+  /// No description provided for @nwTotalNetWorth.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Net Worth'**
+  String get nwTotalNetWorth;
+
+  /// No description provided for @nwTapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap on any category to view details'**
+  String get nwTapHint;
+
+  /// No description provided for @incomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Income'**
+  String get incomeTitle;
+
+  /// No description provided for @spendingExpenseFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Expense'**
+  String get spendingExpenseFallback;
+
+  /// No description provided for @commonOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get commonOther;
+
+  /// No description provided for @commonDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get commonDiscard;
+
+  /// No description provided for @commonNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not set'**
+  String get commonNotSet;
+
+  /// No description provided for @commonUnsavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved Changes'**
+  String get commonUnsavedTitle;
+
+  /// No description provided for @commonUnsavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes. Do you want to discard them?'**
+  String get commonUnsavedBody;
+
+  /// No description provided for @commonUnsavedBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You have unsaved changes'**
+  String get commonUnsavedBanner;
+
+  /// No description provided for @commonSortBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort By'**
+  String get commonSortBy;
+
+  /// No description provided for @sortValueAsc.
+  ///
+  /// In en, this message translates to:
+  /// **'Value (Low to High)'**
+  String get sortValueAsc;
+
+  /// No description provided for @sortValueDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Value (High to Low)'**
+  String get sortValueDesc;
+
+  /// No description provided for @sortUpdatedNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Updated (Newest)'**
+  String get sortUpdatedNewest;
+
+  /// No description provided for @sortUpdatedOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Updated (Oldest)'**
+  String get sortUpdatedOldest;
+
+  /// No description provided for @lifeAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Life Expense'**
+  String get lifeAddTitle;
+
+  /// No description provided for @fixedDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Expense'**
+  String get fixedDeleteTitle;
+
+  /// No description provided for @fixedDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?'**
+  String fixedDeleteConfirm(String name);
+
+  /// No description provided for @fixedExpensesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed Expenses'**
+  String get fixedExpensesTitle;
+
+  /// No description provided for @detailEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String detailEditTitle(String name);
+
+  /// No description provided for @detailMonthlyPaymentAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Payment: {amount}'**
+  String detailMonthlyPaymentAmt(String amount);
+
+  /// No description provided for @detailOutstandingAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding: {amount}'**
+  String detailOutstandingAmt(String amount);
+
+  /// No description provided for @detailMonthsLeftN.
+  ///
+  /// In en, this message translates to:
+  /// **'Months Left: {count}'**
+  String detailMonthsLeftN(String count);
+
+  /// No description provided for @detailCompletedPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed: {percent}%'**
+  String detailCompletedPct(String percent);
+
+  /// No description provided for @detailTotalPaidAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Paid: {amount}'**
+  String detailTotalPaidAmt(String amount);
+
+  /// No description provided for @detailDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?\n\nThis will remove the entire row from the spreadsheet.'**
+  String detailDeleteConfirm(String name);
+
+  /// No description provided for @loanAddPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Payment'**
+  String get loanAddPayment;
+
+  /// No description provided for @loanRemovePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Payment'**
+  String get loanRemovePayment;
+
+  /// No description provided for @loanPaymentRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment removed successfully'**
+  String get loanPaymentRemoved;
+
+  /// No description provided for @loanDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Loan'**
+  String get loanDeleteTitle;
+
+  /// No description provided for @loanMonthlyPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Payment'**
+  String get loanMonthlyPayment;
+
+  /// No description provided for @loanFromDate.
+  ///
+  /// In en, this message translates to:
+  /// **'From date'**
+  String get loanFromDate;
+
+  /// No description provided for @loanOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Outstanding'**
+  String get loanOutstanding;
+
+  /// No description provided for @loansEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to add a loan'**
+  String get loansEmptyHint;
+
+  /// No description provided for @goalMonthlySavingsAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Savings: {amount}'**
+  String goalMonthlySavingsAmt(String amount);
+
+  /// No description provided for @goalRemainingAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining: {amount}'**
+  String goalRemainingAmt(String amount);
+
+  /// No description provided for @goalProgressPct.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress: {percent}%'**
+  String goalProgressPct(String percent);
+
+  /// No description provided for @goalAddSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Savings'**
+  String get goalAddSavings;
+
+  /// No description provided for @goalRemoveSavings.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove Savings'**
+  String get goalRemoveSavings;
+
+  /// No description provided for @goalSavingsRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Savings removed successfully'**
+  String get goalSavingsRemoved;
+
+  /// No description provided for @goalDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Goal'**
+  String get goalDeleteTitle;
+
+  /// No description provided for @goalCurrentSavedAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Amount Saved: {amount}'**
+  String goalCurrentSavedAmt(String amount);
+
+  /// No description provided for @goalTargetAmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: {amount}'**
+  String goalTargetAmt(String amount);
+
+  /// No description provided for @goalTargetMonthYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Target: {month}/{year}'**
+  String goalTargetMonthYear(int month, int year);
+
+  /// No description provided for @portfolioRecordingBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording purchase…'**
+  String get portfolioRecordingBuy;
+
+  /// No description provided for @portfolioRecordingSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording sale…'**
+  String get portfolioRecordingSell;
+
+  /// No description provided for @lcExportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Export Document'**
+  String get lcExportTitle;
+
+  /// No description provided for @lcEnterFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter file name:'**
+  String get lcEnterFileName;
+
+  /// No description provided for @lcExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get lcExport;
+
+  /// No description provided for @lcApartmentDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Apartment Details'**
+  String get lcApartmentDetails;
+
+  /// No description provided for @lcDownPaymentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Down Payment Amount:'**
+  String get lcDownPaymentAmount;
+
+  /// No description provided for @lcLoanAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Amount:'**
+  String get lcLoanAmount;
+
+  /// No description provided for @lcLoanTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Terms'**
+  String get lcLoanTerms;
+
+  /// No description provided for @lcRateType.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest Rate Type'**
+  String get lcRateType;
+
+  /// No description provided for @lcFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed'**
+  String get lcFixed;
+
+  /// No description provided for @lcCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined'**
+  String get lcCombined;
+
+  /// No description provided for @lcVariable.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable'**
+  String get lcVariable;
+
+  /// No description provided for @lcFixedRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed Interest Rate'**
+  String get lcFixedRate;
+
+  /// No description provided for @lcAnnualRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Annual Interest Rate'**
+  String get lcAnnualRate;
+
+  /// No description provided for @lcUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get lcUnit;
+
+  /// No description provided for @lcExtraPayments.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Payments (Optional)'**
+  String get lcExtraPayments;
+
+  /// No description provided for @lcAddEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'Add One-Time Early Payments'**
+  String get lcAddEarly;
+
+  /// No description provided for @lcEarlyCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Early Payments ({count})'**
+  String lcEarlyCount(int count);
+
+  /// No description provided for @lcRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This field is required'**
+  String get lcRequired;
+
+  /// No description provided for @lcInvalidNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid number'**
+  String get lcInvalidNumber;
+
+  /// No description provided for @lcPositiveNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a positive number'**
+  String get lcPositiveNumber;
+
+  /// No description provided for @lcExporting.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting...'**
+  String get lcExporting;
+
+  /// No description provided for @lcExportExcel.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to Excel'**
+  String get lcExportExcel;
+
+  /// No description provided for @lcReduceTermStrategy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce Term Strategy'**
+  String get lcReduceTermStrategy;
+
+  /// No description provided for @lcTimeSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Time Saved'**
+  String get lcTimeSaved;
+
+  /// No description provided for @lcMonthsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} mo'**
+  String lcMonthsShort(int count);
+
+  /// No description provided for @lcInterestSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest Saved'**
+  String get lcInterestSaved;
+
+  /// No description provided for @lcReducePaymentStrategy.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce Payment Strategy'**
+  String get lcReducePaymentStrategy;
+
+  /// No description provided for @lcNewPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'New Payment'**
+  String get lcNewPayment;
+
+  /// No description provided for @lcAmortization.
+  ///
+  /// In en, this message translates to:
+  /// **'Amortization'**
+  String get lcAmortization;
+
+  /// No description provided for @lcYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Yearly'**
+  String get lcYearly;
+
+  /// No description provided for @lcEarlyPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Early Payment'**
+  String get lcEarlyPayment;
+
+  /// No description provided for @lcExtraPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra Payment'**
+  String get lcExtraPayment;
+
+  /// No description provided for @lcOneTimePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'One-Time Payment'**
+  String get lcOneTimePayment;
+
+  /// No description provided for @lcRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining'**
+  String get lcRemaining;
+
+  /// No description provided for @lcStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get lcStandard;
+
+  /// No description provided for @lcReduceTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce Term'**
+  String get lcReduceTerm;
+
+  /// No description provided for @lcReducePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Reduce Payment'**
+  String get lcReducePayment;
+
+  /// No description provided for @lcOneTimeEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'One-Time Early Payments'**
+  String get lcOneTimeEarly;
+
+  /// No description provided for @lcNoEarly.
+  ///
+  /// In en, this message translates to:
+  /// **'No early payments scheduled'**
+  String get lcNoEarly;
+
+  /// No description provided for @lcPeriodYearsMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{years}y {months}m'**
+  String lcPeriodYearsMonths(int years, int months);
+
+  /// No description provided for @lcPeriodMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'{months}m'**
+  String lcPeriodMonths(int months);
+
+  /// No description provided for @lcTooltipYearsMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Y{years}M{months}'**
+  String lcTooltipYearsMonths(int years, int months);
+
+  /// No description provided for @lcTooltipMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'M{months}'**
+  String lcTooltipMonths(int months);
+
+  /// No description provided for @lcPrincipalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal: {amount}'**
+  String lcPrincipalAmount(String amount);
+
+  /// No description provided for @lcInterestAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest: {amount}'**
+  String lcInterestAmount(String amount);
+
+  /// No description provided for @lcTotalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String lcTotalAmount(String amount);
+
   /// No description provided for @loginChecking.
   ///
   /// In en, this message translates to:

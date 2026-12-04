@@ -182,9 +182,9 @@ class _IncomesPageState extends State<IncomesPage> {
       appBar: AppBar(
         backgroundColor: _card,
         elevation: 0,
-        title: const Text(
-          'Income',
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context).incomeTitle,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 20,
             fontWeight: FontWeight.w600,

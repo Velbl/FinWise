@@ -1548,6 +1548,399 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get statAllMetrics => 'All Metrics';
+
+  @override
+  String get statIncomes => 'Incomes';
+
+  @override
+  String get statNetWorth => 'Net Worth';
+
+  @override
+  String get statNetWorthTrend => 'Net Worth Trend';
+
+  @override
+  String get statYearlyAverages => 'Yearly Averages';
+
+  @override
+  String get statSavingsDelta => 'Savings (Monthly Δ)';
+
+  @override
+  String get statLifeExpenses => 'Life Expenses';
+
+  @override
+  String get statAnnualSummary => 'Annual Summary';
+
+  @override
+  String get statDataHistory => 'Data History';
+
+  @override
+  String get whatIfTitle => 'What if I pay extra?';
+
+  @override
+  String get whatIfPaidOff => 'This loan is already paid off. 🎉';
+
+  @override
+  String get whatIfNoPayment =>
+      'Add a monthly payment to this loan to model extra payments.';
+
+  @override
+  String whatIfModel(String amount) {
+    return 'Model an extra amount on top of your $amount monthly payment.';
+  }
+
+  @override
+  String get whatIfPayoffTime => 'Payoff time';
+
+  @override
+  String get whatIfAddAmount => 'Add an amount to see your savings.';
+
+  @override
+  String whatIfSooner(String duration) {
+    return 'Pay off $duration sooner.';
+  }
+
+  @override
+  String whatIfYears(int years) {
+    return '${years}y';
+  }
+
+  @override
+  String get nwAssets => 'Assets';
+
+  @override
+  String get nwPortfolio => 'Portfolio';
+
+  @override
+  String get nwBreakdownTitle => 'Net Worth Breakdown';
+
+  @override
+  String get nwNoAllocation => 'No allocation data';
+
+  @override
+  String get nwTotalNetWorth => 'Total Net Worth';
+
+  @override
+  String get nwTapHint => 'Tap on any category to view details';
+
+  @override
+  String get incomeTitle => 'Income';
+
+  @override
+  String get spendingExpenseFallback => 'Expense';
+
+  @override
+  String get commonOther => 'Other';
+
+  @override
+  String get commonDiscard => 'Discard';
+
+  @override
+  String get commonNotSet => 'Not set';
+
+  @override
+  String get commonUnsavedTitle => 'Unsaved Changes';
+
+  @override
+  String get commonUnsavedBody =>
+      'You have unsaved changes. Do you want to discard them?';
+
+  @override
+  String get commonUnsavedBanner => 'You have unsaved changes';
+
+  @override
+  String get commonSortBy => 'Sort By';
+
+  @override
+  String get sortValueAsc => 'Value (Low to High)';
+
+  @override
+  String get sortValueDesc => 'Value (High to Low)';
+
+  @override
+  String get sortUpdatedNewest => 'Recently Updated (Newest)';
+
+  @override
+  String get sortUpdatedOldest => 'Recently Updated (Oldest)';
+
+  @override
+  String get lifeAddTitle => 'Add Life Expense';
+
+  @override
+  String get fixedDeleteTitle => 'Delete Expense';
+
+  @override
+  String fixedDeleteConfirm(String name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String get fixedExpensesTitle => 'Fixed Expenses';
+
+  @override
+  String detailEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String detailMonthlyPaymentAmt(String amount) {
+    return 'Monthly Payment: $amount';
+  }
+
+  @override
+  String detailOutstandingAmt(String amount) {
+    return 'Outstanding: $amount';
+  }
+
+  @override
+  String detailMonthsLeftN(String count) {
+    return 'Months Left: $count';
+  }
+
+  @override
+  String detailCompletedPct(String percent) {
+    return 'Completed: $percent%';
+  }
+
+  @override
+  String detailTotalPaidAmt(String amount) {
+    return 'Total Paid: $amount';
+  }
+
+  @override
+  String detailDeleteConfirm(String name) {
+    return 'Are you sure you want to delete \"$name\"?\n\nThis will remove the entire row from the spreadsheet.';
+  }
+
+  @override
+  String get loanAddPayment => 'Add Payment';
+
+  @override
+  String get loanRemovePayment => 'Remove Payment';
+
+  @override
+  String get loanPaymentRemoved => 'Payment removed successfully';
+
+  @override
+  String get loanDeleteTitle => 'Delete Loan';
+
+  @override
+  String get loanMonthlyPayment => 'Monthly Payment';
+
+  @override
+  String get loanFromDate => 'From date';
+
+  @override
+  String get loanOutstanding => 'Outstanding';
+
+  @override
+  String get loansEmptyHint => 'Tap + to add a loan';
+
+  @override
+  String goalMonthlySavingsAmt(String amount) {
+    return 'Monthly Savings: $amount';
+  }
+
+  @override
+  String goalRemainingAmt(String amount) {
+    return 'Remaining: $amount';
+  }
+
+  @override
+  String goalProgressPct(String percent) {
+    return 'Progress: $percent%';
+  }
+
+  @override
+  String get goalAddSavings => 'Add Savings';
+
+  @override
+  String get goalRemoveSavings => 'Remove Savings';
+
+  @override
+  String get goalSavingsRemoved => 'Savings removed successfully';
+
+  @override
+  String get goalDeleteTitle => 'Delete Goal';
+
+  @override
+  String goalCurrentSavedAmt(String amount) {
+    return 'Current Amount Saved: $amount';
+  }
+
+  @override
+  String goalTargetAmt(String amount) {
+    return 'Target: $amount';
+  }
+
+  @override
+  String goalTargetMonthYear(int month, int year) {
+    return 'Target: $month/$year';
+  }
+
+  @override
+  String get portfolioRecordingBuy => 'Recording purchase…';
+
+  @override
+  String get portfolioRecordingSell => 'Recording sale…';
+
+  @override
+  String get lcExportTitle => 'Export Document';
+
+  @override
+  String get lcEnterFileName => 'Enter file name:';
+
+  @override
+  String get lcExport => 'Export';
+
+  @override
+  String get lcApartmentDetails => 'Apartment Details';
+
+  @override
+  String get lcDownPaymentAmount => 'Down Payment Amount:';
+
+  @override
+  String get lcLoanAmount => 'Loan Amount:';
+
+  @override
+  String get lcLoanTerms => 'Loan Terms';
+
+  @override
+  String get lcRateType => 'Interest Rate Type';
+
+  @override
+  String get lcFixed => 'Fixed';
+
+  @override
+  String get lcCombined => 'Combined';
+
+  @override
+  String get lcVariable => 'Variable';
+
+  @override
+  String get lcFixedRate => 'Fixed Interest Rate';
+
+  @override
+  String get lcAnnualRate => 'Annual Interest Rate';
+
+  @override
+  String get lcUnit => 'Unit';
+
+  @override
+  String get lcExtraPayments => 'Extra Payments (Optional)';
+
+  @override
+  String get lcAddEarly => 'Add One-Time Early Payments';
+
+  @override
+  String lcEarlyCount(int count) {
+    return 'Early Payments ($count)';
+  }
+
+  @override
+  String get lcRequired => 'This field is required';
+
+  @override
+  String get lcInvalidNumber => 'Please enter a valid number';
+
+  @override
+  String get lcPositiveNumber => 'Please enter a positive number';
+
+  @override
+  String get lcExporting => 'Exporting...';
+
+  @override
+  String get lcExportExcel => 'Export to Excel';
+
+  @override
+  String get lcReduceTermStrategy => 'Reduce Term Strategy';
+
+  @override
+  String get lcTimeSaved => 'Time Saved';
+
+  @override
+  String lcMonthsShort(int count) {
+    return '$count mo';
+  }
+
+  @override
+  String get lcInterestSaved => 'Interest Saved';
+
+  @override
+  String get lcReducePaymentStrategy => 'Reduce Payment Strategy';
+
+  @override
+  String get lcNewPayment => 'New Payment';
+
+  @override
+  String get lcAmortization => 'Amortization';
+
+  @override
+  String get lcYearly => 'Yearly';
+
+  @override
+  String get lcEarlyPayment => 'Early Payment';
+
+  @override
+  String get lcExtraPayment => 'Extra Payment';
+
+  @override
+  String get lcOneTimePayment => 'One-Time Payment';
+
+  @override
+  String get lcRemaining => 'Remaining';
+
+  @override
+  String get lcStandard => 'Standard';
+
+  @override
+  String get lcReduceTerm => 'Reduce Term';
+
+  @override
+  String get lcReducePayment => 'Reduce Payment';
+
+  @override
+  String get lcOneTimeEarly => 'One-Time Early Payments';
+
+  @override
+  String get lcNoEarly => 'No early payments scheduled';
+
+  @override
+  String lcPeriodYearsMonths(int years, int months) {
+    return '${years}y ${months}m';
+  }
+
+  @override
+  String lcPeriodMonths(int months) {
+    return '${months}m';
+  }
+
+  @override
+  String lcTooltipYearsMonths(int years, int months) {
+    return 'Y${years}M$months';
+  }
+
+  @override
+  String lcTooltipMonths(int months) {
+    return 'M$months';
+  }
+
+  @override
+  String lcPrincipalAmount(String amount) {
+    return 'Principal: $amount';
+  }
+
+  @override
+  String lcInterestAmount(String amount) {
+    return 'Interest: $amount';
+  }
+
+  @override
+  String lcTotalAmount(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
   String get loginChecking => 'Checking your FinWise data...';
 
   @override

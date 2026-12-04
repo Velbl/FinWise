@@ -1734,7 +1734,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context).commonYear,
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle: const TextStyle(color: Colors.white70),
               ),
               keyboardType: TextInputType.number,
             ),
@@ -1744,7 +1744,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 labelText: AppLocalizations.of(context).projTotalInvested,
-                labelStyle: TextStyle(color: Colors.white70),
+                labelStyle: const TextStyle(color: Colors.white70),
               ),
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),

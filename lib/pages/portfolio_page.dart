@@ -528,13 +528,14 @@ class _PortfolioPageState extends State<PortfolioPage>
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Investment Name',
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
+                  decoration: InputDecoration(
+                    labelText:
+                        AppLocalizations.of(context).portfolioInvestmentName,
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: _portfolioColor),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: _portfolioColor, width: 2),
                     ),
                   ),
@@ -598,7 +599,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                       SnackBar(
                         content: Text(
                             AppLocalizations.of(context).portfolioUpdateFailed),
-                        backgroundColor: Color(0xFFFF6B6B),
+                        backgroundColor: const Color(0xFFFF6B6B),
                       ),
                     );
                   }
@@ -653,7 +654,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                   SnackBar(
                     content: Text(
                         AppLocalizations.of(context).portfolioDeleteFailed),
-                    backgroundColor: Color(0xFFFF6B6B),
+                    backgroundColor: const Color(0xFFFF6B6B),
                   ),
                 );
               }
@@ -955,7 +956,9 @@ class _PortfolioPageState extends State<PortfolioPage>
   }) async {
     final messenger = ScaffoldMessenger.of(context);
     messenger.showSnackBar(SnackBar(
-      content: Text(isBuy ? 'Recording purchase…' : 'Recording sale…'),
+      content: Text(isBuy
+          ? AppLocalizations.of(context).portfolioRecordingBuy
+          : AppLocalizations.of(context).portfolioRecordingSell),
       backgroundColor: isBuy ? _portfolioColor : const Color(0xFFFF6B6B),
       duration: const Duration(seconds: 30),
     ));
@@ -984,7 +987,7 @@ class _PortfolioPageState extends State<PortfolioPage>
       if (!ok) {
         messenger.showSnackBar(SnackBar(
           content: Text(AppLocalizations.of(context).portfolioRecordFailed),
-          backgroundColor: Color(0xFFFF6B6B),
+          backgroundColor: const Color(0xFFFF6B6B),
         ));
         return;
       }

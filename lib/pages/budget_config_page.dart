@@ -297,8 +297,8 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
                 Text(AppLocalizations.of(context).budgetSaveFailed),
               ],
             ),
-            backgroundColor: Color(0xFFFF6B6B),
-            duration: Duration(seconds: 4),
+            backgroundColor: const Color(0xFFFF6B6B),
+            duration: const Duration(seconds: 4),
           ),
         );
       }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../models/analytics_data.dart';
 import 'statistics_page.dart';
@@ -59,19 +60,19 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
             icon: const Icon(Icons.arrow_back, color: Colors.white),
             onPressed: () => Navigator.pop(context),
           ),
-          title: const Text(
-            'Net Worth Breakdown',
-            style: TextStyle(
+          title: Text(
+            AppLocalizations.of(context).nwBreakdownTitle,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),
           ),
         ),
-        body: const Center(
+        body: Center(
           child: Text(
-            'No allocation data',
-            style: TextStyle(
+            AppLocalizations.of(context).nwNoAllocation,
+            style: const TextStyle(
               color: Color(0xFF9CA3AF),
               fontSize: 16,
             ),
@@ -93,9 +94,9 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Net Worth Breakdown',
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context).nwBreakdownTitle,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 20,
             fontWeight: FontWeight.bold,
@@ -114,9 +115,9 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                 Center(
                   child: Column(
                     children: [
-                      const Text(
-                        'Total Net Worth',
-                        style: TextStyle(
+                      Text(
+                        AppLocalizations.of(context).nwTotalNetWorth,
+                        style: const TextStyle(
                           color: Color(0xFF9CA3AF),
                           fontSize: 14,
                           fontWeight: FontWeight.w500,
@@ -272,7 +273,7 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
 
                 // Legend with clickable cards
                 _buildLegendCard(
-                  'Savings',
+                  AppLocalizations.of(context).budgetSavings,
                   widget.savings,
                   savingsPercent,
                   const Color(0xFF4A9FFF),
@@ -281,7 +282,7 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                 ),
                 const SizedBox(height: 12),
                 _buildLegendCard(
-                  'Portfolio',
+                  AppLocalizations.of(context).nwPortfolio,
                   widget.portfolio,
                   portfolioPercent,
                   const Color(0xFFB084CC),
@@ -290,7 +291,7 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                 ),
                 const SizedBox(height: 12),
                 _buildLegendCard(
-                  'Assets',
+                  AppLocalizations.of(context).nwAssets,
                   widget.assets,
                   assetsPercent,
                   const Color(0xFFFF8C42),
@@ -300,10 +301,10 @@ class _NetWorthBreakdownPageState extends State<NetWorthBreakdownPage> {
                 const SizedBox(height: 16),
 
                 // Instruction text
-                const Center(
+                Center(
                   child: Text(
-                    'Tap on any category to view details',
-                    style: TextStyle(
+                    AppLocalizations.of(context).nwTapHint,
+                    style: const TextStyle(
                       color: Color(0xFF9CA3AF),
                       fontSize: 12,
                       fontStyle: FontStyle.italic,

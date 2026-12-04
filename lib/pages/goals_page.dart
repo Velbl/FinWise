@@ -265,7 +265,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                       SnackBar(
                         content:
                             Text(AppLocalizations.of(context).emergencyCreated),
-                        backgroundColor: Color(0xFF4ECDC4),
+                        backgroundColor: const Color(0xFF4ECDC4),
                       ),
                     );
                   }
@@ -274,7 +274,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     SnackBar(
                       content: Text(
                           AppLocalizations.of(context).emergencyCreateFailed),
-                      backgroundColor: Color(0xFFFF6B6B),
+                      backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );
                 }
@@ -315,12 +315,12 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     labelText: AppLocalizations.of(context).goalName,
                     hintText: AppLocalizations.of(context).goalNameHint,
                     hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -358,14 +358,14 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     labelText: AppLocalizations.of(context).goalTargetDate,
                     hintText: AppLocalizations.of(context).goalTargetDateHint,
                     hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon:
-                        Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
-                    enabledBorder: UnderlineInputBorder(
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    suffixIcon: const Icon(Icons.calendar_today,
+                        color: Color(0xFF4ECDC4)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -407,14 +407,14 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     labelText: AppLocalizations.of(context).goalByMonths,
                     hintText: AppLocalizations.of(context).goalByMonthsHint,
                     hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     suffixText: AppLocalizations.of(context).goalMonthsSuffix,
-                    suffixStyle: TextStyle(color: Color(0xFF4ECDC4)),
-                    enabledBorder: UnderlineInputBorder(
+                    suffixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -437,9 +437,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
+              child: Text(
+                AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
             ),
             TextButton(
@@ -475,15 +475,15 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                       SnackBar(
                         content:
                             Text(AppLocalizations.of(context).goalAddFailed),
-                        backgroundColor: Color(0xFFFF6B6B),
+                        backgroundColor: const Color(0xFFFF6B6B),
                       ),
                     );
                   }
                 }
               },
-              child: const Text(
-                'Add',
-                style: TextStyle(color: Color(0xFF4ECDC4)),
+              child: Text(
+                AppLocalizations.of(context).commonAdd,
+                style: const TextStyle(color: Color(0xFF4ECDC4)),
               ),
             ),
           ],
@@ -634,9 +634,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
               : AppBar(
                   backgroundColor: const Color(0xFF1E2432),
                   elevation: 0,
-                  title: const Text(
-                    'Goals',
-                    style: TextStyle(
+                  title: Text(
+                    AppLocalizations.of(context).navGoals,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -998,7 +998,13 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                                           const SizedBox(
                                                               height: 2),
                                                           Text(
-                                                            'Target: ${goal.deadline!.month}/${goal.deadline!.year}',
+                                                            AppLocalizations.of(
+                                                                    context)
+                                                                .goalTargetMonthYear(
+                                                                    goal.deadline!
+                                                                        .month,
+                                                                    goal.deadline!
+                                                                        .year),
                                                             style:
                                                                 const TextStyle(
                                                               color: Color(

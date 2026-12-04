@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/analytics_data.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/analytics_chart.dart';
@@ -108,16 +109,19 @@ class _StatisticsPageState extends State<StatisticsPage> {
     return widget.analyticsData.filterByPeriod(_selectedPeriod);
   }
 
-  final Map<String, String> _metricLabels = {
-    'all': 'All Metrics',
-    'incomes': 'Incomes',
-    'savings': 'Savings',
-    'portfolio': 'Portfolio',
-    'assets': 'Assets',
-    'expenses': 'Expenses',
-    'life': 'Life',
-    'networth': 'Net Worth',
-  };
+  Map<String, String> get _metricLabels {
+    final t = AppLocalizations.of(context);
+    return {
+      'all': t.statAllMetrics,
+      'incomes': t.statIncomes,
+      'savings': t.budgetSavings,
+      'portfolio': t.nwPortfolio,
+      'assets': t.nwAssets,
+      'expenses': t.budgetExpenses,
+      'life': t.budgetLife,
+      'networth': t.statNetWorth,
+    };
+  }
 
   final Map<String, Color> _metricColors = {
     'all': const Color(0xFF4ECDC4),
@@ -295,9 +299,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
                 icon: const Icon(Icons.arrow_back, color: Colors.white),
                 onPressed: () => Navigator.pop(context),
               ),
-              title: const Text(
-                'Net Worth Trend',
-                style: TextStyle(
+              title: Text(
+                AppLocalizations.of(context).statNetWorthTrend,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -542,9 +546,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
           children: [
             Row(
               children: [
-                const Text(
-                  'Yearly Averages',
-                  style: TextStyle(
+                Text(
+                  AppLocalizations.of(context).statYearlyAverages,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -602,14 +606,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
               ],
             ),
             const SizedBox(height: 14),
-            _avgRow('Incomes', settings.formatCurrency(avgIncomes),
-                const Color(0xFF4ECDC4)),
-            _avgRow('Savings (Monthly Δ)', settings.formatCurrency(avgSavings),
-                const Color(0xFF4A9FFF)),
-            _avgRow('Life Expenses', settings.formatCurrency(avgLife),
-                const Color(0xFFFF6B6B)),
-            _avgRow('Fixed Expenses', settings.formatCurrency(avgExpenses),
-                const Color(0xFFFF6B6B)),
+            _avgRow(AppLocalizations.of(context).statIncomes,
+                settings.formatCurrency(avgIncomes), const Color(0xFF4ECDC4)),
+            _avgRow(AppLocalizations.of(context).statSavingsDelta,
+                settings.formatCurrency(avgSavings), const Color(0xFF4A9FFF)),
+            _avgRow(AppLocalizations.of(context).statLifeExpenses,
+                settings.formatCurrency(avgLife), const Color(0xFFFF6B6B)),
+            _avgRow(AppLocalizations.of(context).fixedExpensesTitle,
+                settings.formatCurrency(avgExpenses), const Color(0xFFFF6B6B)),
           ],
         ),
       ),
@@ -648,9 +652,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
           children: [
             Row(
               children: [
-                const Text(
-                  'Annual Summary',
-                  style: TextStyle(
+                Text(
+                  AppLocalizations.of(context).statAnnualSummary,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
@@ -707,14 +711,14 @@ class _StatisticsPageState extends State<StatisticsPage> {
               ],
             ),
             const SizedBox(height: 14),
-            _avgRow('Savings', settings.formatCurrency(d.savings),
-                const Color(0xFF4A9FFF)),
-            _avgRow('Portfolio', settings.formatCurrency(d.portfolio),
-                const Color(0xFFB084CC)),
-            _avgRow('Assets', settings.formatCurrency(d.assets),
-                const Color(0xFFFF8C42)),
-            _avgRow('Net Worth', settings.formatCurrency(d.networth),
-                const Color(0xFF2ECC71)),
+            _avgRow(AppLocalizations.of(context).budgetSavings,
+                settings.formatCurrency(d.savings), const Color(0xFF4A9FFF)),
+            _avgRow(AppLocalizations.of(context).nwPortfolio,
+                settings.formatCurrency(d.portfolio), const Color(0xFFB084CC)),
+            _avgRow(AppLocalizations.of(context).nwAssets,
+                settings.formatCurrency(d.assets), const Color(0xFFFF8C42)),
+            _avgRow(AppLocalizations.of(context).statNetWorth,
+                settings.formatCurrency(d.networth), const Color(0xFF2ECC71)),
           ],
         ),
       ),
@@ -887,9 +891,9 @@ class _StatisticsPageState extends State<StatisticsPage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
-            'Data History',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).statDataHistory,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.bold,
