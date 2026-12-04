@@ -39,6 +39,8 @@ class FinanceDataProvider with ChangeNotifier {
   static const _kPortfolio = 'portfolio';
   static const _kInvestmentHistory = 'investmentHistory';
   static const _kBudgetPlan = 'budgetPlan';
+  static const _kPlanLife = 'planLife';
+  static const _kActualLifeExpenses = 'actualLifeExpenses';
 
   /// Loads in progress, by domain.
   final Map<String, Future<void>> _inFlight = {};
@@ -186,15 +188,10 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_planLifeTimestamp)) {
       return;
     }
-
-    try {
+    return _load(_kPlanLife, forceRefresh, () async {
       _planLife = await _sheetsService.fetchLatestPlanLife();
       _planLifeTimestamp = DateTime.now();
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading plan life: $e');
-      rethrow;
-    }
+    });
   }
 
   /// Load actual life expenses with caching
@@ -202,17 +199,12 @@ class FinanceDataProvider with ChangeNotifier {
     if (!forceRefresh && _isCacheValid(_actualLifeExpensesTimestamp)) {
       return;
     }
-
-    try {
+    return _load(_kActualLifeExpenses, forceRefresh, () async {
       _actualLifeExpenses = await _sheetsService.fetchActualLifeExpenses();
       _lastMonthLifeExpenses =
           await _sheetsService.fetchLastMonthLifeExpenses();
       _actualLifeExpensesTimestamp = DateTime.now();
-      notifyListeners();
-    } catch (e) {
-      debugPrint('Error loading actual life expenses: $e');
-      rethrow;
-    }
+    });
   }
 
   /// Load life expenses table with caching
@@ -339,6 +331,25 @@ class FinanceDataProvider with ChangeNotifier {
     ]);
   }
 
+  DateTime? _pausedAt;
+
+  /// Re-reads the open month when the app returns to the foreground after
+  /// [away], so edits made directly in the spreadsheet show up.
+  Future<void> refreshOnResume({Duration away = const Duration(minutes: 1)}) {
+    final last = _pausedAt;
+    _pausedAt = null;
+    if (last == null || DateTime.now().difference(last) < away) {
+      return Future.value();
+    }
+    return reloadMonth().catchError((Object e) {
+      debugPrint('Refresh on resume failed: $e');
+      return <void>[];
+    });
+  }
+
+  /// Call when the app goes to the background.
+  void markPaused() => _pausedAt = DateTime.now();
+
   /// Reload everything that depends on the open month.
   Future<void> reloadMonth() => Future.wait([
         loadAnalyticsData(forceRefresh: true),
@@ -349,67 +360,95 @@ class FinanceDataProvider with ChangeNotifier {
         loadLoans(forceRefresh: true),
       ]);
 
-  /// Invalidate specific cache when data is modified
-  void invalidateNetworthData() {
-    _networthDataTimestamp = null;
-    _planLifeTimestamp = null;
-    _actualLifeExpensesTimestamp = null;
+  /// Marks [key] as written to: a read already running may have started
+  /// before the write, so it reads once more before it completes.
+  void _markWritten(String key) {
+    if (_inFlight.containsKey(key)) _reloadRequested.add(key);
   }
 
-  /// The open month is calculated by the sheet from every other domain, so
-  /// Savings and net worth are re-read after each change.
-  void _refreshOpenMonth() {
-    invalidateNetworthData();
-    Future.wait([
-      loadNetworthData(forceRefresh: true),
-      loadActualLifeExpenses(forceRefresh: true),
-    ]).catchError((Object e) {
-      debugPrint('Refreshing the open month failed: $e');
-      return <void>[];
-    });
+  /// Reloads [keys] after a write. Never throws; the returned future
+  /// completes once every reload has finished, so a caller can await it.
+  Future<void> _reload(Set<String> keys) {
+    final loaders = <String, Future<void> Function()>{
+      _kNetworth: () => loadNetworthData(forceRefresh: true),
+      _kPlanLife: () => loadPlanLife(forceRefresh: true),
+      _kActualLifeExpenses: () => loadActualLifeExpenses(forceRefresh: true),
+      _kLifeExpenses: () => loadLifeExpensesTable(forceRefresh: true),
+      _kFixedExpenses: () => loadFixedExpenses(forceRefresh: true),
+      _kGoals: () => loadGoals(forceRefresh: true),
+      _kLoans: () => loadLoans(forceRefresh: true),
+      _kPortfolio: () => loadPortfolio(forceRefresh: true),
+      _kInvestmentHistory: () => loadInvestmentHistory(forceRefresh: true),
+      _kBudgetPlan: () => loadBudgetPlan(forceRefresh: true),
+    };
+    return Future.wait([
+      for (final key in keys)
+        loaders[key]!().catchError((Object e) {
+          debugPrint('Reloading $key failed: $e');
+        }),
+    ]).then((_) {});
   }
 
-  void invalidateIncome() {
-    invalidateBudgetPlan();
-    _refreshOpenMonth();
+  /// Timestamp resets per domain.
+  late final Map<String, void Function()> _clearers = {
+    _kNetworth: () => _networthDataTimestamp = null,
+    _kPlanLife: () => _planLifeTimestamp = null,
+    _kActualLifeExpenses: () => _actualLifeExpensesTimestamp = null,
+    _kLifeExpenses: () => _lifeExpensesTableTimestamp = null,
+    _kFixedExpenses: () => _fixedExpensesTimestamp = null,
+    _kGoals: () => _goalsTimestamp = null,
+    _kLoans: () => _loansTimestamp = null,
+    _kPortfolio: () => _portfolioTimestamp = null,
+    _kInvestmentHistory: () => _investmentHistoryTimestamp = null,
+    _kBudgetPlan: () => _budgetPlanDataTimestamp = null,
+  };
+
+  /// Drops the cache of [keys] (the domains a write changed, including those
+  /// the sheet derives from it) and reloads them. The open month is
+  /// calculated by the sheet from every other domain, so Savings and net
+  /// worth are always re-read.
+  Future<void> _after(Set<String> keys) {
+    final all = {...keys, _kNetworth, _kActualLifeExpenses};
+    for (final key in all) {
+      _clearers[key]!();
+      _markWritten(key);
+    }
+    return _reload(all);
   }
 
-  void invalidateLifeExpenses() {
-    _lifeExpensesTableTimestamp = null;
-    _refreshOpenMonth();
-  }
+  // Each method below is for after a write: it drops the cache of the domain
+  // and of everything the sheet derives from it, reloads them and notifies
+  // listeners. Pages need no loadX(forceRefresh: true) of their own; await
+  // the result to wait until the new values are in.
 
-  void invalidateFixedExpenses() {
-    _fixedExpensesTimestamp = null;
-    _refreshOpenMonth();
-  }
+  /// Open month only (Savings, net worth, actual spending).
+  Future<void> invalidateNetworthData() => _after({_kPlanLife});
 
-  void invalidateGoals() {
-    _goalsTimestamp = null;
-    _fixedExpensesTimestamp = null; // goal contributions are a fixed expense
-    _refreshOpenMonth();
-  }
+  Future<void> invalidateIncome() => _after({_kBudgetPlan, _kPlanLife});
 
-  void invalidateLoans() {
-    _loansTimestamp = null;
-    _fixedExpensesTimestamp = null; // loan payments are a fixed expense
-    _refreshOpenMonth();
-  }
+  Future<void> invalidateLifeExpenses() => _after({_kLifeExpenses});
 
-  void invalidatePortfolio() {
-    _portfolioTimestamp = null;
-    _investmentHistoryTimestamp = null;
-    loadInvestmentHistory().catchError((Object e) {
-      debugPrint('Investment history refresh failed: $e');
-    });
-    _refreshOpenMonth();
-  }
+  /// Fixed expenses feed the open month's Fixed and the budget's Fixed %.
+  Future<void> invalidateFixedExpenses() =>
+      _after({_kFixedExpenses, _kBudgetPlan});
 
-  void invalidateBudgetPlan() {
-    _budgetPlanDataTimestamp = null;
-    // Also invalidate networth since budget plan affects it
-    invalidateNetworthData();
-  }
+  /// Goal contributions are a fixed expense.
+  Future<void> invalidateGoals() =>
+      _after({_kGoals, _kFixedExpenses, _kBudgetPlan});
+
+  /// Loan payments are a fixed expense.
+  Future<void> invalidateLoans() =>
+      _after({_kLoans, _kFixedExpenses, _kBudgetPlan});
+
+  Future<void> invalidatePortfolio() =>
+      _after({_kPortfolio, _kInvestmentHistory});
+
+  Future<void> invalidateBudgetPlan() => _after({_kBudgetPlan, _kPlanLife});
+
+  /// Category renames and deletions touch spending, fixed expenses and the
+  /// budget.
+  Future<void> invalidateCategories() =>
+      _after({_kLifeExpenses, _kFixedExpenses, _kBudgetPlan});
 
   /// Clear all cache
   void clearAllCache() {

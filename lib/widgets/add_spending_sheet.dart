@@ -42,8 +42,6 @@ Future<int> showAddSpendingSheet(
         return t.addSpendingFailed(e.toString());
       }
       provider.invalidateLifeExpenses();
-      provider.loadLifeExpensesTable(forceRefresh: true);
-      provider.loadAnalyticsData(forceRefresh: true);
       return null;
     },
   );

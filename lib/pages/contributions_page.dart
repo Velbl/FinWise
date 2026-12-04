@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/ledger.dart';
 import '../services/finance_repository.dart';
@@ -43,6 +45,9 @@ class _ContributionsPageState extends State<ContributionsPage> {
         await repository.sortLedger();
     final trades = await repository.fetchLedger();
     if (!mounted) return;
+    // The repair restores deleted rows and sorts the ledger, which changes
+    // Units and Invested, so Portfolio and Net Worth are read again.
+    context.read<FinanceDataProvider>().invalidatePortfolio();
     if (!repaired) {
       final t = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(

@@ -47,8 +47,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       if (success) {
         // Invalidate cache and reload data before showing success
         final provider = context.read<FinanceDataProvider>();
-        provider.invalidateGoals();
-        await provider.loadGoals(forceRefresh: true);
+        await provider.invalidateGoals();
 
         if (mounted) {}
       } else {
@@ -576,7 +575,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
 
                 if (success && mounted) {
                   final provider = context.read<FinanceDataProvider>();
-                  provider.invalidateGoals();
+                  await provider.invalidateGoals();
+                  if (!mounted) return;
 
                   Navigator.pop(
                       context, true); // Return to list with refresh flag

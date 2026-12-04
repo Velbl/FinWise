@@ -35,8 +35,7 @@ class _IncomesPageState extends State<IncomesPage> {
     try {
       final ok = await _sheetsService.updateLatestIncome(newIncomeEur);
       if (ok) {
-        provider.invalidateIncome();
-        await provider.loadBudgetPlan(forceRefresh: true);
+        await provider.invalidateIncome();
       }
       messenger.showSnackBar(SnackBar(
         content: Text(ok ? successMsg : t.incomeUpdateFailed),

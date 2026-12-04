@@ -40,11 +40,36 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
   String? _errorMessage;
   GoalSortOrder _sortOrder = GoalSortOrder.nameAsc;
 
+  FinanceDataProvider? _provider;
+  List<Goal>? _syncedGoals;
+
   @override
   void initState() {
     super.initState();
+    _provider = context.read<FinanceDataProvider>()
+      ..addListener(_onProviderChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
+    });
+  }
+
+  @override
+  void dispose() {
+    _provider?.removeListener(_onProviderChanged);
+    super.dispose();
+  }
+
+  /// Takes over new goals from the provider (after a write on this page, in a
+  /// detail page or anywhere else), unless there are unsaved edits.
+  void _onProviderChanged() {
+    final goals = _provider?.goals;
+    if (!mounted || goals == null || identical(goals, _syncedGoals)) return;
+    if (_hasChanges) return;
+    _syncedGoals = goals;
+    setState(() {
+      _goals = List.from(goals);
+      _isLoading = false;
+      _errorMessage = null;
     });
   }
 
@@ -53,6 +78,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
     await provider.loadGoals(forceRefresh: false);
 
     if (mounted && provider.goals != null) {
+      _syncedGoals = provider.goals;
       setState(() {
         _goals = List.from(provider.goals!);
         _isLoading = false;
@@ -75,6 +101,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
     await provider.loadGoals(forceRefresh: true);
 
     if (mounted && provider.goals != null) {
+      _syncedGoals = provider.goals;
       setState(() {
         _goals = List.from(provider.goals!);
         _isLoading = false;
@@ -109,8 +136,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
         final provider = context.read<FinanceDataProvider>();
-        provider.invalidateGoals();
-        await provider.loadGoals(forceRefresh: true);
+        await provider.invalidateGoals();
       }
     } catch (e) {
       setState(() {
@@ -144,16 +170,13 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
   /// savings, edit, delete), refreshing on return.
   Future<void> _openEmergencyFund(Goal? goal) async {
     if (goal == null) return;
+    // The detail page writes through the provider; the listener updates the list.
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => GoalDetailPage(goal: goal, allGoals: _goals),
       ),
     );
-    if (mounted) {
-      context.read<FinanceDataProvider>().invalidateGoals();
-      await _loadGoals();
-    }
   }
 
   /// First-time setup: pick a target amount (with 3/6-month quick options based
@@ -258,8 +281,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                 );
                 final ok = await _sheetsService.addGoal(goal);
                 if (ok && mounted) {
-                  context.read<FinanceDataProvider>().invalidateGoals();
-                  await _loadGoals();
+                  await context.read<FinanceDataProvider>().invalidateGoals();
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -468,8 +490,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                   if (success && mounted) {
                     // Refresh the goals list
                     final provider = context.read<FinanceDataProvider>();
-                    provider.invalidateGoals();
-                    await _loadGoals();
+                    await provider.invalidateGoals();
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -588,7 +609,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
   }
 
   Future<void> _navigateToDetail(Goal goal) async {
-    final result = await Navigator.push(
+    // The detail page writes through the provider (also on delete); the
+    // listener updates the list.
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => GoalDetailPage(
@@ -597,11 +620,6 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
         ),
       ),
     );
-
-    // Refresh if changes were made
-    if (result == true || mounted) {
-      await _loadGoals();
-    }
   }
 
   /// Static header actions for the embedded (segmented) view. The conditional
@@ -647,8 +665,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
                         final provider = context.read<FinanceDataProvider>();
-                        provider.invalidateGoals();
-                        await _loadGoals();
+                        await provider.invalidateGoals();
 
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();

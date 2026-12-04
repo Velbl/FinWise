@@ -310,8 +310,6 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       // Record the local last-modified date for the "This Month" header.
       await AppSettingsService().markFixedExpensesModified();
       provider.invalidateFixedExpenses();
-      provider.loadFixedExpenses(forceRefresh: true);
-      provider.loadAnalyticsData(forceRefresh: true);
       return;
     }
 
@@ -517,9 +515,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         descriptions: _descriptions);
     if (ok) {
       await AppSettingsService().markFixedExpensesModified();
-      provider.invalidateFixedExpenses();
-      provider.loadAnalyticsData(forceRefresh: true);
-      await provider.loadFixedExpenses(forceRefresh: true);
+      await provider.invalidateFixedExpenses();
       if (mounted) _loadFromProvider();
       return;
     }

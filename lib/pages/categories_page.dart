@@ -68,17 +68,10 @@ class _CategoriesPageState extends State<CategoriesPage> {
   Future<void> _run(Future<CategoryProblem?> Function() change) async {
     final messenger = ScaffoldMessenger.of(context);
     final provider = context.read<FinanceDataProvider>();
-    final kind = _kind;
     setState(() => _busy = true);
     final problem = await change();
     if (problem == null) {
-      if (kind == CategoryKind.spending) {
-        provider.invalidateLifeExpenses();
-        provider.loadLifeExpensesTable(forceRefresh: true);
-      } else {
-        provider.invalidateFixedExpenses();
-        provider.loadFixedExpenses(forceRefresh: true);
-      }
+      await provider.invalidateCategories();
     }
     if (!mounted) return;
     setState(() => _busy = false);

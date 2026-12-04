@@ -30,7 +30,8 @@ class MainNavigation extends StatefulWidget {
   State<MainNavigation> createState() => _MainNavigationState();
 }
 
-class _MainNavigationState extends State<MainNavigation> {
+class _MainNavigationState extends State<MainNavigation>
+    with WidgetsBindingObserver {
   int _currentIndex = 0; // Start on Home (dashboard)
   bool _isInitialized = false;
 
@@ -56,7 +57,18 @@ class _MainNavigationState extends State<MainNavigation> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final provider = Provider.of<FinanceDataProvider>(context, listen: false);
+    if (state == AppLifecycleState.paused) {
+      provider.markPaused();
+    } else if (state == AppLifecycleState.resumed) {
+      provider.refreshOnResume();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AppNav.register(null);
     for (final n in _segments.values) {
       n.dispose();
@@ -67,6 +79,7 @@ class _MainNavigationState extends State<MainNavigation> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     AppNav.register(_goTo);
     _loadInitialData();
     if (widget.isNewUser) {
@@ -88,11 +101,7 @@ class _MainNavigationState extends State<MainNavigation> {
     // budget tab reflect it immediately.
     if (!mounted) return;
     final provider = Provider.of<FinanceDataProvider>(context, listen: false);
-    provider.invalidateBudgetPlan();
-    await Future.wait([
-      provider.loadBudgetPlan(forceRefresh: true),
-      provider.loadAnalyticsData(forceRefresh: true),
-    ]);
+    await provider.invalidateIncome();
   }
 
   /// Load initial data when the navigation container is first created

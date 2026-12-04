@@ -280,11 +280,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
 
         // Invalidate cache and reload data. The provider was captured before
         // the pop, so it stays valid whether or not this page is still mounted.
-        provider.invalidateBudgetPlan();
-        // Reload budget and analytics data in background to reflect changes
-        provider.loadAnalyticsData(
-            forceRefresh: true); // Reload analytics for immediate reflection
-        await provider.loadBudgetPlan(forceRefresh: true);
+        await provider.invalidateBudgetPlan();
         // Re-baseline the page on the saved plan so the unsaved-changes
         // banner disappears.
         if (mounted) {

@@ -50,8 +50,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       if (success) {
         // Invalidate cache and reload data before showing success
         final provider = context.read<FinanceDataProvider>();
-        provider.invalidateLoans();
-        await provider.loadLoans(forceRefresh: true);
+        await provider.invalidateLoans();
 
         if (mounted) {}
       } else {
@@ -540,8 +539,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
 
                 if (success && mounted) {
                   final provider = context.read<FinanceDataProvider>();
-                  provider.invalidateLoans();
-                  provider.invalidateFixedExpenses();
+                  await provider.invalidateLoans();
+                  if (!mounted) return;
 
                   Navigator.pop(context, true);
                 } else if (mounted) {
