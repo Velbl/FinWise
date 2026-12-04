@@ -1048,4 +1048,1083 @@ class AppLocalizationsEn extends AppLocalizations {
   String loanTermPreview(int months, String date) {
     return '$months months · paid off $date';
   }
+
+  @override
+  String get projPlanOverview => 'Plan Overview';
+
+  @override
+  String get projInvested => 'Invested';
+
+  @override
+  String get projInterest => 'Interest';
+
+  @override
+  String get projTotalInterest => 'Total Interest';
+
+  @override
+  String get projTotalValue => 'Total Value';
+
+  @override
+  String get projTotalInterestEarned => 'Total Interest Earned';
+
+  @override
+  String get projAddYear => 'Add Year';
+
+  @override
+  String get projSavePlan => 'Save Plan';
+
+  @override
+  String get projSaving => 'Saving...';
+
+  @override
+  String get budgetTitle => 'Budget Configuration';
+
+  @override
+  String get budgetMonthlyUpdate => 'Monthly Update';
+
+  @override
+  String get budgetMonthlyIncomes => 'Monthly Incomes';
+
+  @override
+  String get budgetSavings => 'Savings';
+
+  @override
+  String get budgetInvestments => 'Investments';
+
+  @override
+  String get budgetPercentage => 'Percentage';
+
+  @override
+  String get budgetAmount => 'Amount';
+
+  @override
+  String get budgetExpenses => 'Expenses';
+
+  @override
+  String get budgetLife => 'Life';
+
+  @override
+  String get budgetSavePlan => 'Save Budget Plan';
+
+  @override
+  String get goalMonthlySavings => 'Monthly Savings';
+
+  @override
+  String get goalRemainingAmount => 'Remaining Amount';
+
+  @override
+  String get goalTargetDate => 'Target Date';
+
+  @override
+  String get goalMonthsLeft => 'Months Left';
+
+  @override
+  String projYear(int year) {
+    return 'Year $year';
+  }
+
+  @override
+  String goalAmountOf(String current, String target) {
+    return '$current of $target';
+  }
+
+  @override
+  String get commonAmount => 'Amount';
+
+  @override
+  String get commonName => 'Name';
+
+  @override
+  String get commonDescriptionOptional => 'Description (optional)';
+
+  @override
+  String get commonCreate => 'Create';
+
+  @override
+  String get commonYear => 'Year';
+
+  @override
+  String get commonTotal => 'Total';
+
+  @override
+  String get commonAmountToRemove => 'Amount to Remove';
+
+  @override
+  String get commonAmountToSubtractHint => 'Enter amount to subtract';
+
+  @override
+  String get commonNoData => 'No data available';
+
+  @override
+  String commonError(String error) {
+    return 'Error: $error';
+  }
+
+  @override
+  String commonSaveFailed(String error) {
+    return 'Failed to save: $error';
+  }
+
+  @override
+  String commonFailed(String error) {
+    return 'Failed: $error';
+  }
+
+  @override
+  String get goalSaveFailed => 'Failed to save goal';
+
+  @override
+  String get goalDeleteFailed => 'Failed to delete goal';
+
+  @override
+  String get goalAddFailed => 'Failed to add goal';
+
+  @override
+  String get goalName => 'Goal Name';
+
+  @override
+  String get goalNameHint => 'e.g., New Car, Vacation';
+
+  @override
+  String get goalTargetPrice => 'Target Price';
+
+  @override
+  String get goalTargetPriceHint => 'Total amount needed';
+
+  @override
+  String get goalTargetDateHint => 'When do you want to achieve this?';
+
+  @override
+  String get goalAmountSaved => 'Amount Saved';
+
+  @override
+  String get goalAmountSavedHint => 'How much have you saved? (update monthly)';
+
+  @override
+  String get goalAmountToAdd => 'Amount to Add';
+
+  @override
+  String get goalAmountToAddHint => 'Enter your monthly savings';
+
+  @override
+  String get goalByMonths => 'Or set by number of months';
+
+  @override
+  String get goalByMonthsHint => 'e.g., 12 fills the date 1 year out';
+
+  @override
+  String get goalMonthsSuffix => 'months';
+
+  @override
+  String get emergencyTargetAmount => 'Target amount';
+
+  @override
+  String get emergencyQuickPick => 'Quick pick';
+
+  @override
+  String get emergencyCreated => 'Emergency fund created';
+
+  @override
+  String get emergencyCreateFailed => 'Failed to create emergency fund';
+
+  @override
+  String get loanSaveFailed => 'Failed to save loan';
+
+  @override
+  String get loanDeleteFailed => 'Failed to delete loan';
+
+  @override
+  String get loanAddFailed => 'Failed to add loan';
+
+  @override
+  String get loanName => 'Loan Name';
+
+  @override
+  String get loanNameHint => 'e.g., Home Loan, Car Loan';
+
+  @override
+  String get loanPrincipal => 'Principal Amount';
+
+  @override
+  String get loanPrincipalTotal => 'Principal Amount (Total Loan)';
+
+  @override
+  String get loanPrincipalHint => 'Original loan amount';
+
+  @override
+  String get loanTotalPaid => 'Total Paid';
+
+  @override
+  String get loanTotalPaidHint => 'Amount paid so far (update monthly)';
+
+  @override
+  String get loanPaymentAmount => 'Payment Amount';
+
+  @override
+  String get loanPaymentHint => 'Enter your monthly payment';
+
+  @override
+  String get loansSaving => 'Saving loans...';
+
+  @override
+  String get projDiff => 'Diff';
+
+  @override
+  String get projInitialInvestment => 'Initial Investment';
+
+  @override
+  String get projMonthlyContribution => 'Monthly Contribution';
+
+  @override
+  String get projExpectedReturn => 'Expected Annual Return';
+
+  @override
+  String get projInvestmentPeriod => 'Investment Period';
+
+  @override
+  String get projTotalPrincipal => 'Total Principal';
+
+  @override
+  String get projPrincipal => 'Principal';
+
+  @override
+  String get projConfigurePlan => 'Configure plan';
+
+  @override
+  String get projTotalInvested => 'Total Invested';
+
+  @override
+  String get projDeleteYearTitle => 'Delete Year?';
+
+  @override
+  String get projAddPerformanceYear => 'Add Performance Year';
+
+  @override
+  String get loanCalcYears => 'Years';
+
+  @override
+  String get loanCalcBalance => 'Balance';
+
+  @override
+  String get loanCalcPrincipalInterest => 'Principal/Interest';
+
+  @override
+  String get loanCalcApartmentPrice => 'Total Apartment Price';
+
+  @override
+  String get loanCalcDownPayment => 'Down Payment';
+
+  @override
+  String get loanCalcVariableRate => 'Variable Interest Rate';
+
+  @override
+  String get loanCalcFixedPeriod => 'Fixed Rate Period';
+
+  @override
+  String get loanCalcTerm => 'Loan Term';
+
+  @override
+  String get loanCalcExtraPayment => 'Recurring Monthly Extra Payment';
+
+  @override
+  String get loanCalcStandardMonthly => 'Standard Monthly';
+
+  @override
+  String get loanCalcStandardInterest => 'Standard Interest';
+
+  @override
+  String get loanCalcMonth => 'Month';
+
+  @override
+  String get loanCalcFileName => 'Enter file name';
+
+  @override
+  String get loanCalcExtraPerMonth => 'Extra per month';
+
+  @override
+  String get fixedCategoryLabel => 'Category (e.g., Rent, Bills)';
+
+  @override
+  String get fixedSaveFailed => 'Failed to save fixed expenses';
+
+  @override
+  String get spendingNameLabel => 'Name (e.g., Groceries, Lunch)';
+
+  @override
+  String get incomeAddTitle => 'Add to income';
+
+  @override
+  String get incomeRemoveTitle => 'Remove from income';
+
+  @override
+  String get loginSignInFailed => 'Sign in failed. Please try again.';
+
+  @override
+  String get budgetSaveFailed => 'Failed to save budget plan';
+
+  @override
+  String get portfolioAddInvestment => 'Add Investment';
+
+  @override
+  String get portfolioInvestmentName => 'Investment Name';
+
+  @override
+  String get portfolioCurrentBalance => 'Current Balance';
+
+  @override
+  String get portfolioUpdateFailed => 'Failed to update investment';
+
+  @override
+  String get portfolioDeleteFailed => 'Failed to delete investment';
+
+  @override
+  String get portfolioRecordFailed =>
+      'Failed to record — is the sheet upgraded?';
+
+  @override
+  String get portfolioBuy => 'Buy / add to position';
+
+  @override
+  String get portfolioBuyHint => 'Record a purchase (date, units, price)';
+
+  @override
+  String get portfolioSell => 'Sell / withdraw';
+
+  @override
+  String get portfolioSellHint => 'Record a sale (date, units, price)';
+
+  @override
+  String get portfolioEditName => 'Edit name';
+
+  @override
+  String get portfolioEditNameHint => 'Rename this holding';
+
+  @override
+  String get portfolioRemoveHint => 'Remove this holding from the sheet';
+
+  @override
+  String get portfolioCompounding => 'Compounding';
+
+  @override
+  String get expensesNoData => 'No expenses data found';
+
+  @override
+  String expensesLoadError(String error) {
+    return 'Error loading expenses: $error';
+  }
+
+  @override
+  String get goalsLoadError =>
+      'Could not load goals. Check the connection to your FinWise sheet.';
+
+  @override
+  String get loansLoadError =>
+      'Could not load loans. Check the connection to your FinWise sheet.';
+
+  @override
+  String get budgetLoadNoData => 'Could not load plan data';
+
+  @override
+  String budgetLoadError(String error) {
+    return 'Error loading plan data: $error';
+  }
+
+  @override
+  String portfolioLoadError(String error) {
+    return 'Error loading portfolio: $error';
+  }
+
+  @override
+  String get portfolioNameHint => 'e.g., S&P 500';
+
+  @override
+  String get portfolioTickerLabel => 'Ticker (optional)';
+
+  @override
+  String get portfolioTickerHint => 'e.g., NASDAQ:VOO';
+
+  @override
+  String portfolioAsOf(String date) {
+    return 'As of: $date';
+  }
+
+  @override
+  String get portfolioUnitsHeld => 'Units held';
+
+  @override
+  String get portfolioAvgPrice => 'Average price per unit';
+
+  @override
+  String get portfolioTotalCostNet => 'Total cost (net)';
+
+  @override
+  String get portfolioCommission => 'Commission / fees (optional)';
+
+  @override
+  String get portfolioCurrentValue => 'Current value';
+
+  @override
+  String get portfolioCostBasis => 'Amount invested (cost basis)';
+
+  @override
+  String get portfolioCostBasisHint => 'defaults to current value';
+
+  @override
+  String get portfolioEditTitle => 'Edit Investment';
+
+  @override
+  String get portfolioDeleteTitle => 'Delete Investment';
+
+  @override
+  String portfolioDeleteConfirm(String name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String portfolioBuyTitle(String name) {
+    return 'Buy $name';
+  }
+
+  @override
+  String portfolioSellTitle(String name) {
+    return 'Sell $name';
+  }
+
+  @override
+  String portfolioDateLabel(String date) {
+    return 'Date: $date';
+  }
+
+  @override
+  String get portfolioBuyAction => 'Buy';
+
+  @override
+  String get portfolioSellAction => 'Sell';
+
+  @override
+  String get portfolioNumUnits => 'Number of units';
+
+  @override
+  String get portfolioPricePerUnit => 'Price per unit';
+
+  @override
+  String get portfolioTotalAmount => 'Total amount';
+
+  @override
+  String get portfolioLoading => 'Loading your portfolio...';
+
+  @override
+  String get portfolioTotalBalance => 'Total Balance';
+
+  @override
+  String get portfolioTotalInvested => 'Total Invested';
+
+  @override
+  String get portfolioProfit => 'Profit';
+
+  @override
+  String get portfolioNoContributions => 'No contributions yet this month';
+
+  @override
+  String portfolioInvestedThisMonth(String amount) {
+    return 'Invested this month: $amount';
+  }
+
+  @override
+  String get portfolioTrend => 'Portfolio Trend';
+
+  @override
+  String get portfolioBalance => 'Balance';
+
+  @override
+  String get portfolioEmptyTitle => 'No investments yet';
+
+  @override
+  String get portfolioEmptyHint => 'Tap + to add an investment';
+
+  @override
+  String portfolioInvestmentsCount(int count) {
+    return 'Investments ($count)';
+  }
+
+  @override
+  String get statAllMetrics => 'All Metrics';
+
+  @override
+  String get statIncomes => 'Incomes';
+
+  @override
+  String get statNetWorth => 'Net Worth';
+
+  @override
+  String get statNetWorthTrend => 'Net Worth Trend';
+
+  @override
+  String get statYearlyAverages => 'Yearly Averages';
+
+  @override
+  String get statSavingsDelta => 'Savings (Monthly Δ)';
+
+  @override
+  String get statLifeExpenses => 'Life Expenses';
+
+  @override
+  String get statAnnualSummary => 'Annual Summary';
+
+  @override
+  String get statDataHistory => 'Data History';
+
+  @override
+  String get whatIfTitle => 'What if I pay extra?';
+
+  @override
+  String get whatIfPaidOff => 'This loan is already paid off. 🎉';
+
+  @override
+  String get whatIfNoPayment =>
+      'Add a monthly payment to this loan to model extra payments.';
+
+  @override
+  String whatIfModel(String amount) {
+    return 'Model an extra amount on top of your $amount monthly payment.';
+  }
+
+  @override
+  String get whatIfPayoffTime => 'Payoff time';
+
+  @override
+  String get whatIfAddAmount => 'Add an amount to see your savings.';
+
+  @override
+  String whatIfSooner(String duration) {
+    return 'Pay off $duration sooner.';
+  }
+
+  @override
+  String whatIfYears(int years) {
+    return '${years}y';
+  }
+
+  @override
+  String get nwAssets => 'Assets';
+
+  @override
+  String get nwPortfolio => 'Portfolio';
+
+  @override
+  String get nwBreakdownTitle => 'Net Worth Breakdown';
+
+  @override
+  String get nwNoAllocation => 'No allocation data';
+
+  @override
+  String get nwTotalNetWorth => 'Total Net Worth';
+
+  @override
+  String get nwTapHint => 'Tap on any category to view details';
+
+  @override
+  String get incomeTitle => 'Income';
+
+  @override
+  String get spendingExpenseFallback => 'Expense';
+
+  @override
+  String get commonOther => 'Other';
+
+  @override
+  String get commonDiscard => 'Discard';
+
+  @override
+  String get commonNotSet => 'Not set';
+
+  @override
+  String get commonUnsavedTitle => 'Unsaved Changes';
+
+  @override
+  String get commonUnsavedBody =>
+      'You have unsaved changes. Do you want to discard them?';
+
+  @override
+  String get commonUnsavedBanner => 'You have unsaved changes';
+
+  @override
+  String get commonSortBy => 'Sort By';
+
+  @override
+  String get sortValueAsc => 'Value (Low to High)';
+
+  @override
+  String get sortValueDesc => 'Value (High to Low)';
+
+  @override
+  String get sortUpdatedNewest => 'Recently Updated (Newest)';
+
+  @override
+  String get sortUpdatedOldest => 'Recently Updated (Oldest)';
+
+  @override
+  String get lifeAddTitle => 'Add Life Expense';
+
+  @override
+  String get fixedDeleteTitle => 'Delete Expense';
+
+  @override
+  String fixedDeleteConfirm(String name) {
+    return 'Are you sure you want to delete \"$name\"?';
+  }
+
+  @override
+  String get fixedExpensesTitle => 'Fixed Expenses';
+
+  @override
+  String detailEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String detailMonthlyPaymentAmt(String amount) {
+    return 'Monthly Payment: $amount';
+  }
+
+  @override
+  String detailOutstandingAmt(String amount) {
+    return 'Outstanding: $amount';
+  }
+
+  @override
+  String detailMonthsLeftN(String count) {
+    return 'Months Left: $count';
+  }
+
+  @override
+  String detailCompletedPct(String percent) {
+    return 'Completed: $percent%';
+  }
+
+  @override
+  String detailTotalPaidAmt(String amount) {
+    return 'Total Paid: $amount';
+  }
+
+  @override
+  String detailDeleteConfirm(String name) {
+    return 'Are you sure you want to delete \"$name\"?\n\nThis will remove the entire row from the spreadsheet.';
+  }
+
+  @override
+  String get loanAddPayment => 'Add Payment';
+
+  @override
+  String get loanRemovePayment => 'Remove Payment';
+
+  @override
+  String get loanPaymentRemoved => 'Payment removed successfully';
+
+  @override
+  String get loanDeleteTitle => 'Delete Loan';
+
+  @override
+  String get loanMonthlyPayment => 'Monthly Payment';
+
+  @override
+  String get loanFromDate => 'From date';
+
+  @override
+  String get loanOutstanding => 'Outstanding';
+
+  @override
+  String get loansEmptyHint => 'Tap + to add a loan';
+
+  @override
+  String goalMonthlySavingsAmt(String amount) {
+    return 'Monthly Savings: $amount';
+  }
+
+  @override
+  String goalRemainingAmt(String amount) {
+    return 'Remaining: $amount';
+  }
+
+  @override
+  String goalProgressPct(String percent) {
+    return 'Progress: $percent%';
+  }
+
+  @override
+  String get goalAddSavings => 'Add Savings';
+
+  @override
+  String get goalRemoveSavings => 'Remove Savings';
+
+  @override
+  String get goalSavingsRemoved => 'Savings removed successfully';
+
+  @override
+  String get goalDeleteTitle => 'Delete Goal';
+
+  @override
+  String goalCurrentSavedAmt(String amount) {
+    return 'Current Amount Saved: $amount';
+  }
+
+  @override
+  String goalTargetAmt(String amount) {
+    return 'Target: $amount';
+  }
+
+  @override
+  String goalTargetMonthYear(int month, int year) {
+    return 'Target: $month/$year';
+  }
+
+  @override
+  String get portfolioRecordingBuy => 'Recording purchase…';
+
+  @override
+  String get portfolioRecordingSell => 'Recording sale…';
+
+  @override
+  String get lcExportTitle => 'Export Document';
+
+  @override
+  String get lcEnterFileName => 'Enter file name:';
+
+  @override
+  String get lcExport => 'Export';
+
+  @override
+  String get lcApartmentDetails => 'Apartment Details';
+
+  @override
+  String get lcDownPaymentAmount => 'Down Payment Amount:';
+
+  @override
+  String get lcLoanAmount => 'Loan Amount:';
+
+  @override
+  String get lcLoanTerms => 'Loan Terms';
+
+  @override
+  String get lcRateType => 'Interest Rate Type';
+
+  @override
+  String get lcFixed => 'Fixed';
+
+  @override
+  String get lcCombined => 'Combined';
+
+  @override
+  String get lcVariable => 'Variable';
+
+  @override
+  String get lcFixedRate => 'Fixed Interest Rate';
+
+  @override
+  String get lcAnnualRate => 'Annual Interest Rate';
+
+  @override
+  String get lcUnit => 'Unit';
+
+  @override
+  String get lcExtraPayments => 'Extra Payments (Optional)';
+
+  @override
+  String get lcAddEarly => 'Add One-Time Early Payments';
+
+  @override
+  String lcEarlyCount(int count) {
+    return 'Early Payments ($count)';
+  }
+
+  @override
+  String get lcRequired => 'This field is required';
+
+  @override
+  String get lcInvalidNumber => 'Please enter a valid number';
+
+  @override
+  String get lcPositiveNumber => 'Please enter a positive number';
+
+  @override
+  String get lcExporting => 'Exporting...';
+
+  @override
+  String get lcExportExcel => 'Export to Excel';
+
+  @override
+  String get lcReduceTermStrategy => 'Reduce Term Strategy';
+
+  @override
+  String get lcTimeSaved => 'Time Saved';
+
+  @override
+  String lcMonthsShort(int count) {
+    return '$count mo';
+  }
+
+  @override
+  String get lcInterestSaved => 'Interest Saved';
+
+  @override
+  String get lcReducePaymentStrategy => 'Reduce Payment Strategy';
+
+  @override
+  String get lcNewPayment => 'New Payment';
+
+  @override
+  String get lcAmortization => 'Amortization';
+
+  @override
+  String get lcYearly => 'Yearly';
+
+  @override
+  String get lcEarlyPayment => 'Early Payment';
+
+  @override
+  String get lcExtraPayment => 'Extra Payment';
+
+  @override
+  String get lcOneTimePayment => 'One-Time Payment';
+
+  @override
+  String get lcRemaining => 'Remaining';
+
+  @override
+  String get lcStandard => 'Standard';
+
+  @override
+  String get lcReduceTerm => 'Reduce Term';
+
+  @override
+  String get lcReducePayment => 'Reduce Payment';
+
+  @override
+  String get lcOneTimeEarly => 'One-Time Early Payments';
+
+  @override
+  String get lcNoEarly => 'No early payments scheduled';
+
+  @override
+  String lcPeriodYearsMonths(int years, int months) {
+    return '${years}y ${months}m';
+  }
+
+  @override
+  String lcPeriodMonths(int months) {
+    return '${months}m';
+  }
+
+  @override
+  String lcTooltipYearsMonths(int years, int months) {
+    return 'Y${years}M$months';
+  }
+
+  @override
+  String lcTooltipMonths(int months) {
+    return 'M$months';
+  }
+
+  @override
+  String lcPrincipalAmount(String amount) {
+    return 'Principal: $amount';
+  }
+
+  @override
+  String lcInterestAmount(String amount) {
+    return 'Interest: $amount';
+  }
+
+  @override
+  String lcTotalAmount(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String get loginChecking => 'Checking your FinWise data...';
+
+  @override
+  String get loginSigningIn => 'Signing in...';
+
+  @override
+  String get loginTaglineA => 'Manage Finances. ';
+
+  @override
+  String get loginTaglineB => 'Wisely.';
+
+  @override
+  String get loginContinueGoogle => 'Continue with Google';
+
+  @override
+  String get mainLoading => 'Loading your financial data...';
+
+  @override
+  String projReturnOnPrincipal(String percent) {
+    return '$percent% return on principal';
+  }
+
+  @override
+  String get projAge => 'Age';
+
+  @override
+  String get projReturn => 'Return';
+
+  @override
+  String get projInflation => 'Inflation';
+
+  @override
+  String get projParameters => 'Investment Parameters';
+
+  @override
+  String get projCalculate => 'Calculate';
+
+  @override
+  String get projResults => 'Results';
+
+  @override
+  String get projGrowth => 'Growth Over Time';
+
+  @override
+  String get projBreakdown => 'Year-by-Year Breakdown';
+
+  @override
+  String get projConfigureTitle => 'Configure projection';
+
+  @override
+  String get projConfigureHint =>
+      'Sets one plan row per year from your inputs.';
+
+  @override
+  String get projStartYear => 'Start year';
+
+  @override
+  String get projYearsToProject => 'Years to project';
+
+  @override
+  String get projYearsSuffix => 'yrs';
+
+  @override
+  String get projGeneratePlan => 'Generate plan';
+
+  @override
+  String get projNoPlanTitle => 'No compounding plan yet';
+
+  @override
+  String get projNoPlanHint => 'Generate a projection from a few inputs';
+
+  @override
+  String get projMonthly => 'Monthly';
+
+  @override
+  String projDeleteYearConfirm(int year) {
+    return 'Are you sure you want to delete year $year?';
+  }
+
+  @override
+  String get projPerformanceOverview => 'Performance Overview';
+
+  @override
+  String get projNoPerformanceTitle => 'No performance data yet';
+
+  @override
+  String get projNoPerformanceHint => 'Add your yearly investment performance';
+
+  @override
+  String get projPlanVsPerformance => 'Plan vs Performance';
+
+  @override
+  String get portfolioModeUnitsPrice => 'Units & price';
+
+  @override
+  String get portfolioModeTotalUnits => 'Total & units';
+
+  @override
+  String get portfolioEnterName => 'Enter a name.';
+
+  @override
+  String portfolioCouldNotPrice(String ticker) {
+    return 'Could not price \"$ticker\", or missing units/price. Check the entry.';
+  }
+
+  @override
+  String get portfolioEnterValue => 'Enter a current value.';
+
+  @override
+  String portfolioDerivedTotal(String amount) {
+    return 'Total: $amount';
+  }
+
+  @override
+  String portfolioDerivedPricePerUnit(String amount) {
+    return 'Price/unit: $amount';
+  }
+
+  @override
+  String get portfolioEnterTradeFields =>
+      'Enter the units and price (or total) for this trade.';
+
+  @override
+  String portfolioBought(String units, String name) {
+    return 'Bought ${units}u of $name';
+  }
+
+  @override
+  String portfolioSold(String units, String name) {
+    return 'Sold ${units}u of $name';
+  }
+
+  @override
+  String get fixedAddTitle => 'Add Fixed Expense';
+
+  @override
+  String get fixedEditTitle => 'Edit Fixed Expense';
+
+  @override
+  String get incomeAdded => 'Income added';
+
+  @override
+  String get incomeRemoved => 'Income removed';
+
+  @override
+  String get incomeUpdateFailed => 'Failed to update income';
+
+  @override
+  String get goalAddNew => 'Add New Goal';
+
+  @override
+  String get loanAddNew => 'Add New Loan';
+
+  @override
+  String get emergencyDialogPrompt =>
+      'How much do you want to set aside for emergencies?';
+
+  @override
+  String emergencyQuickPickChip(int months, String amount) {
+    return '$months months · $amount';
+  }
+
+  @override
+  String loginSetupFailed(String error) {
+    return 'Setup failed: $error';
+  }
+
+  @override
+  String mainDataLoadFailed(String error) {
+    return 'Some data failed to load: $error';
+  }
+
+  @override
+  String fixedDeleteFailed(String category) {
+    return 'Failed to delete \"$category\". Try again.';
+  }
+
+  @override
+  String loanCalcExportOk(String file) {
+    return 'Excel file exported successfully: $file';
+  }
+
+  @override
+  String loanCalcExportFailed(String error) {
+    return 'Error exporting Excel: $error';
+  }
 }

@@ -59,8 +59,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage =
-            'Could not load goals. Check the connection to your FinWise sheet.';
+        _errorMessage = AppLocalizations.of(context).goalsLoadError;
         _isLoading = false;
       });
     }
@@ -82,8 +81,7 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage =
-            'Could not load goals. Check the connection to your FinWise sheet.';
+        _errorMessage = AppLocalizations.of(context).goalsLoadError;
         _isLoading = false;
       });
     }
@@ -129,7 +127,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
               children: [
                 const Icon(Icons.error_outline, color: Colors.white, size: 20),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Failed to save: $e')),
+                Expanded(
+                    child: Text(
+                        AppLocalizations.of(context).commonSaveFailed('$e'))),
               ],
             ),
             backgroundColor: const Color(0xFFFF6B6B),
@@ -180,15 +180,15 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
-          title: const Text('Emergency Fund',
-              style: TextStyle(color: Colors.white)),
+          title: Text(AppLocalizations.of(dialogContext).emergencyTitle,
+              style: const TextStyle(color: Colors.white)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'How much do you want to set aside for emergencies?',
-                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+              Text(
+                AppLocalizations.of(dialogContext).emergencyDialogPrompt,
+                style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -197,7 +197,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     const TextInputType.numberWithOptions(decimal: true),
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Target amount',
+                  labelText:
+                      AppLocalizations.of(dialogContext).emergencyTargetAmount,
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                   prefixText: '${_getCurrencySymbol()} ',
                   prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -211,8 +212,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
               ),
               if (monthly > 0) ...[
                 const SizedBox(height: 16),
-                const Text('Quick pick',
-                    style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12)),
+                Text(AppLocalizations.of(dialogContext).emergencyQuickPick,
+                    style: const TextStyle(
+                        color: Color(0xFF9CA3AF), fontSize: 12)),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -221,7 +223,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                       ActionChip(
                         backgroundColor: const Color(0xFF2A3142),
                         label: Text(
-                          '$m months · ${settings.formatCurrency(monthly * m)}',
+                          AppLocalizations.of(dialogContext)
+                              .emergencyQuickPickChip(
+                                  m, settings.formatCurrency(monthly * m)),
                           style: const TextStyle(
                               color: Colors.white, fontSize: 12),
                         ),
@@ -235,8 +239,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel',
-                  style: TextStyle(color: Color(0xFF9CA3AF))),
+              child: Text(AppLocalizations.of(dialogContext).commonCancel,
+                  style: const TextStyle(color: Color(0xFF9CA3AF))),
             ),
             TextButton(
               onPressed: () async {
@@ -258,23 +262,25 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                   await _loadGoals();
                   if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Emergency fund created'),
-                        backgroundColor: Color(0xFF4ECDC4),
+                      SnackBar(
+                        content:
+                            Text(AppLocalizations.of(context).emergencyCreated),
+                        backgroundColor: const Color(0xFF4ECDC4),
                       ),
                     );
                   }
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to create emergency fund'),
-                      backgroundColor: Color(0xFFFF6B6B),
+                    SnackBar(
+                      content: Text(
+                          AppLocalizations.of(context).emergencyCreateFailed),
+                      backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );
                 }
               },
-              child: const Text('Create',
-                  style: TextStyle(color: Color(0xFF4ECDC4))),
+              child: Text(AppLocalizations.of(dialogContext).commonCreate,
+                  style: const TextStyle(color: Color(0xFF4ECDC4))),
             ),
           ],
         ),
@@ -294,9 +300,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
-          title: const Text(
-            'Add New Goal',
-            style: TextStyle(color: Colors.white),
+          title: Text(
+            AppLocalizations.of(context).goalAddNew,
+            style: const TextStyle(color: Colors.white),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -305,16 +311,16 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Goal Name',
-                    hintText: 'e.g., New Car, Vacation',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalName,
+                    hintText: AppLocalizations.of(context).goalNameHint,
                     hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -327,8 +333,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Target Price',
-                    hintText: 'Total amount needed',
+                    labelText: AppLocalizations.of(context).goalTargetPrice,
+                    hintText: AppLocalizations.of(context).goalTargetPriceHint,
                     hintStyle:
                         const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -348,18 +354,18 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                   controller: dateController,
                   readOnly: true,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Target Date',
-                    hintText: 'When do you want to achieve this?',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalTargetDate,
+                    hintText: AppLocalizations.of(context).goalTargetDateHint,
                     hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon:
-                        Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
-                    enabledBorder: UnderlineInputBorder(
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    suffixIcon: const Icon(Icons.calendar_today,
+                        color: Color(0xFF4ECDC4)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -397,18 +403,18 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                   controller: monthsController,
                   keyboardType: TextInputType.number,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Or set by number of months',
-                    hintText: 'e.g., 12 fills the date 1 year out',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalByMonths,
+                    hintText: AppLocalizations.of(context).goalByMonthsHint,
                     hintStyle:
-                        TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixText: 'months',
-                    suffixStyle: TextStyle(color: Color(0xFF4ECDC4)),
-                    enabledBorder: UnderlineInputBorder(
+                        const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    suffixText: AppLocalizations.of(context).goalMonthsSuffix,
+                    suffixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -431,9 +437,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
+              child: Text(
+                AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
             ),
             TextButton(
@@ -466,17 +472,18 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                     await _loadGoals();
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to add goal'),
-                        backgroundColor: Color(0xFFFF6B6B),
+                      SnackBar(
+                        content:
+                            Text(AppLocalizations.of(context).goalAddFailed),
+                        backgroundColor: const Color(0xFFFF6B6B),
                       ),
                     );
                   }
                 }
               },
-              child: const Text(
-                'Add',
-                style: TextStyle(color: Color(0xFF4ECDC4)),
+              child: Text(
+                AppLocalizations.of(context).commonAdd,
+                style: const TextStyle(color: Color(0xFF4ECDC4)),
               ),
             ),
           ],
@@ -627,9 +634,9 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
               : AppBar(
                   backgroundColor: const Color(0xFF1E2432),
                   elevation: 0,
-                  title: const Text(
-                    'Goals',
-                    style: TextStyle(
+                  title: Text(
+                    AppLocalizations.of(context).navGoals,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -698,7 +705,8 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                       backgroundColor: const Color(0xFF4ECDC4),
                                       foregroundColor: Colors.white,
                                     ),
-                                    child: const Text('Retry'),
+                                    child: Text(AppLocalizations.of(context)
+                                        .commonRetry),
                                   ),
                                 ],
                               ),
@@ -990,7 +998,13 @@ class _GoalsPageState extends State<GoalsPage> implements SegmentActionHost {
                                                           const SizedBox(
                                                               height: 2),
                                                           Text(
-                                                            'Target: ${goal.deadline!.month}/${goal.deadline!.year}',
+                                                            AppLocalizations.of(
+                                                                    context)
+                                                                .goalTargetMonthYear(
+                                                                    goal.deadline!
+                                                                        .month,
+                                                                    goal.deadline!
+                                                                        .year),
                                                             style:
                                                                 const TextStyle(
                                                               color: Color(

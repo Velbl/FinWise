@@ -283,13 +283,13 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         });
       } else {
         setState(() {
-          _errorMessage = 'No expenses data found';
+          _errorMessage = AppLocalizations.of(context).expensesNoData;
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error loading expenses: $e';
+        _errorMessage = AppLocalizations.of(context).expensesLoadError('$e');
         _isLoading = false;
       });
     }
@@ -299,6 +299,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     final backupExpenses = Map<String, double>.from(_expenses);
     final provider = context.read<FinanceDataProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final saveFailedText = AppLocalizations.of(context).fixedSaveFailed;
     setState(() => _hasChanges = false);
 
     final success = await _sheetsService
@@ -321,9 +322,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       _hasChanges = true;
     });
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Failed to save fixed expenses'),
-        backgroundColor: Color(0xFFFF6B6B),
+      SnackBar(
+        content: Text(saveFailedText),
+        backgroundColor: const Color(0xFFFF6B6B),
       ),
     );
   }
@@ -337,15 +338,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Fixed Expense',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).fixedAddTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _categoryAutocomplete(
-              label: 'Category (e.g., Rent, Bills)',
+              label: AppLocalizations.of(context).fixedCategoryLabel,
               initialValue: '',
               onChanged: (value) => category = value,
             ),
@@ -356,7 +357,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: AppLocalizations.of(context).commonAmount,
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixText: '${_getCurrencySymbol()} ',
                 prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -372,13 +373,14 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
             TextField(
               controller: descriptionController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
-                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                enabledBorder: UnderlineInputBorder(
+              decoration: InputDecoration(
+                labelText:
+                    AppLocalizations.of(context).commonDescriptionOptional,
+                labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                enabledBorder: const UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                 ),
-                focusedBorder: UnderlineInputBorder(
+                focusedBorder: const UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
                 ),
               ),
@@ -388,9 +390,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -419,9 +421,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 Navigator.pop(context);
               }
             },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
+            child: Text(
+              AppLocalizations.of(context).commonAdd,
+              style: const TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -445,15 +447,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Edit Fixed Expense',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).fixedEditTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _categoryAutocomplete(
-              label: 'Name',
+              label: AppLocalizations.of(context).commonName,
               initialValue: category,
               onChanged: (value) => newName = value,
             ),
@@ -464,7 +466,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: AppLocalizations.of(context).commonAmount,
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixText: '${_getCurrencySymbol()} ',
                 prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -480,13 +482,14 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
             TextField(
               controller: descriptionController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
-                labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                enabledBorder: UnderlineInputBorder(
+              decoration: InputDecoration(
+                labelText:
+                    AppLocalizations.of(context).commonDescriptionOptional,
+                labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                enabledBorder: const UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                 ),
-                focusedBorder: UnderlineInputBorder(
+                focusedBorder: const UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4), width: 2),
                 ),
               ),
@@ -496,9 +499,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -531,9 +534,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                 Navigator.pop(context);
               }
             },
-            child: const Text(
-              'Save',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
+            child: Text(
+              AppLocalizations.of(context).commonSave,
+              style: const TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -549,27 +552,27 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Delete Expense',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).fixedDeleteTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Are you sure you want to delete "$category"?',
+          AppLocalizations.of(context).fixedDeleteConfirm(category),
           style: const TextStyle(color: Color(0xFF9CA3AF)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
+            child: Text(
+              AppLocalizations.of(context).commonDelete,
+              style: const TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -583,6 +586,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     final backupDescriptions = Map<String, String>.from(_descriptions);
     final provider = context.read<FinanceDataProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final deleteFailedText =
+        AppLocalizations.of(context).fixedDeleteFailed(category);
     setState(() {
       _expenses.remove(category);
       _descriptions.remove(category);
@@ -611,7 +616,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     });
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Failed to delete "$category". Try again.'),
+        content: Text(deleteFailedText),
         backgroundColor: const Color(0xFFFF6B6B),
       ),
     );
@@ -655,17 +660,21 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Sort By',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).commonSortBy,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildSortOption('Name (A-Z)', SortOrder.nameAsc),
-            _buildSortOption('Name (Z-A)', SortOrder.nameDesc),
-            _buildSortOption('Value (Low to High)', SortOrder.valueAsc),
-            _buildSortOption('Value (High to Low)', SortOrder.valueDesc),
+            _buildSortOption(
+                AppLocalizations.of(context).sortNameAsc, SortOrder.nameAsc),
+            _buildSortOption(
+                AppLocalizations.of(context).sortNameDesc, SortOrder.nameDesc),
+            _buildSortOption(
+                AppLocalizations.of(context).sortValueAsc, SortOrder.valueAsc),
+            _buildSortOption(AppLocalizations.of(context).sortValueDesc,
+                SortOrder.valueDesc),
           ],
         ),
       ),
@@ -729,7 +738,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       ),
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
-        tooltip: 'Sort',
+        tooltip: AppLocalizations.of(context).commonSort,
         onPressed: _showSortMenu,
       ),
     ];
@@ -744,27 +753,27 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
             context: context,
             builder: (context) => AlertDialog(
               backgroundColor: const Color(0xFF1E2432),
-              title: const Text(
-                'Unsaved Changes',
-                style: TextStyle(color: Colors.white),
+              title: Text(
+                AppLocalizations.of(context).commonUnsavedTitle,
+                style: const TextStyle(color: Colors.white),
               ),
-              content: const Text(
-                'You have unsaved changes. Do you want to discard them?',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
+              content: Text(
+                AppLocalizations.of(context).commonUnsavedBody,
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text(
-                    'Cancel',
-                    style: TextStyle(color: Color(0xFF9CA3AF)),
+                  child: Text(
+                    AppLocalizations.of(context).commonCancel,
+                    style: const TextStyle(color: Color(0xFF9CA3AF)),
                   ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text(
-                    'Discard',
-                    style: TextStyle(color: Color(0xFFFF6B6B)),
+                  child: Text(
+                    AppLocalizations.of(context).commonDiscard,
+                    style: const TextStyle(color: Color(0xFFFF6B6B)),
                   ),
                 ),
               ],
@@ -789,20 +798,21 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                         context: context,
                         builder: (context) => AlertDialog(
                           backgroundColor: const Color(0xFF1E2432),
-                          title: const Text(
-                            'Unsaved Changes',
-                            style: TextStyle(color: Colors.white),
+                          title: Text(
+                            AppLocalizations.of(context).commonUnsavedTitle,
+                            style: const TextStyle(color: Colors.white),
                           ),
-                          content: const Text(
-                            'You have unsaved changes. Do you want to discard them?',
-                            style: TextStyle(color: Color(0xFF9CA3AF)),
+                          content: Text(
+                            AppLocalizations.of(context).commonUnsavedBody,
+                            style: const TextStyle(color: Color(0xFF9CA3AF)),
                           ),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.pop(context, false),
-                              child: const Text(
-                                'Cancel',
-                                style: TextStyle(color: Color(0xFF9CA3AF)),
+                              child: Text(
+                                AppLocalizations.of(context).commonCancel,
+                                style:
+                                    const TextStyle(color: Color(0xFF9CA3AF)),
                               ),
                             ),
                             TextButton(
@@ -810,9 +820,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                 Navigator.pop(context, true);
                                 Navigator.pop(context);
                               },
-                              child: const Text(
-                                'Discard',
-                                style: TextStyle(color: Color(0xFFFF6B6B)),
+                              child: Text(
+                                AppLocalizations.of(context).commonDiscard,
+                                style:
+                                    const TextStyle(color: Color(0xFFFF6B6B)),
                               ),
                             ),
                           ],
@@ -823,9 +834,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                     }
                   },
                 ),
-                title: const Text(
-                  'Fixed Expenses',
-                  style: TextStyle(
+                title: Text(
+                  AppLocalizations.of(context).fixedExpensesTitle,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
@@ -835,16 +846,16 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   if (!_isLoading && _errorMessage == null)
                     IconButton(
                       icon: const Icon(Icons.sort, color: Colors.white),
-                      tooltip: 'Sort',
+                      tooltip: AppLocalizations.of(context).commonSort,
                       onPressed: _showSortMenu,
                     ),
                   const SettingsButton(),
                   if (_hasChanges)
                     TextButton(
                       onPressed: _saveExpenses,
-                      child: const Text(
-                        'Save',
-                        style: TextStyle(
+                      child: Text(
+                        AppLocalizations.of(context).commonSave,
+                        style: const TextStyle(
                           color: Color(0xFF4ECDC4),
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
@@ -904,7 +915,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                             const Color(0xFF4ECDC4),
                                         foregroundColor: Colors.white,
                                       ),
-                                      child: const Text('Retry'),
+                                      child: Text(AppLocalizations.of(context)
+                                          .commonRetry),
                                     ),
                                   ],
                                 ),

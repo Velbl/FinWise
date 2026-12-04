@@ -1054,4 +1054,1084 @@ class AppLocalizationsSr extends AppLocalizations {
   String loanTermPreview(int months, String date) {
     return '$months meseci · otplaćeno $date';
   }
+
+  @override
+  String get projPlanOverview => 'Pregled plana';
+
+  @override
+  String get projInvested => 'Uloženo';
+
+  @override
+  String get projInterest => 'Kamata';
+
+  @override
+  String get projTotalInterest => 'Ukupna kamata';
+
+  @override
+  String get projTotalValue => 'Ukupna vrednost';
+
+  @override
+  String get projTotalInterestEarned => 'Ukupno zarađena kamata';
+
+  @override
+  String get projAddYear => 'Dodaj godinu';
+
+  @override
+  String get projSavePlan => 'Sačuvaj plan';
+
+  @override
+  String get projSaving => 'Čuvanje...';
+
+  @override
+  String get budgetTitle => 'Podešavanje budžeta';
+
+  @override
+  String get budgetMonthlyUpdate => 'Mesečno ažuriranje';
+
+  @override
+  String get budgetMonthlyIncomes => 'Mesečni prihodi';
+
+  @override
+  String get budgetSavings => 'Štednja';
+
+  @override
+  String get budgetInvestments => 'Ulaganja';
+
+  @override
+  String get budgetPercentage => 'Procenat';
+
+  @override
+  String get budgetAmount => 'Iznos';
+
+  @override
+  String get budgetExpenses => 'Troškovi';
+
+  @override
+  String get budgetLife => 'Život';
+
+  @override
+  String get budgetSavePlan => 'Sačuvaj plan budžeta';
+
+  @override
+  String get goalMonthlySavings => 'Mesečna štednja';
+
+  @override
+  String get goalRemainingAmount => 'Preostali iznos';
+
+  @override
+  String get goalTargetDate => 'Ciljni datum';
+
+  @override
+  String get goalMonthsLeft => 'Preostalo meseci';
+
+  @override
+  String projYear(int year) {
+    return 'Godina $year';
+  }
+
+  @override
+  String goalAmountOf(String current, String target) {
+    return '$current od $target';
+  }
+
+  @override
+  String get commonAmount => 'Iznos';
+
+  @override
+  String get commonName => 'Naziv';
+
+  @override
+  String get commonDescriptionOptional => 'Opis (opciono)';
+
+  @override
+  String get commonCreate => 'Napravi';
+
+  @override
+  String get commonYear => 'Godina';
+
+  @override
+  String get commonTotal => 'Ukupno';
+
+  @override
+  String get commonAmountToRemove => 'Iznos za uklanjanje';
+
+  @override
+  String get commonAmountToSubtractHint => 'Unesite iznos za oduzimanje';
+
+  @override
+  String get commonNoData => 'Nema dostupnih podataka';
+
+  @override
+  String commonError(String error) {
+    return 'Greška: $error';
+  }
+
+  @override
+  String commonSaveFailed(String error) {
+    return 'Čuvanje nije uspelo: $error';
+  }
+
+  @override
+  String commonFailed(String error) {
+    return 'Nije uspelo: $error';
+  }
+
+  @override
+  String get goalSaveFailed => 'Čuvanje cilja nije uspelo';
+
+  @override
+  String get goalDeleteFailed => 'Brisanje cilja nije uspelo';
+
+  @override
+  String get goalAddFailed => 'Dodavanje cilja nije uspelo';
+
+  @override
+  String get goalName => 'Naziv cilja';
+
+  @override
+  String get goalNameHint => 'npr. Novi automobil, Odmor';
+
+  @override
+  String get goalTargetPrice => 'Ciljni iznos';
+
+  @override
+  String get goalTargetPriceHint => 'Ukupan potreban iznos';
+
+  @override
+  String get goalTargetDateHint => 'Kada želite da to postignete?';
+
+  @override
+  String get goalAmountSaved => 'Ušteđeni iznos';
+
+  @override
+  String get goalAmountSavedHint => 'Koliko ste uštedeli? (ažurirajte mesečno)';
+
+  @override
+  String get goalAmountToAdd => 'Iznos za dodavanje';
+
+  @override
+  String get goalAmountToAddHint => 'Unesite svoju mesečnu štednju';
+
+  @override
+  String get goalByMonths => 'Ili unesite broj meseci';
+
+  @override
+  String get goalByMonthsHint => 'npr. 12 postavlja datum za godinu dana';
+
+  @override
+  String get goalMonthsSuffix => 'meseci';
+
+  @override
+  String get emergencyTargetAmount => 'Ciljni iznos';
+
+  @override
+  String get emergencyQuickPick => 'Brzi izbor';
+
+  @override
+  String get emergencyCreated => 'Hitna rezerva je napravljena';
+
+  @override
+  String get emergencyCreateFailed => 'Pravljenje hitne rezerve nije uspelo';
+
+  @override
+  String get loanSaveFailed => 'Čuvanje kredita nije uspelo';
+
+  @override
+  String get loanDeleteFailed => 'Brisanje kredita nije uspelo';
+
+  @override
+  String get loanAddFailed => 'Dodavanje kredita nije uspelo';
+
+  @override
+  String get loanName => 'Naziv kredita';
+
+  @override
+  String get loanNameHint => 'npr. Stambeni kredit, Auto kredit';
+
+  @override
+  String get loanPrincipal => 'Iznos glavnice';
+
+  @override
+  String get loanPrincipalTotal => 'Iznos glavnice (ukupan kredit)';
+
+  @override
+  String get loanPrincipalHint => 'Prvobitni iznos kredita';
+
+  @override
+  String get loanTotalPaid => 'Ukupno plaćeno';
+
+  @override
+  String get loanTotalPaidHint => 'Dosad plaćeni iznos (ažurirajte mesečno)';
+
+  @override
+  String get loanPaymentAmount => 'Iznos uplate';
+
+  @override
+  String get loanPaymentHint => 'Unesite svoju mesečnu uplatu';
+
+  @override
+  String get loansSaving => 'Čuvanje kredita...';
+
+  @override
+  String get projDiff => 'Razlika';
+
+  @override
+  String get projInitialInvestment => 'Početna investicija';
+
+  @override
+  String get projMonthlyContribution => 'Mesečna uplata';
+
+  @override
+  String get projExpectedReturn => 'Očekivani godišnji prinos';
+
+  @override
+  String get projInvestmentPeriod => 'Period investiranja';
+
+  @override
+  String get projTotalPrincipal => 'Ukupna glavnica';
+
+  @override
+  String get projPrincipal => 'Glavnica';
+
+  @override
+  String get projConfigurePlan => 'Podesi plan';
+
+  @override
+  String get projTotalInvested => 'Ukupno uloženo';
+
+  @override
+  String get projDeleteYearTitle => 'Obrisati godinu?';
+
+  @override
+  String get projAddPerformanceYear => 'Dodaj godinu učinka';
+
+  @override
+  String get loanCalcYears => 'Godine';
+
+  @override
+  String get loanCalcBalance => 'Stanje';
+
+  @override
+  String get loanCalcPrincipalInterest => 'Glavnica/Kamata';
+
+  @override
+  String get loanCalcApartmentPrice => 'Ukupna cena stana';
+
+  @override
+  String get loanCalcDownPayment => 'Učešće';
+
+  @override
+  String get loanCalcVariableRate => 'Promenljiva kamatna stopa';
+
+  @override
+  String get loanCalcFixedPeriod => 'Period fiksne stope';
+
+  @override
+  String get loanCalcTerm => 'Rok otplate';
+
+  @override
+  String get loanCalcExtraPayment => 'Redovna mesečna dodatna uplata';
+
+  @override
+  String get loanCalcStandardMonthly => 'Standardna rata';
+
+  @override
+  String get loanCalcStandardInterest => 'Standardna kamata';
+
+  @override
+  String get loanCalcMonth => 'Mesec';
+
+  @override
+  String get loanCalcFileName => 'Unesite naziv fajla';
+
+  @override
+  String get loanCalcExtraPerMonth => 'Dodatno mesečno';
+
+  @override
+  String get fixedCategoryLabel => 'Kategorija (npr. Kirija, Računi)';
+
+  @override
+  String get fixedSaveFailed => 'Čuvanje fiksnih troškova nije uspelo';
+
+  @override
+  String get spendingNameLabel => 'Naziv (npr. Namirnice, Ručak)';
+
+  @override
+  String get incomeAddTitle => 'Dodaj prihodu';
+
+  @override
+  String get incomeRemoveTitle => 'Ukloni sa prihoda';
+
+  @override
+  String get loginSignInFailed => 'Prijava nije uspela. Pokušajte ponovo.';
+
+  @override
+  String get budgetSaveFailed => 'Čuvanje plana budžeta nije uspelo';
+
+  @override
+  String get portfolioAddInvestment => 'Dodaj investiciju';
+
+  @override
+  String get portfolioInvestmentName => 'Naziv investicije';
+
+  @override
+  String get portfolioCurrentBalance => 'Trenutno stanje';
+
+  @override
+  String get portfolioUpdateFailed => 'Ažuriranje investicije nije uspelo';
+
+  @override
+  String get portfolioDeleteFailed => 'Brisanje investicije nije uspelo';
+
+  @override
+  String get portfolioRecordFailed =>
+      'Beleženje nije uspelo — da li je tabela nadograđena?';
+
+  @override
+  String get portfolioBuy => 'Kupovina / dodavanje poziciji';
+
+  @override
+  String get portfolioBuyHint => 'Evidentiraj kupovinu (datum, jedinice, cena)';
+
+  @override
+  String get portfolioSell => 'Prodaja / povlačenje';
+
+  @override
+  String get portfolioSellHint => 'Evidentiraj prodaju (datum, jedinice, cena)';
+
+  @override
+  String get portfolioEditName => 'Izmeni naziv';
+
+  @override
+  String get portfolioEditNameHint => 'Preimenuj ovu poziciju';
+
+  @override
+  String get portfolioRemoveHint => 'Ukloni ovu poziciju iz tabele';
+
+  @override
+  String get portfolioCompounding => 'Složena kamata';
+
+  @override
+  String get expensesNoData => 'Nema podataka o troškovima';
+
+  @override
+  String expensesLoadError(String error) {
+    return 'Greška pri učitavanju troškova: $error';
+  }
+
+  @override
+  String get goalsLoadError =>
+      'Ciljevi nisu učitani. Proverite vezu sa FinWise tabelom.';
+
+  @override
+  String get loansLoadError =>
+      'Krediti nisu učitani. Proverite vezu sa FinWise tabelom.';
+
+  @override
+  String get budgetLoadNoData => 'Podaci o planu nisu učitani';
+
+  @override
+  String budgetLoadError(String error) {
+    return 'Greška pri učitavanju podataka o planu: $error';
+  }
+
+  @override
+  String portfolioLoadError(String error) {
+    return 'Greška pri učitavanju portfolija: $error';
+  }
+
+  @override
+  String get portfolioNameHint => 'npr. S&P 500';
+
+  @override
+  String get portfolioTickerLabel => 'Oznaka (opciono)';
+
+  @override
+  String get portfolioTickerHint => 'npr. NASDAQ:VOO';
+
+  @override
+  String portfolioAsOf(String date) {
+    return 'Na dan: $date';
+  }
+
+  @override
+  String get portfolioUnitsHeld => 'Posedovane jedinice';
+
+  @override
+  String get portfolioAvgPrice => 'Prosečna cena po jedinici';
+
+  @override
+  String get portfolioTotalCostNet => 'Ukupan trošak (neto)';
+
+  @override
+  String get portfolioCommission => 'Provizija / naknade (opciono)';
+
+  @override
+  String get portfolioCurrentValue => 'Trenutna vrednost';
+
+  @override
+  String get portfolioCostBasis => 'Uloženi iznos (nabavna vrednost)';
+
+  @override
+  String get portfolioCostBasisHint => 'podrazumeva trenutnu vrednost';
+
+  @override
+  String get portfolioEditTitle => 'Izmeni investiciju';
+
+  @override
+  String get portfolioDeleteTitle => 'Obriši investiciju';
+
+  @override
+  String portfolioDeleteConfirm(String name) {
+    return 'Da li ste sigurni da želite da obrišete „$name“?';
+  }
+
+  @override
+  String portfolioBuyTitle(String name) {
+    return 'Kupovina: $name';
+  }
+
+  @override
+  String portfolioSellTitle(String name) {
+    return 'Prodaja: $name';
+  }
+
+  @override
+  String portfolioDateLabel(String date) {
+    return 'Datum: $date';
+  }
+
+  @override
+  String get portfolioBuyAction => 'Kupi';
+
+  @override
+  String get portfolioSellAction => 'Prodaj';
+
+  @override
+  String get portfolioNumUnits => 'Broj jedinica';
+
+  @override
+  String get portfolioPricePerUnit => 'Cena po jedinici';
+
+  @override
+  String get portfolioTotalAmount => 'Ukupan iznos';
+
+  @override
+  String get portfolioLoading => 'Učitavanje portfolija...';
+
+  @override
+  String get portfolioTotalBalance => 'Ukupno stanje';
+
+  @override
+  String get portfolioTotalInvested => 'Ukupno uloženo';
+
+  @override
+  String get portfolioProfit => 'Dobit';
+
+  @override
+  String get portfolioNoContributions => 'Još nema uplata ovog meseca';
+
+  @override
+  String portfolioInvestedThisMonth(String amount) {
+    return 'Uloženo ovog meseca: $amount';
+  }
+
+  @override
+  String get portfolioTrend => 'Kretanje portfolija';
+
+  @override
+  String get portfolioBalance => 'Stanje';
+
+  @override
+  String get portfolioEmptyTitle => 'Još nema investicija';
+
+  @override
+  String get portfolioEmptyHint => 'Dodirnite + da dodate investiciju';
+
+  @override
+  String portfolioInvestmentsCount(int count) {
+    return 'Investicije ($count)';
+  }
+
+  @override
+  String get statAllMetrics => 'Sve metrike';
+
+  @override
+  String get statIncomes => 'Prihodi';
+
+  @override
+  String get statNetWorth => 'Neto vrednost';
+
+  @override
+  String get statNetWorthTrend => 'Kretanje neto vrednosti';
+
+  @override
+  String get statYearlyAverages => 'Godišnji proseci';
+
+  @override
+  String get statSavingsDelta => 'Štednja (mesečna Δ)';
+
+  @override
+  String get statLifeExpenses => 'Životni troškovi';
+
+  @override
+  String get statAnnualSummary => 'Godišnji pregled';
+
+  @override
+  String get statDataHistory => 'Istorija podataka';
+
+  @override
+  String get whatIfTitle => 'Šta ako uplatim više?';
+
+  @override
+  String get whatIfPaidOff => 'Ovaj kredit je već otplaćen. 🎉';
+
+  @override
+  String get whatIfNoPayment =>
+      'Dodajte mesečnu ratu ovom kreditu da biste simulirali dodatne uplate.';
+
+  @override
+  String whatIfModel(String amount) {
+    return 'Simulirajte dodatni iznos povrh vaše mesečne rate od $amount.';
+  }
+
+  @override
+  String get whatIfPayoffTime => 'Vreme otplate';
+
+  @override
+  String get whatIfAddAmount => 'Unesite iznos da vidite uštedu.';
+
+  @override
+  String whatIfSooner(String duration) {
+    return 'Otplata je kraća za $duration.';
+  }
+
+  @override
+  String whatIfYears(int years) {
+    return '${years}g';
+  }
+
+  @override
+  String get nwAssets => 'Imovina';
+
+  @override
+  String get nwPortfolio => 'Portfolio';
+
+  @override
+  String get nwBreakdownTitle => 'Struktura neto vrednosti';
+
+  @override
+  String get nwNoAllocation => 'Nema podataka o raspodeli';
+
+  @override
+  String get nwTotalNetWorth => 'Ukupna neto vrednost';
+
+  @override
+  String get nwTapHint => 'Dodirnite kategoriju za detalje';
+
+  @override
+  String get incomeTitle => 'Prihodi';
+
+  @override
+  String get spendingExpenseFallback => 'Trošak';
+
+  @override
+  String get commonOther => 'Ostalo';
+
+  @override
+  String get commonDiscard => 'Odbaci';
+
+  @override
+  String get commonNotSet => 'Nije postavljeno';
+
+  @override
+  String get commonUnsavedTitle => 'Nesačuvane izmene';
+
+  @override
+  String get commonUnsavedBody =>
+      'Imate nesačuvane izmene. Da li želite da ih odbacite?';
+
+  @override
+  String get commonUnsavedBanner => 'Imate nesačuvane izmene';
+
+  @override
+  String get commonSortBy => 'Sortiraj po';
+
+  @override
+  String get sortValueAsc => 'Vrednost (rastuće)';
+
+  @override
+  String get sortValueDesc => 'Vrednost (opadajuće)';
+
+  @override
+  String get sortUpdatedNewest => 'Nedavno ažurirano (najnovije)';
+
+  @override
+  String get sortUpdatedOldest => 'Nedavno ažurirano (najstarije)';
+
+  @override
+  String get lifeAddTitle => 'Dodaj životni trošak';
+
+  @override
+  String get fixedDeleteTitle => 'Obriši trošak';
+
+  @override
+  String fixedDeleteConfirm(String name) {
+    return 'Da li ste sigurni da želite da obrišete „$name“?';
+  }
+
+  @override
+  String get fixedExpensesTitle => 'Fiksni troškovi';
+
+  @override
+  String detailEditTitle(String name) {
+    return 'Izmeni: $name';
+  }
+
+  @override
+  String detailMonthlyPaymentAmt(String amount) {
+    return 'Mesečna rata: $amount';
+  }
+
+  @override
+  String detailOutstandingAmt(String amount) {
+    return 'Preostali dug: $amount';
+  }
+
+  @override
+  String detailMonthsLeftN(String count) {
+    return 'Preostalo meseci: $count';
+  }
+
+  @override
+  String detailCompletedPct(String percent) {
+    return 'Završeno: $percent%';
+  }
+
+  @override
+  String detailTotalPaidAmt(String amount) {
+    return 'Ukupno plaćeno: $amount';
+  }
+
+  @override
+  String detailDeleteConfirm(String name) {
+    return 'Da li ste sigurni da želite da obrišete „$name“?\n\nOvim se briše ceo red iz tabele.';
+  }
+
+  @override
+  String get loanAddPayment => 'Dodaj uplatu';
+
+  @override
+  String get loanRemovePayment => 'Ukloni uplatu';
+
+  @override
+  String get loanPaymentRemoved => 'Uplata je uspešno uklonjena';
+
+  @override
+  String get loanDeleteTitle => 'Obriši kredit';
+
+  @override
+  String get loanMonthlyPayment => 'Mesečna rata';
+
+  @override
+  String get loanFromDate => 'Od datuma';
+
+  @override
+  String get loanOutstanding => 'Preostali dug';
+
+  @override
+  String get loansEmptyHint => 'Dodirnite + da dodate kredit';
+
+  @override
+  String goalMonthlySavingsAmt(String amount) {
+    return 'Mesečna štednja: $amount';
+  }
+
+  @override
+  String goalRemainingAmt(String amount) {
+    return 'Preostalo: $amount';
+  }
+
+  @override
+  String goalProgressPct(String percent) {
+    return 'Napredak: $percent%';
+  }
+
+  @override
+  String get goalAddSavings => 'Dodaj štednju';
+
+  @override
+  String get goalRemoveSavings => 'Ukloni štednju';
+
+  @override
+  String get goalSavingsRemoved => 'Štednja je uspešno uklonjena';
+
+  @override
+  String get goalDeleteTitle => 'Obriši cilj';
+
+  @override
+  String goalCurrentSavedAmt(String amount) {
+    return 'Trenutno ušteđeno: $amount';
+  }
+
+  @override
+  String goalTargetAmt(String amount) {
+    return 'Cilj: $amount';
+  }
+
+  @override
+  String goalTargetMonthYear(int month, int year) {
+    return 'Cilj: $month/$year';
+  }
+
+  @override
+  String get portfolioRecordingBuy => 'Evidentiranje kupovine…';
+
+  @override
+  String get portfolioRecordingSell => 'Evidentiranje prodaje…';
+
+  @override
+  String get lcExportTitle => 'Izvezi dokument';
+
+  @override
+  String get lcEnterFileName => 'Unesite naziv fajla:';
+
+  @override
+  String get lcExport => 'Izvezi';
+
+  @override
+  String get lcApartmentDetails => 'Podaci o stanu';
+
+  @override
+  String get lcDownPaymentAmount => 'Iznos učešća:';
+
+  @override
+  String get lcLoanAmount => 'Iznos kredita:';
+
+  @override
+  String get lcLoanTerms => 'Uslovi kredita';
+
+  @override
+  String get lcRateType => 'Vrsta kamatne stope';
+
+  @override
+  String get lcFixed => 'Fiksna';
+
+  @override
+  String get lcCombined => 'Kombinovana';
+
+  @override
+  String get lcVariable => 'Promenljiva';
+
+  @override
+  String get lcFixedRate => 'Fiksna kamatna stopa';
+
+  @override
+  String get lcAnnualRate => 'Godišnja kamatna stopa';
+
+  @override
+  String get lcUnit => 'Jedinica';
+
+  @override
+  String get lcExtraPayments => 'Dodatne uplate (opciono)';
+
+  @override
+  String get lcAddEarly => 'Dodaj jednokratne prevremene uplate';
+
+  @override
+  String lcEarlyCount(int count) {
+    return 'Prevremene uplate ($count)';
+  }
+
+  @override
+  String get lcRequired => 'Ovo polje je obavezno';
+
+  @override
+  String get lcInvalidNumber => 'Unesite ispravan broj';
+
+  @override
+  String get lcPositiveNumber => 'Unesite pozitivan broj';
+
+  @override
+  String get lcExporting => 'Izvoz...';
+
+  @override
+  String get lcExportExcel => 'Izvezi u Excel';
+
+  @override
+  String get lcReduceTermStrategy => 'Strategija skraćenja roka';
+
+  @override
+  String get lcTimeSaved => 'Ušteđeno vreme';
+
+  @override
+  String lcMonthsShort(int count) {
+    return '$count mes.';
+  }
+
+  @override
+  String get lcInterestSaved => 'Ušteđena kamata';
+
+  @override
+  String get lcReducePaymentStrategy => 'Strategija smanjenja rate';
+
+  @override
+  String get lcNewPayment => 'Nova rata';
+
+  @override
+  String get lcAmortization => 'Amortizacija';
+
+  @override
+  String get lcYearly => 'Godišnje';
+
+  @override
+  String get lcEarlyPayment => 'Prevremena uplata';
+
+  @override
+  String get lcExtraPayment => 'Dodatna uplata';
+
+  @override
+  String get lcOneTimePayment => 'Jednokratna uplata';
+
+  @override
+  String get lcRemaining => 'Preostalo';
+
+  @override
+  String get lcStandard => 'Standardno';
+
+  @override
+  String get lcReduceTerm => 'Skraćenje roka';
+
+  @override
+  String get lcReducePayment => 'Smanjenje rate';
+
+  @override
+  String get lcOneTimeEarly => 'Jednokratne prevremene uplate';
+
+  @override
+  String get lcNoEarly => 'Nema zakazanih prevremenih uplata';
+
+  @override
+  String lcPeriodYearsMonths(int years, int months) {
+    return '${years}g ${months}m';
+  }
+
+  @override
+  String lcPeriodMonths(int months) {
+    return '${months}m';
+  }
+
+  @override
+  String lcTooltipYearsMonths(int years, int months) {
+    return 'G${years}M$months';
+  }
+
+  @override
+  String lcTooltipMonths(int months) {
+    return 'M$months';
+  }
+
+  @override
+  String lcPrincipalAmount(String amount) {
+    return 'Glavnica: $amount';
+  }
+
+  @override
+  String lcInterestAmount(String amount) {
+    return 'Kamata: $amount';
+  }
+
+  @override
+  String lcTotalAmount(String amount) {
+    return 'Ukupno: $amount';
+  }
+
+  @override
+  String get loginChecking => 'Provera vaših FinWise podataka...';
+
+  @override
+  String get loginSigningIn => 'Prijavljivanje...';
+
+  @override
+  String get loginTaglineA => 'Upravljajte finansijama. ';
+
+  @override
+  String get loginTaglineB => 'Mudro.';
+
+  @override
+  String get loginContinueGoogle => 'Nastavi sa Google nalogom';
+
+  @override
+  String get mainLoading => 'Učitavanje vaših finansijskih podataka...';
+
+  @override
+  String projReturnOnPrincipal(String percent) {
+    return '$percent% prinos na glavnicu';
+  }
+
+  @override
+  String get projAge => 'Starost';
+
+  @override
+  String get projReturn => 'Prinos';
+
+  @override
+  String get projInflation => 'Inflacija';
+
+  @override
+  String get projParameters => 'Parametri investicije';
+
+  @override
+  String get projCalculate => 'Izračunaj';
+
+  @override
+  String get projResults => 'Rezultati';
+
+  @override
+  String get projGrowth => 'Rast tokom vremena';
+
+  @override
+  String get projBreakdown => 'Pregled po godinama';
+
+  @override
+  String get projConfigureTitle => 'Podesi projekciju';
+
+  @override
+  String get projConfigureHint =>
+      'Pravi po jedan red plana za svaku godinu na osnovu vaših unosa.';
+
+  @override
+  String get projStartYear => 'Početna godina';
+
+  @override
+  String get projYearsToProject => 'Godina projekcije';
+
+  @override
+  String get projYearsSuffix => 'god.';
+
+  @override
+  String get projGeneratePlan => 'Napravi plan';
+
+  @override
+  String get projNoPlanTitle => 'Još nema plana složene kamate';
+
+  @override
+  String get projNoPlanHint => 'Napravite projekciju na osnovu nekoliko unosa';
+
+  @override
+  String get projMonthly => 'Mesečno';
+
+  @override
+  String projDeleteYearConfirm(int year) {
+    return 'Da li ste sigurni da želite da obrišete godinu $year?';
+  }
+
+  @override
+  String get projPerformanceOverview => 'Pregled učinka';
+
+  @override
+  String get projNoPerformanceTitle => 'Još nema podataka o učinku';
+
+  @override
+  String get projNoPerformanceHint =>
+      'Dodajte godišnji učinak svojih investicija';
+
+  @override
+  String get projPlanVsPerformance => 'Plan naspram učinka';
+
+  @override
+  String get portfolioModeUnitsPrice => 'Jedinice i cena';
+
+  @override
+  String get portfolioModeTotalUnits => 'Ukupno i jedinice';
+
+  @override
+  String get portfolioEnterName => 'Unesite naziv.';
+
+  @override
+  String portfolioCouldNotPrice(String ticker) {
+    return 'Cena za „$ticker“ nije pronađena ili nedostaju jedinice/cena. Proverite unos.';
+  }
+
+  @override
+  String get portfolioEnterValue => 'Unesite trenutnu vrednost.';
+
+  @override
+  String portfolioDerivedTotal(String amount) {
+    return 'Ukupno: $amount';
+  }
+
+  @override
+  String portfolioDerivedPricePerUnit(String amount) {
+    return 'Cena/jedinici: $amount';
+  }
+
+  @override
+  String get portfolioEnterTradeFields =>
+      'Unesite jedinice i cenu (ili ukupan iznos) za ovu transakciju.';
+
+  @override
+  String portfolioBought(String units, String name) {
+    return 'Kupljeno ${units}j: $name';
+  }
+
+  @override
+  String portfolioSold(String units, String name) {
+    return 'Prodato ${units}j: $name';
+  }
+
+  @override
+  String get fixedAddTitle => 'Dodaj fiksni trošak';
+
+  @override
+  String get fixedEditTitle => 'Izmeni fiksni trošak';
+
+  @override
+  String get incomeAdded => 'Prihod je dodat';
+
+  @override
+  String get incomeRemoved => 'Prihod je uklonjen';
+
+  @override
+  String get incomeUpdateFailed => 'Ažuriranje prihoda nije uspelo';
+
+  @override
+  String get goalAddNew => 'Dodaj novi cilj';
+
+  @override
+  String get loanAddNew => 'Dodaj novi kredit';
+
+  @override
+  String get emergencyDialogPrompt =>
+      'Koliko želite da izdvojite za hitne slučajeve?';
+
+  @override
+  String emergencyQuickPickChip(int months, String amount) {
+    return '$months meseci · $amount';
+  }
+
+  @override
+  String loginSetupFailed(String error) {
+    return 'Podešavanje nije uspelo: $error';
+  }
+
+  @override
+  String mainDataLoadFailed(String error) {
+    return 'Neki podaci nisu učitani: $error';
+  }
+
+  @override
+  String fixedDeleteFailed(String category) {
+    return 'Brisanje \"$category\" nije uspelo. Pokušajte ponovo.';
+  }
+
+  @override
+  String loanCalcExportOk(String file) {
+    return 'Excel fajl je uspešno izvezen: $file';
+  }
+
+  @override
+  String loanCalcExportFailed(String error) {
+    return 'Greška pri izvozu Excel fajla: $error';
+  }
 }

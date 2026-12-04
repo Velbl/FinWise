@@ -64,10 +64,10 @@ class _AnalyticsChartState extends State<AnalyticsChart>
       builder: (context, child) {
         return LineChart(
           LineChartData(
-            gridData: FlGridData(
+            gridData: const FlGridData(
               show: false,
             ),
-            titlesData: FlTitlesData(
+            titlesData: const FlTitlesData(
               show: false,
             ),
             borderData: FlBorderData(show: false),
@@ -86,7 +86,7 @@ class _AnalyticsChartState extends State<AnalyticsChart>
                 color: widget.lineColor,
                 barWidth: 3,
                 isStrokeCapRound: true,
-                dotData: FlDotData(show: false),
+                dotData: const FlDotData(show: false),
                 belowBarData: BarAreaData(
                   show: true,
                   gradient: LinearGradient(

@@ -218,9 +218,9 @@ class _CalculatorTabState extends State<_CalculatorTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Investment Parameters',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).projParameters,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -228,25 +228,25 @@ class _CalculatorTabState extends State<_CalculatorTab> {
           ),
           const SizedBox(height: 16),
           _buildInputField(
-            label: 'Initial Investment',
+            label: AppLocalizations.of(context).projInitialInvestment,
             controller: _initialInvestmentController,
             prefix: AppSettingsService().currency.symbol,
           ),
           const SizedBox(height: 12),
           _buildInputField(
-            label: 'Monthly Contribution',
+            label: AppLocalizations.of(context).projMonthlyContribution,
             controller: _monthlyContributionController,
             prefix: AppSettingsService().currency.symbol,
           ),
           const SizedBox(height: 12),
           _buildInputField(
-            label: 'Expected Annual Return',
+            label: AppLocalizations.of(context).projExpectedReturn,
             controller: _expectedReturnController,
             suffix: '%',
           ),
           const SizedBox(height: 12),
           _buildInputField(
-            label: 'Investment Period',
+            label: AppLocalizations.of(context).projInvestmentPeriod,
             controller: _yearsController,
             suffix: 'years',
           ),
@@ -263,9 +263,10 @@ class _CalculatorTabState extends State<_CalculatorTab> {
                   borderRadius: BorderRadius.circular(12),
                 ),
               ),
-              child: const Text(
-                'Calculate',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              child: Text(
+                AppLocalizations.of(context).projCalculate,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
           ),
@@ -336,9 +337,9 @@ class _CalculatorTabState extends State<_CalculatorTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Results',
-                style: TextStyle(
+              Text(
+                AppLocalizations.of(context).projResults,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -353,7 +354,7 @@ class _CalculatorTabState extends State<_CalculatorTab> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    'Year ${selectedYear.year}',
+                    AppLocalizations.of(context).projYear(selectedYear.year),
                     style: const TextStyle(
                       color: Color(0xFFB084CC),
                       fontSize: 12,
@@ -368,7 +369,7 @@ class _CalculatorTabState extends State<_CalculatorTab> {
             children: [
               Expanded(
                 child: _buildResultCard(
-                  label: 'Total Value',
+                  label: AppLocalizations.of(context).projTotalValue,
                   value: _formatCurrency(selectedYear.totalValue),
                   color: const Color(0xFFB084CC),
                 ),
@@ -376,7 +377,7 @@ class _CalculatorTabState extends State<_CalculatorTab> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildResultCard(
-                  label: 'Total Principal',
+                  label: AppLocalizations.of(context).projTotalPrincipal,
                   value: _formatCurrency(selectedYear.totalPrincipal),
                   color: const Color(0xFF4A9FFF),
                 ),
@@ -385,11 +386,12 @@ class _CalculatorTabState extends State<_CalculatorTab> {
           ),
           const SizedBox(height: 12),
           _buildResultCard(
-            label: 'Total Interest Earned',
+            label: AppLocalizations.of(context).projTotalInterestEarned,
             value: _formatCurrency(selectedYear.totalInterest),
             color: const Color(0xFF4ECDC4),
-            subtitle:
-                '${(selectedYear.totalInterest / selectedYear.totalPrincipal * 100).toStringAsFixed(1)}% return on principal',
+            subtitle: AppLocalizations.of(context).projReturnOnPrincipal(
+                (selectedYear.totalInterest / selectedYear.totalPrincipal * 100)
+                    .toStringAsFixed(1)),
           ),
         ],
       ),
@@ -459,9 +461,9 @@ class _CalculatorTabState extends State<_CalculatorTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Growth Over Time',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).projGrowth,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -470,11 +472,13 @@ class _CalculatorTabState extends State<_CalculatorTab> {
           const SizedBox(height: 8),
           Row(
             children: [
-              _buildLegendItem('Total Value', const Color(0xFFB084CC)),
+              _buildLegendItem(AppLocalizations.of(context).projTotalValue,
+                  const Color(0xFFB084CC)),
               const SizedBox(width: 16),
               _buildLegendItem('Principal', const Color(0xFF4A9FFF)),
               const SizedBox(width: 16),
-              _buildLegendItem('Interest', const Color(0xFF4ECDC4)),
+              _buildLegendItem(AppLocalizations.of(context).projInterest,
+                  const Color(0xFF4ECDC4)),
             ],
           ),
           const SizedBox(height: 16),
@@ -502,7 +506,7 @@ class _CalculatorTabState extends State<_CalculatorTab> {
                     getTooltipItem: (group, groupIndex, rod, rodIndex) {
                       final year = breakdown[groupIndex];
                       return BarTooltipItem(
-                        'Year ${year.year}\n',
+                        '${AppLocalizations.of(context).projYear(year.year)}\n',
                         const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -658,9 +662,9 @@ class _CalculatorTabState extends State<_CalculatorTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Year-by-Year Breakdown',
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context).projBreakdown,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 18,
               fontWeight: FontWeight.bold,
@@ -674,32 +678,32 @@ class _CalculatorTabState extends State<_CalculatorTab> {
               color: const Color(0xFF2A3142),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Row(
+            child: Row(
               children: [
                 SizedBox(
                     width: 40,
-                    child: Text('Year',
-                        style: TextStyle(
+                    child: Text(AppLocalizations.of(context).commonYear,
+                        style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
                             fontWeight: FontWeight.w600))),
                 Expanded(
-                    child: Text('Principal',
-                        style: TextStyle(
+                    child: Text(AppLocalizations.of(context).projPrincipal,
+                        style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
                             fontWeight: FontWeight.w600),
                         textAlign: TextAlign.right)),
                 Expanded(
-                    child: Text('Interest',
-                        style: TextStyle(
+                    child: Text(AppLocalizations.of(context).projInterest,
+                        style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
                             fontWeight: FontWeight.w600),
                         textAlign: TextAlign.right)),
                 Expanded(
-                    child: Text('Total',
-                        style: TextStyle(
+                    child: Text(AppLocalizations.of(context).commonTotal,
+                        style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
                             fontWeight: FontWeight.w600),
@@ -987,42 +991,54 @@ class _PlanTabState extends State<_PlanTab> {
                 ),
               ),
               const SizedBox(height: 20),
-              const Text(
-                'Configure projection',
-                style: TextStyle(
+              Text(
+                AppLocalizations.of(context).projConfigureTitle,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Sets one plan row per year from your inputs.',
-                style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
+              Text(
+                AppLocalizations.of(context).projConfigureHint,
+                style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
               ),
               const SizedBox(height: 16),
               Row(
                 children: [
                   Expanded(
-                      child: _configField('Start year', yearCtl, suffix: '')),
+                      child: _configField(
+                          AppLocalizations.of(context).projStartYear, yearCtl,
+                          suffix: '')),
                   const SizedBox(width: 12),
-                  Expanded(child: _configField('Age', ageCtl, suffix: '')),
+                  Expanded(
+                      child: _configField(
+                          AppLocalizations.of(context).projAge, ageCtl,
+                          suffix: '')),
                 ],
               ),
               const SizedBox(height: 12),
-              _configField('Years to project', horizonCtl, suffix: 'yrs'),
+              _configField(
+                  AppLocalizations.of(context).projYearsToProject, horizonCtl,
+                  suffix: AppLocalizations.of(context).projYearsSuffix),
               const SizedBox(height: 12),
-              _configField('Monthly contribution', monthlyCtl,
+              _configField(AppLocalizations.of(context).projMonthlyContribution,
+                  monthlyCtl,
                   prefix: '${AppSettingsService().currency.symbol} '),
               const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
-                      child: _configField('Return', returnCtl, suffix: '%')),
+                      child: _configField(
+                          AppLocalizations.of(context).projReturn, returnCtl,
+                          suffix: '%')),
                   const SizedBox(width: 12),
                   Expanded(
-                      child:
-                          _configField('Inflation', inflationCtl, suffix: '%')),
+                      child: _configField(
+                          AppLocalizations.of(context).projInflation,
+                          inflationCtl,
+                          suffix: '%')),
                 ],
               ),
               const SizedBox(height: 20),
@@ -1062,9 +1078,10 @@ class _PlanTabState extends State<_PlanTab> {
                       inflationPct: infl,
                     );
                   },
-                  child: const Text(
-                    'Generate plan',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  child: Text(
+                    AppLocalizations.of(context).projGeneratePlan,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),
@@ -1131,8 +1148,9 @@ class _PlanTabState extends State<_PlanTab> {
   }
 
   Widget _buildPlanSummaryChart() {
-    if (_planYears == null || _planYears!.isEmpty)
+    if (_planYears == null || _planYears!.isEmpty) {
       return const SizedBox.shrink();
+    }
 
     final selectedIndex = _selectedYearIndex ?? _planYears!.length - 1;
     final selectedYear = _planYears![selectedIndex];
@@ -1153,9 +1171,9 @@ class _PlanTabState extends State<_PlanTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Plan Overview',
-                style: TextStyle(
+              Text(
+                AppLocalizations.of(context).projPlanOverview,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -1168,7 +1186,8 @@ class _PlanTabState extends State<_PlanTab> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'Year ${selectedYear.calendarYear}',
+                  AppLocalizations.of(context)
+                      .projYear(selectedYear.calendarYear),
                   style: const TextStyle(
                     color: Color(0xFFB084CC),
                     fontSize: 12,
@@ -1181,9 +1200,11 @@ class _PlanTabState extends State<_PlanTab> {
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildSummaryLegendItem('Invested', const Color(0xFF4A9FFF)),
+              _buildSummaryLegendItem(AppLocalizations.of(context).projInvested,
+                  const Color(0xFF4A9FFF)),
               const SizedBox(width: 12),
-              _buildSummaryLegendItem('Interest', const Color(0xFF4ECDC4)),
+              _buildSummaryLegendItem(AppLocalizations.of(context).projInterest,
+                  const Color(0xFF4ECDC4)),
             ],
           ),
           const SizedBox(height: 12),
@@ -1335,15 +1356,15 @@ class _PlanTabState extends State<_PlanTab> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildSummaryValue(
-                  'Invested',
+                  AppLocalizations.of(context).projInvested,
                   _formatCurrency(selectedYear.invested),
                   const Color(0xFF4A9FFF)),
               _buildSummaryValue(
-                  'Total Interest',
+                  AppLocalizations.of(context).projTotalInterest,
                   _formatCurrency(selectedYear.forecastedInterest),
                   const Color(0xFF4ECDC4)),
               _buildSummaryValue(
-                  'Total Value',
+                  AppLocalizations.of(context).projTotalValue,
                   _formatCurrency(selectedYear.principalAmount),
                   const Color(0xFFB084CC)),
             ],
@@ -1415,7 +1436,7 @@ class _PlanTabState extends State<_PlanTab> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No compounding plan yet',
+            AppLocalizations.of(context).projNoPlanTitle,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.7),
               fontSize: 18,
@@ -1423,7 +1444,7 @@ class _PlanTabState extends State<_PlanTab> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Generate a projection from a few inputs',
+            AppLocalizations.of(context).projNoPlanHint,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 14,
@@ -1441,7 +1462,7 @@ class _PlanTabState extends State<_PlanTab> {
               ),
             ),
             icon: const Icon(Icons.tune, size: 20),
-            label: const Text('Configure plan'),
+            label: Text(AppLocalizations.of(context).projConfigurePlan),
           ),
         ],
       ),
@@ -1521,7 +1542,7 @@ class _PlanTabState extends State<_PlanTab> {
             children: [
               Expanded(
                 child: _buildYearField(
-                  'Monthly',
+                  AppLocalizations.of(context).projMonthly,
                   _formatCurrency(year.monthlyInvestment),
                   const Color(0xFF4A9FFF),
                 ),
@@ -1529,7 +1550,7 @@ class _PlanTabState extends State<_PlanTab> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildYearField(
-                  'Total Invested',
+                  AppLocalizations.of(context).projTotalInvested,
                   _formatCurrency(year.invested),
                   Colors.white70,
                 ),
@@ -1541,7 +1562,7 @@ class _PlanTabState extends State<_PlanTab> {
             children: [
               Expanded(
                 child: _buildYearField(
-                  'Total Interest',
+                  AppLocalizations.of(context).projTotalInterest,
                   _formatCurrency(year.forecastedInterest),
                   const Color(0xFF4ECDC4),
                 ),
@@ -1549,7 +1570,7 @@ class _PlanTabState extends State<_PlanTab> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildYearField(
-                  'Total Value',
+                  AppLocalizations.of(context).projTotalValue,
                   _formatCurrency(year.principalAmount),
                   const Color(0xFFB084CC),
                 ),
@@ -1599,7 +1620,7 @@ class _PlanTabState extends State<_PlanTab> {
           // Quick configurator: generate the whole plan from a few inputs.
           IconButton(
             onPressed: _showConfigurator,
-            tooltip: 'Configure plan',
+            tooltip: AppLocalizations.of(context).projConfigurePlan,
             icon: const Icon(Icons.tune, color: Color(0xFFB084CC)),
             style: IconButton.styleFrom(
               backgroundColor: const Color(0xFFB084CC).withValues(alpha: 0.15),
@@ -1619,7 +1640,7 @@ class _PlanTabState extends State<_PlanTab> {
                 ),
               ),
               icon: const Icon(Icons.add, size: 20),
-              label: const Text('Add Year'),
+              label: Text(AppLocalizations.of(context).projAddYear),
             ),
           ),
           const SizedBox(width: 12),
@@ -1644,7 +1665,9 @@ class _PlanTabState extends State<_PlanTab> {
                       ),
                     )
                   : const Icon(Icons.save, size: 20),
-              label: Text(_isSaving ? 'Saving...' : 'Save Plan'),
+              label: Text(_isSaving
+                  ? AppLocalizations.of(context).projSaving
+                  : AppLocalizations.of(context).projSavePlan),
             ),
           ),
         ],
@@ -1699,9 +1722,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Performance Year',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).projAddPerformanceYear,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1709,9 +1732,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             TextField(
               controller: yearController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Year',
-                labelStyle: TextStyle(color: Colors.white70),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).commonYear,
+                labelStyle: const TextStyle(color: Colors.white70),
               ),
               keyboardType: TextInputType.number,
             ),
@@ -1719,9 +1742,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             TextField(
               controller: investedController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Total Invested',
-                labelStyle: TextStyle(color: Colors.white70),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).projTotalInvested,
+                labelStyle: const TextStyle(color: Colors.white70),
               ),
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
@@ -1730,9 +1753,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             TextField(
               controller: valueController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Total Value',
-                labelStyle: TextStyle(color: Colors.white70),
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).projTotalValue,
+                labelStyle: const TextStyle(color: Colors.white70),
               ),
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
@@ -1742,8 +1765,8 @@ class _PerformanceTabState extends State<_PerformanceTab> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child:
-                const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            child: Text(AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
             onPressed: () async {
@@ -1784,7 +1807,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFB084CC),
             ),
-            child: const Text('Add'),
+            child: Text(AppLocalizations.of(context).commonAdd),
           ),
         ],
       ),
@@ -1796,24 +1819,24 @@ class _PerformanceTabState extends State<_PerformanceTab> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title:
-            const Text('Delete Year?', style: TextStyle(color: Colors.white)),
+        title: Text(AppLocalizations.of(context).projDeleteYearTitle,
+            style: const TextStyle(color: Colors.white)),
         content: Text(
-          'Are you sure you want to delete year $year?',
+          AppLocalizations.of(context).projDeleteYearConfirm(year),
           style: const TextStyle(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child:
-                const Text('Cancel', style: TextStyle(color: Colors.white70)),
+            child: Text(AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Colors.white70)),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFFFF6B6B),
             ),
-            child: const Text('Delete'),
+            child: Text(AppLocalizations.of(context).commonDelete),
           ),
         ],
       ),
@@ -1864,8 +1887,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
   }
 
   Widget _buildPerformanceSummaryChart() {
-    if (_performanceYears == null || _performanceYears!.isEmpty)
+    if (_performanceYears == null || _performanceYears!.isEmpty) {
       return const SizedBox.shrink();
+    }
 
     final selectedIndex = _selectedYearIndex ?? _performanceYears!.length - 1;
     final selectedYear = _performanceYears![selectedIndex];
@@ -1895,9 +1919,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Performance Overview',
-                style: TextStyle(
+              Text(
+                AppLocalizations.of(context).projPerformanceOverview,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -1923,9 +1947,13 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           const SizedBox(height: 12),
           Row(
             children: [
-              _buildPerfSummaryLegendItem('Invested', const Color(0xFF4A9FFF)),
+              _buildPerfSummaryLegendItem(
+                  AppLocalizations.of(context).projInvested,
+                  const Color(0xFF4A9FFF)),
               const SizedBox(width: 12),
-              _buildPerfSummaryLegendItem('Interest', const Color(0xFF4ECDC4)),
+              _buildPerfSummaryLegendItem(
+                  AppLocalizations.of(context).projInterest,
+                  const Color(0xFF4ECDC4)),
             ],
           ),
           const SizedBox(height: 12),
@@ -2099,15 +2127,15 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _buildPerfSummaryValue(
-                  'Invested',
+                  AppLocalizations.of(context).projInvested,
                   _formatCurrency(selectedYear.totalInvested),
                   const Color(0xFF4A9FFF)),
               _buildPerfSummaryValue(
-                  'Total Interest',
+                  AppLocalizations.of(context).projTotalInterest,
                   _formatSignedCurrency(selectedYear.totalInterestNominal),
                   interestColor),
               _buildPerfSummaryValue(
-                  'Total Value',
+                  AppLocalizations.of(context).projTotalValue,
                   _formatCurrency(selectedYear.totalPrincipalAmount),
                   const Color(0xFFB084CC)),
             ],
@@ -2179,7 +2207,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           ),
           const SizedBox(height: 16),
           Text(
-            'No performance data yet',
+            AppLocalizations.of(context).projNoPerformanceTitle,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.7),
               fontSize: 18,
@@ -2187,7 +2215,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Add your yearly investment performance',
+            AppLocalizations.of(context).projNoPerformanceHint,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.5),
               fontSize: 14,
@@ -2226,9 +2254,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text(
-                'Plan vs Performance',
-                style: TextStyle(
+              Text(
+                AppLocalizations.of(context).projPlanVsPerformance,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -2241,7 +2269,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'Year $selectedYear',
+                  AppLocalizations.of(context).projYear(selectedYear),
                   style: const TextStyle(
                     color: Color(0xFFB084CC),
                     fontSize: 12,
@@ -2281,7 +2309,11 @@ class _PerformanceTabState extends State<_PerformanceTab> {
                     sideTitles: SideTitles(
                       showTitles: true,
                       getTitlesWidget: (value, meta) {
-                        final labels = ['Invested', 'Interest', 'Total'];
+                        final labels = [
+                          AppLocalizations.of(context).projInvested,
+                          AppLocalizations.of(context).projInterest,
+                          AppLocalizations.of(context).commonTotal
+                        ];
                         if (value.toInt() >= 0 &&
                             value.toInt() < labels.length) {
                           return Padding(
@@ -2347,19 +2379,19 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           const SizedBox(height: 16),
           // Values comparison rows
           _buildComparisonValuesRow(
-            'Invested',
+            AppLocalizations.of(context).projInvested,
             planYear.invested,
             perfYear.totalInvested,
           ),
           const SizedBox(height: 8),
           _buildComparisonValuesRow(
-            'Interest',
+            AppLocalizations.of(context).projInterest,
             planYear.forecastedInterest,
             perfYear.totalInterestNominal,
           ),
           const SizedBox(height: 8),
           _buildComparisonValuesRow(
-            'Total',
+            AppLocalizations.of(context).commonTotal,
             planYear.principalAmount,
             perfYear.totalPrincipalAmount,
           ),
@@ -2391,8 +2423,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               // Plan value
               Column(
                 children: [
-                  const Text('Plan',
-                      style: TextStyle(color: Color(0xFF4A9FFF), fontSize: 9)),
+                  Text(AppLocalizations.of(context).projPlan,
+                      style: const TextStyle(
+                          color: Color(0xFF4A9FFF), fontSize: 9)),
                   Text(
                     _formatCurrency(planValue),
                     style: const TextStyle(
@@ -2405,8 +2438,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               // Actual value
               Column(
                 children: [
-                  const Text('Actual',
-                      style: TextStyle(color: Color(0xFF4ECDC4), fontSize: 9)),
+                  Text(AppLocalizations.of(context).projActual,
+                      style: const TextStyle(
+                          color: Color(0xFF4ECDC4), fontSize: 9)),
                   Text(
                     _formatCurrency(actualValue),
                     style: const TextStyle(
@@ -2419,8 +2453,9 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               // Difference
               Column(
                 children: [
-                  const Text('Diff',
-                      style: TextStyle(color: Colors.white54, fontSize: 9)),
+                  Text(AppLocalizations.of(context).projDiff,
+                      style:
+                          const TextStyle(color: Colors.white54, fontSize: 9)),
                   Text(
                     '${isPositive ? '+' : ''}${_formatCurrency(diff)}',
                     style: TextStyle(
@@ -2555,7 +2590,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             children: [
               Expanded(
                 child: _buildPerfField(
-                  'Total Invested',
+                  AppLocalizations.of(context).projTotalInvested,
                   _formatCurrency(year.totalInvested),
                   const Color(0xFF4A9FFF),
                 ),
@@ -2563,7 +2598,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
               const SizedBox(width: 12),
               Expanded(
                 child: _buildPerfField(
-                  'Total Value',
+                  AppLocalizations.of(context).projTotalValue,
                   _formatCurrency(year.totalPrincipalAmount),
                   const Color(0xFFB084CC),
                 ),
@@ -2572,7 +2607,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
           ),
           const SizedBox(height: 8),
           _buildPerfField(
-            'Total Interest',
+            AppLocalizations.of(context).projTotalInterest,
             _formatSignedCurrency(year.totalInterestNominal),
             year.totalInterestNominal >= 0
                 ? const Color(0xFF4ECDC4)
@@ -2631,7 +2666,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
             ),
           ),
           icon: const Icon(Icons.add, size: 20),
-          label: const Text('Add Performance Year'),
+          label: Text(AppLocalizations.of(context).projAddPerformanceYear),
         ),
       ),
     );

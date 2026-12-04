@@ -57,9 +57,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to save loan'),
-              backgroundColor: Color(0xFFFF6B6B),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).loanSaveFailed),
+              backgroundColor: const Color(0xFFFF6B6B),
             ),
           );
         }
@@ -68,7 +68,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(AppLocalizations.of(context).commonError('$e')),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -102,7 +102,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
           title: Text(
-            'Edit ${_loan.name}',
+            AppLocalizations.of(context).detailEditTitle(_loan.name),
             style: const TextStyle(color: Colors.white),
           ),
           content: SingleChildScrollView(
@@ -119,25 +119,29 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Monthly Payment: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}',
+                        AppLocalizations.of(context).detailMonthlyPaymentAmt(
+                            '${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}'),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Outstanding: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}',
+                        AppLocalizations.of(context).detailOutstandingAmt(
+                            '${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}'),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Months Left: ${_loan.monthsUntilTarget}',
+                        AppLocalizations.of(context)
+                            .detailMonthsLeftN('${_loan.monthsUntilTarget}'),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Completed: ${_loan.completionPercentage}%',
+                        AppLocalizations.of(context).detailCompletedPct(
+                            '${_loan.completionPercentage}'),
                         style: const TextStyle(
                             color: Color(0xFF4ECDC4),
                             fontSize: 14,
@@ -150,13 +154,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Loan Name',
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).loanName,
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFFFF6B6B), width: 2),
                     ),
@@ -169,7 +173,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Principal Amount',
+                    labelText: AppLocalizations.of(context).loanPrincipal,
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
@@ -195,8 +199,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Total Paid',
-                    hintText: 'Amount paid so far (update monthly)',
+                    labelText: AppLocalizations.of(context).loanTotalPaid,
+                    hintText: AppLocalizations.of(context).loanTotalPaidHint,
                     hintStyle:
                         const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -217,9 +221,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
+              child: Text(
+                AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
             ),
             TextButton(
@@ -261,9 +265,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   await _saveLoans(updatedLoans);
                 }
               },
-              child: const Text(
-                'Save',
-                style: TextStyle(color: Color(0xFFFF6B6B)),
+              child: Text(
+                AppLocalizations.of(context).commonSave,
+                style: const TextStyle(color: Color(0xFFFF6B6B)),
               ),
             ),
           ],
@@ -280,9 +284,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Payment',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).loanAddPayment,
+          style: const TextStyle(color: Colors.white),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -298,19 +302,22 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total Paid: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).detailTotalPaidAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Outstanding: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).detailOutstandingAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Monthly Payment: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).detailMonthlyPaymentAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_loan.monthlyPayment).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFFFF6B6B),
                           fontSize: 14,
@@ -327,8 +334,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Payment Amount',
-                  hintText: 'Enter your monthly payment',
+                  labelText: AppLocalizations.of(context).loanPaymentAmount,
+                  hintText: AppLocalizations.of(context).loanPaymentHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -348,9 +355,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -376,9 +383,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 await _saveLoans(updatedLoans);
               }
             },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+            child: Text(
+              AppLocalizations.of(context).commonAdd,
+              style: const TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -394,9 +401,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Remove Payment',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).loanRemovePayment,
+          style: const TextStyle(color: Colors.white),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -412,13 +419,15 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total Paid: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).detailTotalPaidAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Outstanding: ${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).detailOutstandingAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_loan.outstandingBalance).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
@@ -433,8 +442,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Amount to Remove',
-                  hintText: 'Enter amount to subtract',
+                  labelText: AppLocalizations.of(context).commonAmountToRemove,
+                  hintText:
+                      AppLocalizations.of(context).commonAmountToSubtractHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -454,9 +464,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -481,12 +491,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
 
                 Navigator.pop(context);
                 await _saveLoans(updatedLoans,
-                    successMessage: 'Payment removed successfully');
+                    successMessage:
+                        AppLocalizations.of(context).loanPaymentRemoved);
               }
             },
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+            child: Text(
+              AppLocalizations.of(context).commonRemove,
+              style: const TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -500,20 +511,20 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       // `context` below is the page's: the dialog's is gone once it closes.
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Delete Loan',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).loanDeleteTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Are you sure you want to delete "${_loan.name}"?\n\nThis will remove the entire row from the spreadsheet.',
+          AppLocalizations.of(context).detailDeleteConfirm(_loan.name),
           style: const TextStyle(color: Color(0xFF9CA3AF)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -535,9 +546,10 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   Navigator.pop(context, true);
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to delete loan'),
-                      backgroundColor: Color(0xFFFF6B6B),
+                    SnackBar(
+                      content:
+                          Text(AppLocalizations.of(context).loanDeleteFailed),
+                      backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );
                 }
@@ -545,7 +557,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Error: $e'),
+                      content:
+                          Text(AppLocalizations.of(context).commonError('$e')),
                       backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );
@@ -558,9 +571,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 }
               }
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+            child: Text(
+              AppLocalizations.of(context).commonDelete,
+              style: const TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -703,13 +716,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              'Outstanding',
+                              AppLocalizations.of(context).loanOutstanding,
                               _formatNumber(_loan.outstandingBalance),
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
-                              'Monthly Payment',
+                              AppLocalizations.of(context).loanMonthlyPayment,
                               _formatNumber(_loan.monthlyPayment),
                             ),
                           ),
@@ -720,13 +733,13 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              'Target Date',
+                              AppLocalizations.of(context).goalTargetDate,
                               _payoffLabel(),
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
-                              'Months Left',
+                              AppLocalizations.of(context).goalMonthsLeft,
                               '${_loan.monthsUntilTarget}',
                             ),
                           ),
@@ -737,15 +750,15 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              'Installment',
+                              AppLocalizations.of(context).loanTermInstallment,
                               _loan.installment != null
                                   ? _formatNumber(_loan.installment!)
-                                  : 'From date',
+                                  : AppLocalizations.of(context).loanFromDate,
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
-                              'Total Paid',
+                              AppLocalizations.of(context).loanTotalPaid,
                               _formatNumber(_loan.totalPaymentsMade),
                             ),
                           ),
@@ -767,14 +780,15 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
   /// The payoff month: the date the user set, or (with an installment)
   /// this month plus the months the sheet computed.
   String _payoffLabel() {
+    final fmt = DateFormat.yMMM(Localizations.localeOf(context).toString());
     if (_loan.targetDate != null) {
-      return DateFormat('MMM y').format(_loan.targetDate!);
+      return fmt.format(_loan.targetDate!);
     }
     if (_loan.installment != null && _loan.monthsLeft != null) {
       final now = DateTime.now();
-      return '≈ ${DateFormat('MMM y').format(DateTime(now.year, now.month + _loan.monthsLeft!))}';
+      return '≈ ${fmt.format(DateTime(now.year, now.month + _loan.monthsLeft!))}';
     }
-    return 'Not set';
+    return AppLocalizations.of(context).commonNotSet;
   }
 
   Widget _buildInfoColumn(String label, String value) {

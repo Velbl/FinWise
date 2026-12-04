@@ -31,6 +31,7 @@ class _IncomesPageState extends State<IncomesPage> {
     setState(() => _isUpdating = true);
     final provider = context.read<FinanceDataProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final t = AppLocalizations.of(context);
     try {
       final ok = await _sheetsService.updateLatestIncome(newIncomeEur);
       if (ok) {
@@ -38,12 +39,12 @@ class _IncomesPageState extends State<IncomesPage> {
         await provider.loadBudgetPlan(forceRefresh: true);
       }
       messenger.showSnackBar(SnackBar(
-        content: Text(ok ? successMsg : 'Failed to update income'),
+        content: Text(ok ? successMsg : t.incomeUpdateFailed),
         backgroundColor: ok ? _mint : _red,
       ));
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: _red),
+        SnackBar(content: Text(t.commonError('$e')), backgroundColor: _red),
       );
     } finally {
       if (mounted) setState(() => _isUpdating = false);
@@ -57,8 +58,9 @@ class _IncomesPageState extends State<IncomesPage> {
     final current = provider.currentIncome ?? 0;
     final eur = AppSettingsService().convertToEur(deltaInCurrency);
     final next = (current + eur).clamp(0.0, double.infinity);
+    final t = AppLocalizations.of(context);
     return _saveIncomeEur(
-        next, deltaInCurrency >= 0 ? 'Income added' : 'Income removed');
+        next, deltaInCurrency >= 0 ? t.incomeAdded : t.incomeRemoved);
   }
 
   // ---------------------------------------------------------------------
@@ -180,9 +182,9 @@ class _IncomesPageState extends State<IncomesPage> {
       appBar: AppBar(
         backgroundColor: _card,
         elevation: 0,
-        title: const Text(
-          'Income',
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context).incomeTitle,
+          style: const TextStyle(
             color: Colors.white,
             fontSize: 20,
             fontWeight: FontWeight.w600,
@@ -213,13 +215,15 @@ class _IncomesPageState extends State<IncomesPage> {
                       children: [
                         Expanded(
                           child: _buildActionButton(
-                            label: 'Add',
+                            label: AppLocalizations.of(context).commonAdd,
                             icon: Icons.add,
                             filled: true,
                             accent: _mint,
                             onTap: () => _showAmountSheet(
-                              title: 'Add to income',
-                              actionLabel: 'Add',
+                              title:
+                                  AppLocalizations.of(context).incomeAddTitle,
+                              actionLabel:
+                                  AppLocalizations.of(context).commonAdd,
                               accent: _mint,
                               onSubmit: (v) => _adjustIncome(v),
                             ),
@@ -228,13 +232,15 @@ class _IncomesPageState extends State<IncomesPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildActionButton(
-                            label: 'Remove',
+                            label: AppLocalizations.of(context).commonRemove,
                             icon: Icons.remove,
                             filled: false,
                             accent: _red,
                             onTap: () => _showAmountSheet(
-                              title: 'Remove from income',
-                              actionLabel: 'Remove',
+                              title: AppLocalizations.of(context)
+                                  .incomeRemoveTitle,
+                              actionLabel:
+                                  AppLocalizations.of(context).commonRemove,
                               accent: _red,
                               onSubmit: (v) => _adjustIncome(-v),
                             ),

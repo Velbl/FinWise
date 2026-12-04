@@ -59,8 +59,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage =
-            'Could not load loans. Check the connection to your FinWise sheet.';
+        _errorMessage = AppLocalizations.of(context).loansLoadError;
         _isLoading = false;
       });
     }
@@ -82,8 +81,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
       });
     } else if (mounted) {
       setState(() {
-        _errorMessage =
-            'Could not load loans. Check the connection to your FinWise sheet.';
+        _errorMessage = AppLocalizations.of(context).loansLoadError;
         _isLoading = false;
       });
     }
@@ -100,10 +98,10 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
@@ -111,12 +109,12 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                   valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                 ),
               ),
-              SizedBox(width: 12),
-              Text('Saving loans...'),
+              const SizedBox(width: 12),
+              Text(AppLocalizations.of(context).loansSaving),
             ],
           ),
-          backgroundColor: Color(0xFFFF6B6B),
-          duration: Duration(seconds: 30),
+          backgroundColor: const Color(0xFFFF6B6B),
+          duration: const Duration(seconds: 30),
         ),
       );
     }
@@ -150,7 +148,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
               children: [
                 const Icon(Icons.error_outline, color: Colors.white, size: 20),
                 const SizedBox(width: 12),
-                Expanded(child: Text('Failed to save: $e')),
+                Expanded(
+                    child: Text(
+                        AppLocalizations.of(context).commonSaveFailed('$e'))),
               ],
             ),
             backgroundColor: const Color(0xFFFF6B6B),
@@ -182,9 +182,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
 
           return AlertDialog(
             backgroundColor: const Color(0xFF1E2432),
-            title: const Text(
-              'Add New Loan',
-              style: TextStyle(color: Colors.white),
+            title: Text(
+              AppLocalizations.of(context).loanAddNew,
+              style: const TextStyle(color: Colors.white),
             ),
             content: SingleChildScrollView(
               child: Column(
@@ -194,16 +194,16 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     controller: nameController,
                     style: const TextStyle(color: Colors.white),
                     onChanged: (_) => setDialogState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: 'Loan Name',
-                      hintText: 'e.g., Home Loan, Car Loan',
-                      hintStyle:
-                          TextStyle(color: Color(0xFF6B7280), fontSize: 12),
-                      labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                      enabledBorder: UnderlineInputBorder(
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).loanName,
+                      hintText: AppLocalizations.of(context).loanNameHint,
+                      hintStyle: const TextStyle(
+                          color: Color(0xFF6B7280), fontSize: 12),
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      enabledBorder: const UnderlineInputBorder(
                         borderSide: BorderSide(color: Color(0xFFFF6B6B)),
                       ),
-                      focusedBorder: UnderlineInputBorder(
+                      focusedBorder: const UnderlineInputBorder(
                         borderSide:
                             BorderSide(color: Color(0xFFFF6B6B), width: 2),
                       ),
@@ -217,8 +217,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     style: const TextStyle(color: Colors.white),
                     onChanged: (_) => setDialogState(() {}),
                     decoration: InputDecoration(
-                      labelText: 'Principal Amount (Total Loan)',
-                      hintText: 'Original loan amount',
+                      labelText:
+                          AppLocalizations.of(context).loanPrincipalTotal,
+                      hintText: AppLocalizations.of(context).loanPrincipalHint,
                       hintStyle: const TextStyle(
                           color: Color(0xFF6B7280), fontSize: 12),
                       labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -244,9 +245,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text(
-                  'Cancel',
-                  style: TextStyle(color: Color(0xFF9CA3AF)),
+                child: Text(
+                  AppLocalizations.of(context).commonCancel,
+                  style: const TextStyle(color: Color(0xFF9CA3AF)),
                 ),
               ),
               TextButton(
@@ -266,7 +267,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                           ),
                         ),
                 child: Text(
-                  'Add',
+                  AppLocalizations.of(context).commonAdd,
                   style: TextStyle(
                     color: canAdd
                         ? const Color(0xFFFF6B6B)
@@ -285,6 +286,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
 
     final provider = context.read<FinanceDataProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final addFailedText = AppLocalizations.of(context).loanAddFailed;
     final success = await _sheetsService.addLoan(newLoan);
     if (success) {
       provider.invalidateLoans();
@@ -292,9 +294,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
       if (mounted) await _loadLoans();
     } else {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('Failed to add loan'),
-          backgroundColor: Color(0xFFFF6B6B),
+        SnackBar(
+          content: Text(addFailedText),
+          backgroundColor: const Color(0xFFFF6B6B),
         ),
       );
     }
@@ -438,9 +440,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                     onPressed: () => Navigator.pop(context),
                   ),
-                  title: const Text(
-                    'Loans',
-                    style: TextStyle(
+                  title: Text(
+                    AppLocalizations.of(context).navLoans,
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -462,7 +464,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     IconButton(
                       icon: const Icon(Icons.calculate_outlined,
                           color: Colors.white),
-                      tooltip: 'Loan Calculator',
+                      tooltip: AppLocalizations.of(context).loanCalculator,
                       onPressed: () {
                         Navigator.push(
                           context,
@@ -523,7 +525,8 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                       backgroundColor: const Color(0xFFFF6B6B),
                                       foregroundColor: Colors.white,
                                     ),
-                                    child: const Text('Retry'),
+                                    child: Text(AppLocalizations.of(context)
+                                        .commonRetry),
                                   ),
                                 ],
                               ),
@@ -549,9 +552,10 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                       ),
                                     ),
                                     const SizedBox(height: 8),
-                                    const Text(
-                                      'Tap + to add a loan',
-                                      style: TextStyle(
+                                    Text(
+                                      AppLocalizations.of(context)
+                                          .loansEmptyHint,
+                                      style: const TextStyle(
                                         color: Color(0xFF6B7280),
                                         fontSize: 14,
                                       ),
@@ -719,7 +723,10 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                               children: [
                                                 const SizedBox(height: 4),
                                                 Text(
-                                                  'Outstanding: ${_formatNumber(loan.outstandingBalance)}',
+                                                  AppLocalizations.of(context)
+                                                      .detailOutstandingAmt(
+                                                          _formatNumber(loan
+                                                              .outstandingBalance)),
                                                   style: const TextStyle(
                                                     color: Color(0xFFFF6B6B),
                                                     fontSize: 14,
@@ -728,7 +735,10 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                                                 ),
                                                 const SizedBox(height: 2),
                                                 Text(
-                                                  'Principal: ${_formatNumber(loan.principalAmount)}',
+                                                  AppLocalizations.of(context)
+                                                      .lcPrincipalAmount(
+                                                          _formatNumber(loan
+                                                              .principalAmount)),
                                                   style: const TextStyle(
                                                     color: Color(0xFF9CA3AF),
                                                     fontSize: 12,

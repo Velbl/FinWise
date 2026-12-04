@@ -126,11 +126,12 @@ class _MainNavigationState extends State<MainNavigation> {
             errorMsg.length > 50 ? '${errorMsg.substring(0, 50)}...' : errorMsg;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Some data failed to load: $displayMsg'),
+            content: Text(
+                AppLocalizations.of(context).mainDataLoadFailed(displayMsg)),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 5),
             action: SnackBarAction(
-              label: 'Retry',
+              label: AppLocalizations.of(context).commonRetry,
               textColor: Colors.white,
               onPressed: _loadInitialData,
             ),
@@ -281,9 +282,9 @@ class _MainNavigationState extends State<MainNavigation> {
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Loading your financial data...',
-              style: TextStyle(
+            Text(
+              AppLocalizations.of(context).mainLoading,
+              style: const TextStyle(
                 color: Color(0xFF9CA3AF),
                 fontSize: 14,
               ),

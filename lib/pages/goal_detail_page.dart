@@ -54,9 +54,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to save goal'),
-              backgroundColor: Color(0xFFFF6B6B),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).goalSaveFailed),
+              backgroundColor: const Color(0xFFFF6B6B),
             ),
           );
         }
@@ -65,7 +65,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(AppLocalizations.of(context).commonError('$e')),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -101,7 +101,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
         builder: (context, setDialogState) => AlertDialog(
           backgroundColor: const Color(0xFF1E2432),
           title: Text(
-            'Edit ${_goal.name}',
+            AppLocalizations.of(context).detailEditTitle(_goal.name),
             style: const TextStyle(color: Colors.white),
           ),
           content: SingleChildScrollView(
@@ -118,25 +118,29 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Monthly Savings: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.monthlyAmount).toStringAsFixed(2)}',
+                        AppLocalizations.of(context).goalMonthlySavingsAmt(
+                            '${_getCurrencySymbol()}${settings.convertFromEur(_goal.monthlyAmount).toStringAsFixed(2)}'),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Remaining: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.remainingAmount).toStringAsFixed(2)}',
+                        AppLocalizations.of(context).goalRemainingAmt(
+                            '${_getCurrencySymbol()}${settings.convertFromEur(_goal.remainingAmount).toStringAsFixed(2)}'),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Months Left: ${_goal.monthsUntilTarget}',
+                        AppLocalizations.of(context)
+                            .detailMonthsLeftN('${_goal.monthsUntilTarget}'),
                         style: const TextStyle(
                             color: Color(0xFF9CA3AF), fontSize: 14),
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Progress: ${_goal.progressPercentage}%',
+                        AppLocalizations.of(context)
+                            .goalProgressPct('${_goal.progressPercentage}'),
                         style: const TextStyle(
                             color: Color(0xFF4ECDC4),
                             fontSize: 14,
@@ -149,13 +153,13 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Goal Name',
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    enabledBorder: UnderlineInputBorder(
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalName,
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -168,7 +172,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Target Price',
+                    labelText: AppLocalizations.of(context).goalTargetPrice,
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -186,15 +190,15 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   controller: dateController,
                   readOnly: true,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Target Date',
-                    labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixIcon:
-                        Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
-                    enabledBorder: UnderlineInputBorder(
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalTargetDate,
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    suffixIcon: const Icon(Icons.calendar_today,
+                        color: Color(0xFF4ECDC4)),
+                    enabledBorder: const UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
                     ),
-                    focusedBorder: UnderlineInputBorder(
+                    focusedBorder: const UnderlineInputBorder(
                       borderSide:
                           BorderSide(color: Color(0xFF4ECDC4), width: 2),
                     ),
@@ -234,8 +238,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Amount Saved',
-                    hintText: 'How much have you saved? (update monthly)',
+                    labelText: AppLocalizations.of(context).goalAmountSaved,
+                    hintText: AppLocalizations.of(context).goalAmountSavedHint,
                     hintStyle:
                         const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -256,9 +260,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
+              child: Text(
+                AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
             ),
             TextButton(
@@ -297,9 +301,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   await _saveGoals(updatedGoals);
                 }
               },
-              child: const Text(
-                'Save',
-                style: TextStyle(color: Color(0xFF4ECDC4)),
+              child: Text(
+                AppLocalizations.of(context).commonSave,
+                style: const TextStyle(color: Color(0xFF4ECDC4)),
               ),
             ),
           ],
@@ -316,9 +320,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Savings',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).goalAddSavings,
+          style: const TextStyle(color: Colors.white),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -334,19 +338,22 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Current Amount Saved: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).goalCurrentSavedAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Target: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).goalTargetAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Remaining: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.remainingAmount).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).goalRemainingAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_goal.remainingAmount).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF4ECDC4),
                           fontSize: 14,
@@ -363,8 +370,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Amount to Add',
-                  hintText: 'Enter your monthly savings',
+                  labelText: AppLocalizations.of(context).goalAmountToAdd,
+                  hintText: AppLocalizations.of(context).goalAmountToAddHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -384,9 +391,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -412,9 +419,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 await _saveGoals(updatedGoals);
               }
             },
-            child: const Text(
-              'Add',
-              style: TextStyle(color: Color(0xFF4ECDC4)),
+            child: Text(
+              AppLocalizations.of(context).commonAdd,
+              style: const TextStyle(color: Color(0xFF4ECDC4)),
             ),
           ),
         ],
@@ -430,9 +437,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Remove Savings',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).goalRemoveSavings,
+          style: const TextStyle(color: Colors.white),
         ),
         content: SingleChildScrollView(
           child: Column(
@@ -448,13 +455,15 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Current Amount Saved: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).goalCurrentSavedAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_goal.currentAmount).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Target: ${_getCurrencySymbol()}${settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2)}',
+                      AppLocalizations.of(context).goalTargetAmt(
+                          '${_getCurrencySymbol()}${settings.convertFromEur(_goal.targetAmount).toStringAsFixed(2)}'),
                       style: const TextStyle(
                           color: Color(0xFF9CA3AF), fontSize: 14),
                     ),
@@ -469,8 +478,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Amount to Remove',
-                  hintText: 'Enter amount to subtract',
+                  labelText: AppLocalizations.of(context).commonAmountToRemove,
+                  hintText:
+                      AppLocalizations.of(context).commonAmountToSubtractHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -490,9 +500,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -517,12 +527,13 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
 
                 Navigator.pop(context);
                 await _saveGoals(updatedGoals,
-                    successMessage: 'Savings removed successfully');
+                    successMessage:
+                        AppLocalizations.of(context).goalSavingsRemoved);
               }
             },
-            child: const Text(
-              'Remove',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+            child: Text(
+              AppLocalizations.of(context).commonRemove,
+              style: const TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -536,20 +547,20 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       // `context` below is the page's: the dialog's is gone once it closes.
       builder: (dialogContext) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Delete Goal',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).goalDeleteTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Are you sure you want to delete "${_goal.name}"?\n\nThis will remove the entire row from the spreadsheet.',
+          AppLocalizations.of(context).detailDeleteConfirm(_goal.name),
           style: const TextStyle(color: Color(0xFF9CA3AF)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -571,9 +582,10 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       context, true); // Return to list with refresh flag
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to delete goal'),
-                      backgroundColor: Color(0xFFFF6B6B),
+                    SnackBar(
+                      content:
+                          Text(AppLocalizations.of(context).goalDeleteFailed),
+                      backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );
                 }
@@ -581,7 +593,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Error: $e'),
+                      content:
+                          Text(AppLocalizations.of(context).commonError('$e')),
                       backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );
@@ -594,9 +607,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 }
               }
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+            child: Text(
+              AppLocalizations.of(context).commonDelete,
+              style: const TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -630,7 +643,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
               onPressed: () => Navigator.pop(context),
             ),
             title: Text(
-              _goal.name,
+              _goal.name == kEmergencyFundName ? t.emergencyTitle : _goal.name,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 20,
@@ -716,7 +729,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
 
                       // Current / Target Amount
                       Text(
-                        '${_formatNumber(_goal.currentAmount)} of ${_formatNumber(_goal.targetAmount)}',
+                        t.goalAmountOf(_formatNumber(_goal.currentAmount),
+                            _formatNumber(_goal.targetAmount)),
                         style: const TextStyle(
                           color: Color(0xFF9CA3AF),
                           fontSize: 16,
@@ -729,13 +743,13 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              'Monthly Savings',
+                              t.goalMonthlySavings,
                               _formatNumber(_goal.monthlyAmount),
                             ),
                           ),
                           Expanded(
                             child: _buildInfoColumn(
-                              'Remaining Amount',
+                              t.goalRemainingAmount,
                               _formatNumber(_goal.remainingAmount),
                             ),
                           ),
@@ -748,13 +762,15 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                           children: [
                             Expanded(
                               child: _buildInfoColumn(
-                                'Target Date',
-                                DateFormat('MMM d, y').format(_goal.deadline!),
+                                t.goalTargetDate,
+                                DateFormat.yMMMd(Localizations.localeOf(context)
+                                        .toString())
+                                    .format(_goal.deadline!),
                               ),
                             ),
                             Expanded(
                               child: _buildInfoColumn(
-                                'Months Left',
+                                t.goalMonthsLeft,
                                 '${_goal.monthsUntilTarget}',
                               ),
                             ),

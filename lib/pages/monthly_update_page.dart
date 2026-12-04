@@ -187,7 +187,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
     return result ?? false;
   }
 
-  String _label(DateTime month) => DateFormat('MMM yyyy').format(month);
+  String _label(DateTime month) =>
+      DateFormat.yMMM(Localizations.localeOf(context).toString()).format(month);
 
   String _blockText(AppLocalizations t, MonthCloseBlock block, String detail) {
     switch (block) {

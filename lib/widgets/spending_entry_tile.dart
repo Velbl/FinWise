@@ -1,5 +1,6 @@
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/spending_entry.dart';
 import '../services/app_settings_service.dart';
 import '../theme/fw_theme.dart';
@@ -32,8 +33,10 @@ class SpendingEntryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateText =
-        entry.date != null ? DateFormat('MMM d, y').format(entry.date!) : '';
+    final dateText = entry.date != null
+        ? DateFormat.yMMMd(Localizations.localeOf(context).toString())
+            .format(entry.date!)
+        : '';
     final subtitleParts = <String>[
       if (entry.description.trim().isNotEmpty) entry.description.trim(),
       if (dateText.isNotEmpty) dateText,
@@ -49,7 +52,9 @@ class SpendingEntryTile extends StatelessWidget {
         title: Text(
           showCategory && entry.category.isNotEmpty
               ? entry.category
-              : (subtitleParts.isNotEmpty ? subtitleParts.first : 'Expense'),
+              : (subtitleParts.isNotEmpty
+                  ? subtitleParts.first
+                  : AppLocalizations.of(context).spendingExpenseFallback),
           style: const TextStyle(
             color: Colors.white,
             fontSize: 15,

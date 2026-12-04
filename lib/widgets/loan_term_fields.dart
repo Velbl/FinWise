@@ -128,7 +128,7 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
       months = monthsUntil(payoff!);
     }
     if (months == null || payoff == null) return null;
-    return t.loanTermPreview(months, monthYearLabel(payoff));
+    return t.loanTermPreview(months, monthYearLabel(payoff, t.localeName));
   }
 
   InputDecoration _decoration(String label, {String? prefix, String? suffix}) {
@@ -170,7 +170,9 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
               children: [
                 Expanded(
                   child: Text(
-                    _endDate == null ? '—' : monthYearLabel(_endDate!),
+                    _endDate == null
+                        ? '—'
+                        : monthYearLabel(_endDate!, t.localeName),
                     style: const TextStyle(color: Colors.white),
                   ),
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
+import '../l10n/app_localizations.dart';
 import '../models/networth_data.dart';
 import '../services/app_settings_service.dart';
 
@@ -135,7 +136,7 @@ class _MultiLineChartState extends State<MultiLineChart>
   @override
   Widget build(BuildContext context) {
     if (widget.data.isEmpty) {
-      return const Center(child: Text('No data available'));
+      return Center(child: Text(AppLocalizations.of(context).commonNoData));
     }
 
     return AnimatedBuilder(
@@ -271,9 +272,9 @@ class _MultiLineChartState extends State<MultiLineChart>
                         ],
                       );
                     } else {
-                      return LineTooltipItem(
+                      return const LineTooltipItem(
                         '',
-                        const TextStyle(fontSize: 0),
+                        TextStyle(fontSize: 0),
                       );
                     }
                   }).toList();

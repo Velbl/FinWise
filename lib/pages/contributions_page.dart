@@ -198,7 +198,7 @@ class _ContributionsPageState extends State<ContributionsPage> {
     final format = AppSettingsService().formatCurrency;
     final color = trade.isSale ? _red : _mint;
     final details = [
-      DateFormat('MMM d, y').format(trade.date),
+      DateFormat.yMMMd(t.localeName).format(trade.date),
       if (trade.units != 0) '${_units(trade.units.abs())} × ${_price(trade)}',
       if (trade.commission.abs() >= 0.005)
         t.ledgerCommission(format(trade.commission)),

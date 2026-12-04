@@ -41,6 +41,9 @@ class CategoryBarChart extends StatelessWidget {
     Color(0xFF6BCB77), // green
   ];
 
+  /// Internal key of the aggregated tail bucket; shown as "Other".
+  static const _otherKey = '\u0000other';
+
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
@@ -70,13 +73,15 @@ class CategoryBarChart extends StatelessWidget {
               for (var i = 0; i < bars.length; i++)
                 _BarRow(
                   color: _palette[i % _palette.length],
-                  label: bars[i].key,
+                  label: bars[i].key == _otherKey
+                      ? AppLocalizations.of(context).commonOther
+                      : bars[i].key,
                   amount: bars[i].value,
                   fraction: maxValue > 0 ? bars[i].value / maxValue : 0,
                   percent: total > 0 ? bars[i].value / total : 0,
                   // The aggregated "Other" bucket has no single category to
                   // drill into, so it stays non-interactive.
-                  onTap: (onCategoryTap == null || bars[i].key == 'Other')
+                  onTap: (onCategoryTap == null || bars[i].key == _otherKey)
                       ? null
                       : () => onCategoryTap!(bars[i].key),
                 ),
@@ -97,7 +102,7 @@ class CategoryBarChart extends StatelessWidget {
     final head = entries.take(maxBars - 1).toList();
     final otherTotal =
         entries.skip(maxBars - 1).fold<double>(0, (sum, e) => sum + e.value);
-    return [...head, MapEntry('Other', otherTotal)];
+    return [...head, MapEntry(_otherKey, otherTotal)];
   }
 }
 
