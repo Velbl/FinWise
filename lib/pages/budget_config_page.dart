@@ -146,7 +146,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
 
       if (planData == null) {
         setState(() {
-          _errorMessage = 'Could not load plan data';
+          _errorMessage = AppLocalizations.of(context).budgetLoadNoData;
           _isLoading = false;
         });
         return;
@@ -176,7 +176,7 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
       });
     } catch (error) {
       setState(() {
-        _errorMessage = 'Error loading plan data: $error';
+        _errorMessage = AppLocalizations.of(context).budgetLoadError('$error');
         _isLoading = false;
       });
     }
@@ -289,12 +289,12 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
         // Rollback on failure
         scaffoldMessenger.hideCurrentSnackBar();
         scaffoldMessenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Row(
               children: [
-                Icon(Icons.error_outline, color: Colors.white, size: 20),
-                SizedBox(width: 12),
-                Text('Failed to save budget plan'),
+                const Icon(Icons.error_outline, color: Colors.white, size: 20),
+                const SizedBox(width: 12),
+                Text(AppLocalizations.of(context).budgetSaveFailed),
               ],
             ),
             backgroundColor: Color(0xFFFF6B6B),
@@ -311,7 +311,9 @@ class _BudgetConfigPageState extends State<BudgetConfigPage>
             children: [
               const Icon(Icons.error_outline, color: Colors.white, size: 20),
               const SizedBox(width: 12),
-              Expanded(child: Text('Error: $error')),
+              Expanded(
+                  child:
+                      Text(AppLocalizations.of(context).commonError('$error'))),
             ],
           ),
           backgroundColor: const Color(0xFFFF6B6B),

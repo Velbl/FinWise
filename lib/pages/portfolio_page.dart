@@ -112,7 +112,7 @@ class _PortfolioPageState extends State<PortfolioPage>
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error loading portfolio: $e';
+        _errorMessage = AppLocalizations.of(context).portfolioLoadError('$e');
         _isLoading = false;
       });
     }
@@ -196,8 +196,8 @@ class _PortfolioPageState extends State<PortfolioPage>
 
           return AlertDialog(
             backgroundColor: _cardColor,
-            title: const Text('Add Investment',
-                style: TextStyle(color: Colors.white)),
+            title: Text(AppLocalizations.of(context).portfolioAddInvestment,
+                style: const TextStyle(color: Colors.white)),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -206,14 +206,17 @@ class _PortfolioPageState extends State<PortfolioPage>
                   TextField(
                     controller: nameCtrl,
                     style: const TextStyle(color: Colors.white),
-                    decoration: deco('Investment Name', hint: 'e.g., S&P 500'),
+                    decoration: deco(
+                        AppLocalizations.of(context).portfolioInvestmentName,
+                        hint: AppLocalizations.of(context).portfolioNameHint),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: tickerCtrl,
                     style: const TextStyle(color: Colors.white),
-                    decoration:
-                        deco('Ticker (optional)', hint: 'e.g., NASDAQ:VOO'),
+                    decoration: deco(
+                        AppLocalizations.of(context).portfolioTickerLabel,
+                        hint: AppLocalizations.of(context).portfolioTickerHint),
                     onChanged: (_) => setDialogState(() {}),
                   ),
                   const SizedBox(height: 12),
@@ -243,7 +246,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                               color: _portfolioColor, size: 16),
                           const SizedBox(width: 8),
                           Text(
-                            'As of: ${date.year}-${two(date.month)}-${two(date.day)}',
+                            AppLocalizations.of(context).portfolioAsOf(
+                                '${date.year}-${two(date.month)}-${two(date.day)}'),
                             style: const TextStyle(color: Colors.white),
                           ),
                         ],
@@ -258,9 +262,13 @@ class _PortfolioPageState extends State<PortfolioPage>
                   const SizedBox(height: 8),
                   if (hasTicker) ...[
                     Row(children: [
-                      modeChip('Units & price', true),
+                      modeChip(
+                          AppLocalizations.of(context).portfolioModeUnitsPrice,
+                          true),
                       const SizedBox(width: 8),
-                      modeChip('Total & units', false),
+                      modeChip(
+                          AppLocalizations.of(context).portfolioModeTotalUnits,
+                          false),
                     ]),
                     const SizedBox(height: 8),
                     if (byUnitsPrice) ...[
@@ -269,7 +277,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Units held'),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioUnitsHeld),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -277,8 +286,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration:
-                            deco('Average price per unit', prefix: '$sym '),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioAvgPrice,
+                            prefix: '$sym '),
                       ),
                     ] else ...[
                       TextField(
@@ -286,7 +296,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Total cost (net)', prefix: '$sym '),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioTotalCostNet,
+                            prefix: '$sym '),
                       ),
                       const SizedBox(height: 12),
                       TextField(
@@ -294,7 +306,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Units held'),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioUnitsHeld),
                       ),
                     ],
                     const SizedBox(height: 12),
@@ -303,8 +316,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(color: Colors.white),
-                      decoration:
-                          deco('Commission / fees (optional)', prefix: '$sym '),
+                      decoration: deco(
+                          AppLocalizations.of(context).portfolioCommission,
+                          prefix: '$sym '),
                     ),
                   ] else ...[
                     TextField(
@@ -312,7 +326,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(color: Colors.white),
-                      decoration: deco('Current value', prefix: '$sym '),
+                      decoration: deco(
+                          AppLocalizations.of(context).portfolioCurrentValue,
+                          prefix: '$sym '),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -320,8 +336,11 @@ class _PortfolioPageState extends State<PortfolioPage>
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(color: Colors.white),
-                      decoration: deco('Amount invested (cost basis)',
-                          hint: 'defaults to current value', prefix: '$sym '),
+                      decoration: deco(
+                          AppLocalizations.of(context).portfolioCostBasis,
+                          hint: AppLocalizations.of(context)
+                              .portfolioCostBasisHint,
+                          prefix: '$sym '),
                     ),
                   ],
                   if (error != null) ...[
@@ -336,8 +355,8 @@ class _PortfolioPageState extends State<PortfolioPage>
             actions: [
               TextButton(
                 onPressed: busy ? null : () => Navigator.pop(context),
-                child: const Text('Cancel',
-                    style: TextStyle(color: Color(0xFF9CA3AF))),
+                child: Text(AppLocalizations.of(context).commonCancel,
+                    style: const TextStyle(color: Color(0xFF9CA3AF))),
               ),
               TextButton(
                 onPressed: busy
@@ -346,7 +365,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                         final name = nameCtrl.text.trim();
                         final ticker = tickerCtrl.text.trim();
                         if (name.isEmpty) {
-                          setDialogState(() => error = 'Enter a name.');
+                          setDialogState(() => error =
+                              AppLocalizations.of(context).portfolioEnterName);
                           return;
                         }
                         setDialogState(() {
@@ -369,9 +389,10 @@ class _PortfolioPageState extends State<PortfolioPage>
                           setDialogState(() {
                             busy = false;
                             error = ticker.isNotEmpty
-                                ? 'Could not price "$ticker", or missing '
-                                    'units/price. Check the entry.'
-                                : 'Enter a current value.';
+                                ? AppLocalizations.of(context)
+                                    .portfolioCouldNotPrice(ticker)
+                                : AppLocalizations.of(context)
+                                    .portfolioEnterValue;
                           });
                           return;
                         }
@@ -387,8 +408,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                             valueColor:
                                 AlwaysStoppedAnimation<Color>(_portfolioColor)),
                       )
-                    : const Text('Add',
-                        style: TextStyle(color: _portfolioColor)),
+                    : Text(AppLocalizations.of(context).commonAdd,
+                        style: const TextStyle(color: _portfolioColor)),
               ),
             ],
           );
@@ -496,9 +517,9 @@ class _PortfolioPageState extends State<PortfolioPage>
       builder: (_) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
           backgroundColor: _cardColor,
-          title: const Text(
-            'Edit Investment',
-            style: TextStyle(color: Colors.white),
+          title: Text(
+            AppLocalizations.of(context).portfolioEditTitle,
+            style: const TextStyle(color: Colors.white),
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -525,7 +546,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Current Balance',
+                    labelText:
+                        AppLocalizations.of(context).portfolioCurrentBalance,
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: _portfolioColor),
@@ -543,9 +565,9 @@ class _PortfolioPageState extends State<PortfolioPage>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text(
-                'Cancel',
-                style: TextStyle(color: Color(0xFF9CA3AF)),
+              child: Text(
+                AppLocalizations.of(context).commonCancel,
+                style: const TextStyle(color: Color(0xFF9CA3AF)),
               ),
             ),
             TextButton(
@@ -573,17 +595,18 @@ class _PortfolioPageState extends State<PortfolioPage>
                   } else if (mounted) {
                     ScaffoldMessenger.of(context).hideCurrentSnackBar();
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Failed to update investment'),
+                      SnackBar(
+                        content: Text(
+                            AppLocalizations.of(context).portfolioUpdateFailed),
                         backgroundColor: Color(0xFFFF6B6B),
                       ),
                     );
                   }
                 }
               },
-              child: const Text(
-                'Save',
-                style: TextStyle(color: _portfolioColor),
+              child: Text(
+                AppLocalizations.of(context).commonSave,
+                style: const TextStyle(color: _portfolioColor),
               ),
             ),
           ],
@@ -598,20 +621,20 @@ class _PortfolioPageState extends State<PortfolioPage>
       // `context` below is the page's: the dialog's is gone once it closes.
       builder: (dialogContext) => AlertDialog(
         backgroundColor: _cardColor,
-        title: const Text(
-          'Delete Investment',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).portfolioDeleteTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Text(
-          'Are you sure you want to delete "${investment.name}"?',
+          AppLocalizations.of(context).portfolioDeleteConfirm(investment.name),
           style: const TextStyle(color: Color(0xFF9CA3AF)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: const Text(
-              'Cancel',
-              style: TextStyle(color: Color(0xFF9CA3AF)),
+            child: Text(
+              AppLocalizations.of(context).commonCancel,
+              style: const TextStyle(color: Color(0xFF9CA3AF)),
             ),
           ),
           TextButton(
@@ -627,16 +650,17 @@ class _PortfolioPageState extends State<PortfolioPage>
               } else if (mounted) {
                 ScaffoldMessenger.of(context).hideCurrentSnackBar();
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Failed to delete investment'),
+                  SnackBar(
+                    content: Text(
+                        AppLocalizations.of(context).portfolioDeleteFailed),
                     backgroundColor: Color(0xFFFF6B6B),
                   ),
                 );
               }
             },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: Color(0xFFFF6B6B)),
+            child: Text(
+              AppLocalizations.of(context).commonDelete,
+              style: const TextStyle(color: Color(0xFFFF6B6B)),
             ),
           ),
         ],
@@ -692,12 +716,15 @@ class _PortfolioPageState extends State<PortfolioPage>
           String derived = '';
           if (!manual) {
             if (byUnitsPrice && units != null && price != null) {
-              derived = 'Total: ${_formatCurrency(units * price)}';
+              derived = AppLocalizations.of(context)
+                  .portfolioDerivedTotal(_formatCurrency(units * price));
             } else if (!byUnitsPrice &&
                 total != null &&
                 units != null &&
                 units != 0) {
-              derived = 'Price/unit: $sym${(total / units).toStringAsFixed(4)}';
+              derived = AppLocalizations.of(context)
+                  .portfolioDerivedPricePerUnit(
+                      '$sym${(total / units).toStringAsFixed(4)}');
             }
           }
 
@@ -726,7 +753,11 @@ class _PortfolioPageState extends State<PortfolioPage>
           return AlertDialog(
             backgroundColor: _cardColor,
             title: Text(
-                isBuy ? 'Buy ${investment.name}' : 'Sell ${investment.name}',
+                isBuy
+                    ? AppLocalizations.of(context)
+                        .portfolioBuyTitle(investment.name)
+                    : AppLocalizations.of(context)
+                        .portfolioSellTitle(investment.name),
                 style: const TextStyle(color: Colors.white)),
             content: SingleChildScrollView(
               child: Column(
@@ -758,7 +789,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                           Icon(Icons.calendar_today, color: accent, size: 16),
                           const SizedBox(width: 8),
                           Text(
-                            'Date: ${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+                            AppLocalizations.of(context).portfolioDateLabel(
+                                '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'),
                             style: const TextStyle(color: Colors.white),
                           ),
                         ],
@@ -772,14 +804,22 @@ class _PortfolioPageState extends State<PortfolioPage>
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(color: Colors.white),
-                      decoration: deco('Amount', prefix: '$sym '),
+                      decoration: deco(
+                          AppLocalizations.of(context).commonAmount,
+                          prefix: '$sym '),
                     )
                   else ...[
                     Row(
                       children: [
-                        modeChip('Units & price', true),
+                        modeChip(
+                            AppLocalizations.of(context)
+                                .portfolioModeUnitsPrice,
+                            true),
                         const SizedBox(width: 8),
-                        modeChip('Total & units', false),
+                        modeChip(
+                            AppLocalizations.of(context)
+                                .portfolioModeTotalUnits,
+                            false),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -789,7 +829,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Number of units'),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioNumUnits),
                         onChanged: (_) => setDialogState(() {}),
                       ),
                       const SizedBox(height: 12),
@@ -798,7 +839,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Price per unit', prefix: '$sym '),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioPricePerUnit,
+                            prefix: '$sym '),
                         onChanged: (_) => setDialogState(() {}),
                       ),
                     ] else ...[
@@ -807,7 +850,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Total amount', prefix: '$sym '),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioTotalAmount,
+                            prefix: '$sym '),
                         onChanged: (_) => setDialogState(() {}),
                       ),
                       const SizedBox(height: 12),
@@ -816,7 +861,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
                         style: const TextStyle(color: Colors.white),
-                        decoration: deco('Number of units'),
+                        decoration: deco(
+                            AppLocalizations.of(context).portfolioNumUnits),
                         onChanged: (_) => setDialogState(() {}),
                       ),
                     ],
@@ -826,8 +872,9 @@ class _PortfolioPageState extends State<PortfolioPage>
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       style: const TextStyle(color: Colors.white),
-                      decoration:
-                          deco('Commission / fees (optional)', prefix: '$sym '),
+                      decoration: deco(
+                          AppLocalizations.of(context).portfolioCommission,
+                          prefix: '$sym '),
                       onChanged: (_) => setDialogState(() {}),
                     ),
                     if (derived.isNotEmpty) ...[
@@ -848,8 +895,8 @@ class _PortfolioPageState extends State<PortfolioPage>
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel',
-                    style: TextStyle(color: Color(0xFF9CA3AF))),
+                child: Text(AppLocalizations.of(context).commonCancel,
+                    style: const TextStyle(color: Color(0xFF9CA3AF))),
               ),
               TextButton(
                 onPressed: () {
@@ -874,7 +921,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                       finalUnits == null ||
                       (!manual && finalUnits <= 0)) {
                     setDialogState(() => error =
-                        'Enter the units and price (or total) for this trade.');
+                        AppLocalizations.of(context).portfolioEnterTradeFields);
                     return;
                   }
                   Navigator.pop(context);
@@ -885,7 +932,10 @@ class _PortfolioPageState extends State<PortfolioPage>
                       commissionDisplay: parse(commissionCtrl) ?? 0,
                       isBuy: isBuy);
                 },
-                child: Text(isBuy ? 'Buy' : 'Sell',
+                child: Text(
+                    isBuy
+                        ? AppLocalizations.of(context).portfolioBuyAction
+                        : AppLocalizations.of(context).portfolioSellAction,
                     style: TextStyle(color: accent)),
               ),
             ],
@@ -932,8 +982,8 @@ class _PortfolioPageState extends State<PortfolioPage>
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
       if (!ok) {
-        messenger.showSnackBar(const SnackBar(
-          content: Text('Failed to record — is the sheet upgraded?'),
+        messenger.showSnackBar(SnackBar(
+          content: Text(AppLocalizations.of(context).portfolioRecordFailed),
           backgroundColor: Color(0xFFFF6B6B),
         ));
         return;
@@ -943,15 +993,17 @@ class _PortfolioPageState extends State<PortfolioPage>
       await _loadPortfolioData();
       messenger.showSnackBar(SnackBar(
         content: Text(isBuy
-            ? 'Bought ${units}u of ${investment.name}'
-            : 'Sold ${units}u of ${investment.name}'),
+            ? AppLocalizations.of(context)
+                .portfolioBought('$units', investment.name)
+            : AppLocalizations.of(context)
+                .portfolioSold('$units', investment.name)),
         backgroundColor: _portfolioColor,
       ));
     } catch (e) {
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(
-        content: Text('Failed: $e'),
+        content: Text(AppLocalizations.of(context).commonFailed('$e')),
         backgroundColor: const Color(0xFFFF6B6B),
       ));
     }
@@ -987,9 +1039,9 @@ class _PortfolioPageState extends State<PortfolioPage>
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Loading your portfolio...',
-              style: TextStyle(
+            Text(
+              AppLocalizations.of(context).portfolioLoading,
+              style: const TextStyle(
                 color: Color(0xFF9CA3AF),
                 fontSize: 14,
               ),
@@ -1041,7 +1093,7 @@ class _PortfolioPageState extends State<PortfolioPage>
               ),
               const SizedBox(width: 8),
               Text(
-                'Total Balance',
+                AppLocalizations.of(context).portfolioTotalBalance,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 14,
@@ -1077,7 +1129,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      'Total Invested',
+                      AppLocalizations.of(context).portfolioTotalInvested,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.5),
                         fontSize: 12,
@@ -1110,7 +1162,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      'Profit',
+                      AppLocalizations.of(context).portfolioProfit,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.5),
                         fontSize: 12,
@@ -1166,8 +1218,9 @@ class _PortfolioPageState extends State<PortfolioPage>
               const SizedBox(width: 8),
               Text(
                 _investedThisMonth.abs() < 0.005
-                    ? 'No contributions yet this month'
-                    : 'Invested this month: ${_formatCurrency(_investedThisMonth)}',
+                    ? AppLocalizations.of(context).portfolioNoContributions
+                    : AppLocalizations.of(context).portfolioInvestedThisMonth(
+                        _formatCurrency(_investedThisMonth)),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 13,
@@ -1236,7 +1289,7 @@ class _PortfolioPageState extends State<PortfolioPage>
               Row(
                 children: [
                   Text(
-                    'Portfolio Trend',
+                    AppLocalizations.of(context).portfolioTrend,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.7),
                       fontSize: 12,
@@ -1440,9 +1493,12 @@ class _PortfolioPageState extends State<PortfolioPage>
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _buildLegendItem('Balance', _portfolioColor),
+              _buildLegendItem(AppLocalizations.of(context).portfolioBalance,
+                  _portfolioColor),
               const SizedBox(width: 16),
-              _buildLegendItem('Invested', _investedBlueColor, isDashed: true),
+              _buildLegendItem(
+                  AppLocalizations.of(context).projInvested, _investedBlueColor,
+                  isDashed: true),
             ],
           ),
           const SizedBox(height: 12),
@@ -1692,29 +1748,29 @@ class _PortfolioPageState extends State<PortfolioPage>
               action(
                 icon: Icons.add,
                 color: _portfolioColor,
-                label: 'Buy / add to position',
-                subtitle: 'Record a purchase (date, units, price)',
+                label: AppLocalizations.of(context).portfolioBuy,
+                subtitle: AppLocalizations.of(context).portfolioBuyHint,
                 onTap: () => _showTransactionDialog(investment, isBuy: true),
               ),
               action(
                 icon: Icons.remove,
                 color: const Color(0xFFFF6B6B),
-                label: 'Sell / withdraw',
-                subtitle: 'Record a sale (date, units, price)',
+                label: AppLocalizations.of(context).portfolioSell,
+                subtitle: AppLocalizations.of(context).portfolioSellHint,
                 onTap: () => _showTransactionDialog(investment, isBuy: false),
               ),
               action(
                 icon: Icons.edit,
                 color: Colors.white70,
-                label: 'Edit name',
-                subtitle: 'Rename this holding',
+                label: AppLocalizations.of(context).portfolioEditName,
+                subtitle: AppLocalizations.of(context).portfolioEditNameHint,
                 onTap: () => _showEditInvestmentDialog(investment),
               ),
               action(
                 icon: Icons.delete_outline,
                 color: const Color(0xFFFF6B6B),
-                label: 'Delete',
-                subtitle: 'Remove this holding from the sheet',
+                label: AppLocalizations.of(context).commonDelete,
+                subtitle: AppLocalizations.of(context).portfolioRemoveHint,
                 onTap: () => _showDeleteConfirmationDialog(investment),
               ),
             ],
@@ -1759,7 +1815,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                           ),
                         );
                       },
-                      tooltip: 'Compounding',
+                      tooltip:
+                          AppLocalizations.of(context).portfolioCompounding,
                     ),
                     IconButton(
                       icon: const Icon(Icons.refresh, color: Colors.white),
@@ -1810,7 +1867,8 @@ class _PortfolioPageState extends State<PortfolioPage>
                                 backgroundColor: _portfolioColor,
                                 foregroundColor: Colors.white,
                               ),
-                              child: const Text('Retry'),
+                              child: Text(
+                                  AppLocalizations.of(context).commonRetry),
                             ),
                           ],
                         ),
@@ -1818,27 +1876,28 @@ class _PortfolioPageState extends State<PortfolioPage>
                     )
                   : _portfolioData == null ||
                           _portfolioData!.investments.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
+                              const Icon(
                                 Icons.account_balance_wallet_outlined,
                                 size: 64,
                                 color: Color(0xFF9CA3AF),
                               ),
-                              SizedBox(height: 16),
+                              const SizedBox(height: 16),
                               Text(
-                                'No investments yet',
-                                style: TextStyle(
+                                AppLocalizations.of(context)
+                                    .portfolioEmptyTitle,
+                                style: const TextStyle(
                                   color: Color(0xFF9CA3AF),
                                   fontSize: 18,
                                 ),
                               ),
-                              SizedBox(height: 8),
+                              const SizedBox(height: 8),
                               Text(
-                                'Tap + to add an investment',
-                                style: TextStyle(
+                                AppLocalizations.of(context).portfolioEmptyHint,
+                                style: const TextStyle(
                                   color: Color(0xFF6B7280),
                                   fontSize: 14,
                                 ),
@@ -1913,7 +1972,10 @@ class _PortfolioPageState extends State<PortfolioPage>
                                         ),
                                         const SizedBox(width: 8),
                                         Text(
-                                          'Investments (${_portfolioData!.investments.length})',
+                                          AppLocalizations.of(context)
+                                              .portfolioInvestmentsCount(
+                                                  _portfolioData!
+                                                      .investments.length),
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 16,

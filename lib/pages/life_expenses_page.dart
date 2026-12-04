@@ -153,13 +153,13 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         });
       } else {
         setState(() {
-          _errorMessage = 'No expenses data found';
+          _errorMessage = AppLocalizations.of(context).expensesNoData;
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error loading expenses: $e';
+        _errorMessage = AppLocalizations.of(context).expensesLoadError('$e');
         _isLoading = false;
       });
     }
@@ -212,7 +212,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(AppLocalizations.of(context).commonError('$e')),
             backgroundColor: const Color(0xFFFF6B6B),
             duration: const Duration(seconds: 4),
           ),
@@ -255,8 +255,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
             TextField(
               controller: nameController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Name (e.g., Groceries, Lunch)',
+              decoration: InputDecoration(
+                labelText: AppLocalizations.of(context).spendingNameLabel,
                 labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFFFF6B6B)),
@@ -273,7 +273,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: AppLocalizations.of(context).commonAmount,
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixText: '${_getCurrencySymbol()} ',
                 prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
@@ -512,7 +512,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
       ),
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
-        tooltip: 'Sort',
+        tooltip: AppLocalizations.of(context).commonSort,
         onPressed: _showSortMenu,
       ),
     ];
@@ -618,7 +618,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                   if (!_isLoading && _errorMessage == null)
                     IconButton(
                       icon: const Icon(Icons.sort, color: Colors.white),
-                      tooltip: 'Sort',
+                      tooltip: AppLocalizations.of(context).commonSort,
                       onPressed: _showSortMenu,
                     ),
                   const SettingsButton(),
@@ -679,7 +679,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                             const Color(0xFF4ECDC4),
                                         foregroundColor: Colors.white,
                                       ),
-                                      child: const Text('Retry'),
+                                      child: Text(AppLocalizations.of(context)
+                                          .commonRetry),
                                     ),
                                   ],
                                 ),

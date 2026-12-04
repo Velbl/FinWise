@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../models/loan.dart';
 import '../services/app_settings_service.dart';
 import '../utils/amount_input.dart';
@@ -92,7 +93,7 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
               onChanged: (v) => setState(
                   () => _extra = settings.convertToEur(parseAmount(v) ?? 0)),
               decoration: InputDecoration(
-                labelText: 'Extra per month',
+                labelText: AppLocalizations.of(context).loanCalcExtraPerMonth,
                 labelStyle: const TextStyle(color: _muted),
                 prefixText: '$symbol ',
                 prefixStyle: const TextStyle(color: _purple, fontSize: 18),

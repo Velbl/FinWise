@@ -57,8 +57,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to save loan'),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).loanSaveFailed),
               backgroundColor: Color(0xFFFF6B6B),
             ),
           );
@@ -68,7 +68,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(AppLocalizations.of(context).commonError('$e')),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -150,8 +150,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Loan Name',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).loanName,
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFFFF6B6B)),
@@ -169,7 +169,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Principal Amount',
+                    labelText: AppLocalizations.of(context).loanPrincipal,
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
@@ -195,8 +195,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Total Paid',
-                    hintText: 'Amount paid so far (update monthly)',
+                    labelText: AppLocalizations.of(context).loanTotalPaid,
+                    hintText: AppLocalizations.of(context).loanTotalPaidHint,
                     hintStyle:
                         const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -327,8 +327,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Payment Amount',
-                  hintText: 'Enter your monthly payment',
+                  labelText: AppLocalizations.of(context).loanPaymentAmount,
+                  hintText: AppLocalizations.of(context).loanPaymentHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -433,8 +433,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Amount to Remove',
-                  hintText: 'Enter amount to subtract',
+                  labelText: AppLocalizations.of(context).commonAmountToRemove,
+                  hintText:
+                      AppLocalizations.of(context).commonAmountToSubtractHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -535,8 +536,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   Navigator.pop(context, true);
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to delete loan'),
+                    SnackBar(
+                      content:
+                          Text(AppLocalizations.of(context).loanDeleteFailed),
                       backgroundColor: Color(0xFFFF6B6B),
                     ),
                   );
@@ -545,7 +547,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Error: $e'),
+                      content:
+                          Text(AppLocalizations.of(context).commonError('$e')),
                       backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );

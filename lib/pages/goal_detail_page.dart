@@ -54,8 +54,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Failed to save goal'),
+            SnackBar(
+              content: Text(AppLocalizations.of(context).goalSaveFailed),
               backgroundColor: Color(0xFFFF6B6B),
             ),
           );
@@ -65,7 +65,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: Text(AppLocalizations.of(context).commonError('$e')),
             backgroundColor: const Color(0xFFFF6B6B),
           ),
         );
@@ -149,8 +149,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 TextField(
                   controller: nameController,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Goal Name',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalName,
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     enabledBorder: UnderlineInputBorder(
                       borderSide: BorderSide(color: Color(0xFF4ECDC4)),
@@ -168,7 +168,7 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Target Price',
+                    labelText: AppLocalizations.of(context).goalTargetPrice,
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                     prefixText: '${_getCurrencySymbol()} ',
                     prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -186,8 +186,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                   controller: dateController,
                   readOnly: true,
                   style: const TextStyle(color: Colors.white),
-                  decoration: const InputDecoration(
-                    labelText: 'Target Date',
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).goalTargetDate,
                     labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                     suffixIcon:
                         Icon(Icons.calendar_today, color: Color(0xFF4ECDC4)),
@@ -234,8 +234,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       const TextInputType.numberWithOptions(decimal: true),
                   style: const TextStyle(color: Colors.white),
                   decoration: InputDecoration(
-                    labelText: 'Amount Saved',
-                    hintText: 'How much have you saved? (update monthly)',
+                    labelText: AppLocalizations.of(context).goalAmountSaved,
+                    hintText: AppLocalizations.of(context).goalAmountSavedHint,
                     hintStyle:
                         const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -363,8 +363,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Amount to Add',
-                  hintText: 'Enter your monthly savings',
+                  labelText: AppLocalizations.of(context).goalAmountToAdd,
+                  hintText: AppLocalizations.of(context).goalAmountToAddHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -469,8 +469,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 autofocus: true,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
-                  labelText: 'Amount to Remove',
-                  hintText: 'Enter amount to subtract',
+                  labelText: AppLocalizations.of(context).commonAmountToRemove,
+                  hintText:
+                      AppLocalizations.of(context).commonAmountToSubtractHint,
                   hintStyle:
                       const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                   labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
@@ -571,8 +572,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                       context, true); // Return to list with refresh flag
                 } else if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Failed to delete goal'),
+                    SnackBar(
+                      content:
+                          Text(AppLocalizations.of(context).goalDeleteFailed),
                       backgroundColor: Color(0xFFFF6B6B),
                     ),
                   );
@@ -581,7 +583,8 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('Error: $e'),
+                      content:
+                          Text(AppLocalizations.of(context).commonError('$e')),
                       backgroundColor: const Color(0xFFFF6B6B),
                     ),
                   );

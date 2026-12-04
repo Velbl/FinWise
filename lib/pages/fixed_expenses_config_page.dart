@@ -283,13 +283,13 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
         });
       } else {
         setState(() {
-          _errorMessage = 'No expenses data found';
+          _errorMessage = AppLocalizations.of(context).expensesNoData;
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error loading expenses: $e';
+        _errorMessage = AppLocalizations.of(context).expensesLoadError('$e');
         _isLoading = false;
       });
     }
@@ -299,6 +299,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     final backupExpenses = Map<String, double>.from(_expenses);
     final provider = context.read<FinanceDataProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final saveFailedText = AppLocalizations.of(context).fixedSaveFailed;
     setState(() => _hasChanges = false);
 
     final success = await _sheetsService
@@ -321,8 +322,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       _hasChanges = true;
     });
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('Failed to save fixed expenses'),
+      SnackBar(
+        content: Text(saveFailedText),
         backgroundColor: Color(0xFFFF6B6B),
       ),
     );
@@ -337,15 +338,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Add Fixed Expense',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).fixedAddTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _categoryAutocomplete(
-              label: 'Category (e.g., Rent, Bills)',
+              label: AppLocalizations.of(context).fixedCategoryLabel,
               initialValue: '',
               onChanged: (value) => category = value,
             ),
@@ -356,7 +357,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: AppLocalizations.of(context).commonAmount,
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixText: '${_getCurrencySymbol()} ',
                 prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -372,8 +373,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
             TextField(
               controller: descriptionController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
+              decoration: InputDecoration(
+                labelText:
+                    AppLocalizations.of(context).commonDescriptionOptional,
                 labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4)),
@@ -445,15 +447,15 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: const Color(0xFF1E2432),
-        title: const Text(
-          'Edit Fixed Expense',
-          style: TextStyle(color: Colors.white),
+        title: Text(
+          AppLocalizations.of(context).fixedEditTitle,
+          style: const TextStyle(color: Colors.white),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             _categoryAutocomplete(
-              label: 'Name',
+              label: AppLocalizations.of(context).commonName,
               initialValue: category,
               onChanged: (value) => newName = value,
             ),
@@ -464,7 +466,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   const TextInputType.numberWithOptions(decimal: true),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: AppLocalizations.of(context).commonAmount,
                 labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
                 prefixText: '${_getCurrencySymbol()} ',
                 prefixStyle: const TextStyle(color: Color(0xFF4ECDC4)),
@@ -480,8 +482,9 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
             TextField(
               controller: descriptionController,
               style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(
-                labelText: 'Description (optional)',
+              decoration: InputDecoration(
+                labelText:
+                    AppLocalizations.of(context).commonDescriptionOptional,
                 labelStyle: TextStyle(color: Color(0xFF9CA3AF)),
                 enabledBorder: UnderlineInputBorder(
                   borderSide: BorderSide(color: Color(0xFF4ECDC4)),
@@ -583,6 +586,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     final backupDescriptions = Map<String, String>.from(_descriptions);
     final provider = context.read<FinanceDataProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final deleteFailedText =
+        AppLocalizations.of(context).fixedDeleteFailed(category);
     setState(() {
       _expenses.remove(category);
       _descriptions.remove(category);
@@ -611,7 +616,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     });
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Failed to delete "$category". Try again.'),
+        content: Text(deleteFailedText),
         backgroundColor: const Color(0xFFFF6B6B),
       ),
     );
@@ -729,7 +734,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
       ),
       IconButton(
         icon: const Icon(Icons.sort, color: Colors.white),
-        tooltip: 'Sort',
+        tooltip: AppLocalizations.of(context).commonSort,
         onPressed: _showSortMenu,
       ),
     ];
@@ -835,7 +840,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   if (!_isLoading && _errorMessage == null)
                     IconButton(
                       icon: const Icon(Icons.sort, color: Colors.white),
-                      tooltip: 'Sort',
+                      tooltip: AppLocalizations.of(context).commonSort,
                       onPressed: _showSortMenu,
                     ),
                   const SettingsButton(),
@@ -904,7 +909,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                             const Color(0xFF4ECDC4),
                                         foregroundColor: Colors.white,
                                       ),
-                                      child: const Text('Retry'),
+                                      child: Text(AppLocalizations.of(context)
+                                          .commonRetry),
                                     ),
                                   ],
                                 ),

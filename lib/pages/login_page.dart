@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../services/finance_repository.dart';
 import '../services/google_auth_service.dart';
 import '../services/sheet_schema.dart';
@@ -41,7 +42,7 @@ class _LoginPageState extends State<LoginPage> {
 
     setState(() {
       _isLoading = true;
-      _loadingMessage = 'Checking your FinWise data...';
+      _loadingMessage = AppLocalizations.of(context).loginChecking;
     });
 
     try {
@@ -82,7 +83,8 @@ class _LoginPageState extends State<LoginPage> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Setup failed: $errorMsg'),
+            content:
+                Text(AppLocalizations.of(context).loginSetupFailed(errorMsg)),
             backgroundColor: Colors.red,
             duration: const Duration(seconds: 8),
           ),
@@ -105,7 +107,7 @@ class _LoginPageState extends State<LoginPage> {
   Future<void> _handleGoogleSignIn() async {
     setState(() {
       _isLoading = true;
-      _loadingMessage = 'Signing in...';
+      _loadingMessage = AppLocalizations.of(context).loginSigningIn;
     });
 
     try {
@@ -120,8 +122,8 @@ class _LoginPageState extends State<LoginPage> {
           _loadingMessage = '';
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Sign in failed. Please try again.'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).loginSignInFailed),
             backgroundColor: Colors.red,
           ),
         );
@@ -134,7 +136,8 @@ class _LoginPageState extends State<LoginPage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content:
+                Text(AppLocalizations.of(context).commonError(e.toString())),
             backgroundColor: Colors.red,
           ),
         );
@@ -175,17 +178,18 @@ class _LoginPageState extends State<LoginPage> {
 
                 // Tagline
                 RichText(
-                  text: const TextSpan(
-                    style: TextStyle(
+                  text: TextSpan(
+                    style: const TextStyle(
                       fontSize: 18,
                       color: Color(0xFF9CA3AF),
                       letterSpacing: 0.5,
                     ),
                     children: [
-                      TextSpan(text: 'Manage Finances. '),
                       TextSpan(
-                        text: 'Wisely.',
-                        style: TextStyle(
+                          text: AppLocalizations.of(context).loginTaglineA),
+                      TextSpan(
+                        text: AppLocalizations.of(context).loginTaglineB,
+                        style: const TextStyle(
                           color: Color(0xFF4ECDC4),
                           fontWeight: FontWeight.w600,
                         ),
@@ -235,14 +239,14 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.login, size: 24),
-                          SizedBox(width: 12),
+                          const Icon(Icons.login, size: 24),
+                          const SizedBox(width: 12),
                           Text(
-                            'Continue with Google',
-                            style: TextStyle(
+                            AppLocalizations.of(context).loginContinueGoogle,
+                            style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),

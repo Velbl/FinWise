@@ -1957,6 +1957,1104 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{current} of {target}'**
   String goalAmountOf(String current, String target);
+
+  /// No description provided for @commonAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get commonAmount;
+
+  /// No description provided for @commonName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get commonName;
+
+  /// No description provided for @commonDescriptionOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Description (optional)'**
+  String get commonDescriptionOptional;
+
+  /// No description provided for @commonCreate.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get commonCreate;
+
+  /// No description provided for @commonYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get commonYear;
+
+  /// No description provided for @commonTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total'**
+  String get commonTotal;
+
+  /// No description provided for @commonAmountToRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to Remove'**
+  String get commonAmountToRemove;
+
+  /// No description provided for @commonAmountToSubtractHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter amount to subtract'**
+  String get commonAmountToSubtractHint;
+
+  /// No description provided for @commonNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No data available'**
+  String get commonNoData;
+
+  /// No description provided for @commonError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {error}'**
+  String commonError(String error);
+
+  /// No description provided for @commonSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save: {error}'**
+  String commonSaveFailed(String error);
+
+  /// No description provided for @commonFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {error}'**
+  String commonFailed(String error);
+
+  /// No description provided for @goalSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save goal'**
+  String get goalSaveFailed;
+
+  /// No description provided for @goalDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete goal'**
+  String get goalDeleteFailed;
+
+  /// No description provided for @goalAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to add goal'**
+  String get goalAddFailed;
+
+  /// No description provided for @goalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal Name'**
+  String get goalName;
+
+  /// No description provided for @goalNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., New Car, Vacation'**
+  String get goalNameHint;
+
+  /// No description provided for @goalTargetPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Target Price'**
+  String get goalTargetPrice;
+
+  /// No description provided for @goalTargetPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount needed'**
+  String get goalTargetPriceHint;
+
+  /// No description provided for @goalTargetDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When do you want to achieve this?'**
+  String get goalTargetDateHint;
+
+  /// No description provided for @goalAmountSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount Saved'**
+  String get goalAmountSaved;
+
+  /// No description provided for @goalAmountSavedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How much have you saved? (update monthly)'**
+  String get goalAmountSavedHint;
+
+  /// No description provided for @goalAmountToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount to Add'**
+  String get goalAmountToAdd;
+
+  /// No description provided for @goalAmountToAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your monthly savings'**
+  String get goalAmountToAddHint;
+
+  /// No description provided for @goalByMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'Or set by number of months'**
+  String get goalByMonths;
+
+  /// No description provided for @goalByMonthsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., 12 fills the date 1 year out'**
+  String get goalByMonthsHint;
+
+  /// No description provided for @goalMonthsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'months'**
+  String get goalMonthsSuffix;
+
+  /// No description provided for @emergencyTargetAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Target amount'**
+  String get emergencyTargetAmount;
+
+  /// No description provided for @emergencyQuickPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick pick'**
+  String get emergencyQuickPick;
+
+  /// No description provided for @emergencyCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency fund created'**
+  String get emergencyCreated;
+
+  /// No description provided for @emergencyCreateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to create emergency fund'**
+  String get emergencyCreateFailed;
+
+  /// No description provided for @loanSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save loan'**
+  String get loanSaveFailed;
+
+  /// No description provided for @loanDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete loan'**
+  String get loanDeleteFailed;
+
+  /// No description provided for @loanAddFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to add loan'**
+  String get loanAddFailed;
+
+  /// No description provided for @loanName.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Name'**
+  String get loanName;
+
+  /// No description provided for @loanNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Home Loan, Car Loan'**
+  String get loanNameHint;
+
+  /// No description provided for @loanPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal Amount'**
+  String get loanPrincipal;
+
+  /// No description provided for @loanPrincipalTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal Amount (Total Loan)'**
+  String get loanPrincipalTotal;
+
+  /// No description provided for @loanPrincipalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Original loan amount'**
+  String get loanPrincipalHint;
+
+  /// No description provided for @loanTotalPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Paid'**
+  String get loanTotalPaid;
+
+  /// No description provided for @loanTotalPaidHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount paid so far (update monthly)'**
+  String get loanTotalPaidHint;
+
+  /// No description provided for @loanPaymentAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment Amount'**
+  String get loanPaymentAmount;
+
+  /// No description provided for @loanPaymentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your monthly payment'**
+  String get loanPaymentHint;
+
+  /// No description provided for @loansSaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving loans...'**
+  String get loansSaving;
+
+  /// No description provided for @projDiff.
+  ///
+  /// In en, this message translates to:
+  /// **'Diff'**
+  String get projDiff;
+
+  /// No description provided for @projInitialInvestment.
+  ///
+  /// In en, this message translates to:
+  /// **'Initial Investment'**
+  String get projInitialInvestment;
+
+  /// No description provided for @projMonthlyContribution.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly Contribution'**
+  String get projMonthlyContribution;
+
+  /// No description provided for @projExpectedReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected Annual Return'**
+  String get projExpectedReturn;
+
+  /// No description provided for @projInvestmentPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment Period'**
+  String get projInvestmentPeriod;
+
+  /// No description provided for @projTotalPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Principal'**
+  String get projTotalPrincipal;
+
+  /// No description provided for @projPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal'**
+  String get projPrincipal;
+
+  /// No description provided for @projConfigurePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure plan'**
+  String get projConfigurePlan;
+
+  /// No description provided for @projTotalInvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Invested'**
+  String get projTotalInvested;
+
+  /// No description provided for @projDeleteYearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Year?'**
+  String get projDeleteYearTitle;
+
+  /// No description provided for @projAddPerformanceYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Performance Year'**
+  String get projAddPerformanceYear;
+
+  /// No description provided for @loanCalcYears.
+  ///
+  /// In en, this message translates to:
+  /// **'Years'**
+  String get loanCalcYears;
+
+  /// No description provided for @loanCalcBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get loanCalcBalance;
+
+  /// No description provided for @loanCalcPrincipalInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Principal/Interest'**
+  String get loanCalcPrincipalInterest;
+
+  /// No description provided for @loanCalcApartmentPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Apartment Price'**
+  String get loanCalcApartmentPrice;
+
+  /// No description provided for @loanCalcDownPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Down Payment'**
+  String get loanCalcDownPayment;
+
+  /// No description provided for @loanCalcVariableRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Variable Interest Rate'**
+  String get loanCalcVariableRate;
+
+  /// No description provided for @loanCalcFixedPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed Rate Period'**
+  String get loanCalcFixedPeriod;
+
+  /// No description provided for @loanCalcTerm.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan Term'**
+  String get loanCalcTerm;
+
+  /// No description provided for @loanCalcExtraPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring Monthly Extra Payment'**
+  String get loanCalcExtraPayment;
+
+  /// No description provided for @loanCalcStandardMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Monthly'**
+  String get loanCalcStandardMonthly;
+
+  /// No description provided for @loanCalcStandardInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard Interest'**
+  String get loanCalcStandardInterest;
+
+  /// No description provided for @loanCalcMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get loanCalcMonth;
+
+  /// No description provided for @loanCalcFileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter file name'**
+  String get loanCalcFileName;
+
+  /// No description provided for @loanCalcExtraPerMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra per month'**
+  String get loanCalcExtraPerMonth;
+
+  /// No description provided for @fixedCategoryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Category (e.g., Rent, Bills)'**
+  String get fixedCategoryLabel;
+
+  /// No description provided for @fixedSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save fixed expenses'**
+  String get fixedSaveFailed;
+
+  /// No description provided for @spendingNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (e.g., Groceries, Lunch)'**
+  String get spendingNameLabel;
+
+  /// No description provided for @incomeAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to income'**
+  String get incomeAddTitle;
+
+  /// No description provided for @incomeRemoveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from income'**
+  String get incomeRemoveTitle;
+
+  /// No description provided for @loginSignInFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in failed. Please try again.'**
+  String get loginSignInFailed;
+
+  /// No description provided for @budgetSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to save budget plan'**
+  String get budgetSaveFailed;
+
+  /// No description provided for @portfolioAddInvestment.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Investment'**
+  String get portfolioAddInvestment;
+
+  /// No description provided for @portfolioInvestmentName.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment Name'**
+  String get portfolioInvestmentName;
+
+  /// No description provided for @portfolioCurrentBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Current Balance'**
+  String get portfolioCurrentBalance;
+
+  /// No description provided for @portfolioUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update investment'**
+  String get portfolioUpdateFailed;
+
+  /// No description provided for @portfolioDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete investment'**
+  String get portfolioDeleteFailed;
+
+  /// No description provided for @portfolioRecordFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to record — is the sheet upgraded?'**
+  String get portfolioRecordFailed;
+
+  /// No description provided for @portfolioBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy / add to position'**
+  String get portfolioBuy;
+
+  /// No description provided for @portfolioBuyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a purchase (date, units, price)'**
+  String get portfolioBuyHint;
+
+  /// No description provided for @portfolioSell.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell / withdraw'**
+  String get portfolioSell;
+
+  /// No description provided for @portfolioSellHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a sale (date, units, price)'**
+  String get portfolioSellHint;
+
+  /// No description provided for @portfolioEditName.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit name'**
+  String get portfolioEditName;
+
+  /// No description provided for @portfolioEditNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename this holding'**
+  String get portfolioEditNameHint;
+
+  /// No description provided for @portfolioRemoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this holding from the sheet'**
+  String get portfolioRemoveHint;
+
+  /// No description provided for @portfolioCompounding.
+  ///
+  /// In en, this message translates to:
+  /// **'Compounding'**
+  String get portfolioCompounding;
+
+  /// No description provided for @expensesNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'No expenses data found'**
+  String get expensesNoData;
+
+  /// No description provided for @expensesLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading expenses: {error}'**
+  String expensesLoadError(String error);
+
+  /// No description provided for @goalsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load goals. Check the connection to your FinWise sheet.'**
+  String get goalsLoadError;
+
+  /// No description provided for @loansLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load loans. Check the connection to your FinWise sheet.'**
+  String get loansLoadError;
+
+  /// No description provided for @budgetLoadNoData.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load plan data'**
+  String get budgetLoadNoData;
+
+  /// No description provided for @budgetLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading plan data: {error}'**
+  String budgetLoadError(String error);
+
+  /// No description provided for @portfolioLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading portfolio: {error}'**
+  String portfolioLoadError(String error);
+
+  /// No description provided for @portfolioNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., S&P 500'**
+  String get portfolioNameHint;
+
+  /// No description provided for @portfolioTickerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Ticker (optional)'**
+  String get portfolioTickerLabel;
+
+  /// No description provided for @portfolioTickerHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., NASDAQ:VOO'**
+  String get portfolioTickerHint;
+
+  /// No description provided for @portfolioAsOf.
+  ///
+  /// In en, this message translates to:
+  /// **'As of: {date}'**
+  String portfolioAsOf(String date);
+
+  /// No description provided for @portfolioUnitsHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Units held'**
+  String get portfolioUnitsHeld;
+
+  /// No description provided for @portfolioAvgPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Average price per unit'**
+  String get portfolioAvgPrice;
+
+  /// No description provided for @portfolioTotalCostNet.
+  ///
+  /// In en, this message translates to:
+  /// **'Total cost (net)'**
+  String get portfolioTotalCostNet;
+
+  /// No description provided for @portfolioCommission.
+  ///
+  /// In en, this message translates to:
+  /// **'Commission / fees (optional)'**
+  String get portfolioCommission;
+
+  /// No description provided for @portfolioCurrentValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Current value'**
+  String get portfolioCurrentValue;
+
+  /// No description provided for @portfolioCostBasis.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount invested (cost basis)'**
+  String get portfolioCostBasis;
+
+  /// No description provided for @portfolioCostBasisHint.
+  ///
+  /// In en, this message translates to:
+  /// **'defaults to current value'**
+  String get portfolioCostBasisHint;
+
+  /// No description provided for @portfolioEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Investment'**
+  String get portfolioEditTitle;
+
+  /// No description provided for @portfolioDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Investment'**
+  String get portfolioDeleteTitle;
+
+  /// No description provided for @portfolioDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete \"{name}\"?'**
+  String portfolioDeleteConfirm(String name);
+
+  /// No description provided for @portfolioBuyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy {name}'**
+  String portfolioBuyTitle(String name);
+
+  /// No description provided for @portfolioSellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell {name}'**
+  String portfolioSellTitle(String name);
+
+  /// No description provided for @portfolioDateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Date: {date}'**
+  String portfolioDateLabel(String date);
+
+  /// No description provided for @portfolioBuyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy'**
+  String get portfolioBuyAction;
+
+  /// No description provided for @portfolioSellAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sell'**
+  String get portfolioSellAction;
+
+  /// No description provided for @portfolioNumUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Number of units'**
+  String get portfolioNumUnits;
+
+  /// No description provided for @portfolioPricePerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Price per unit'**
+  String get portfolioPricePerUnit;
+
+  /// No description provided for @portfolioTotalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total amount'**
+  String get portfolioTotalAmount;
+
+  /// No description provided for @portfolioLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your portfolio...'**
+  String get portfolioLoading;
+
+  /// No description provided for @portfolioTotalBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Balance'**
+  String get portfolioTotalBalance;
+
+  /// No description provided for @portfolioTotalInvested.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Invested'**
+  String get portfolioTotalInvested;
+
+  /// No description provided for @portfolioProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit'**
+  String get portfolioProfit;
+
+  /// No description provided for @portfolioNoContributions.
+  ///
+  /// In en, this message translates to:
+  /// **'No contributions yet this month'**
+  String get portfolioNoContributions;
+
+  /// No description provided for @portfolioInvestedThisMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Invested this month: {amount}'**
+  String portfolioInvestedThisMonth(String amount);
+
+  /// No description provided for @portfolioTrend.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio Trend'**
+  String get portfolioTrend;
+
+  /// No description provided for @portfolioBalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Balance'**
+  String get portfolioBalance;
+
+  /// No description provided for @portfolioEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No investments yet'**
+  String get portfolioEmptyTitle;
+
+  /// No description provided for @portfolioEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap + to add an investment'**
+  String get portfolioEmptyHint;
+
+  /// No description provided for @portfolioInvestmentsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Investments ({count})'**
+  String portfolioInvestmentsCount(int count);
+
+  /// No description provided for @loginChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your FinWise data...'**
+  String get loginChecking;
+
+  /// No description provided for @loginSigningIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in...'**
+  String get loginSigningIn;
+
+  /// No description provided for @loginTaglineA.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Finances. '**
+  String get loginTaglineA;
+
+  /// No description provided for @loginTaglineB.
+  ///
+  /// In en, this message translates to:
+  /// **'Wisely.'**
+  String get loginTaglineB;
+
+  /// No description provided for @loginContinueGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get loginContinueGoogle;
+
+  /// No description provided for @mainLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading your financial data...'**
+  String get mainLoading;
+
+  /// No description provided for @projReturnOnPrincipal.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% return on principal'**
+  String projReturnOnPrincipal(String percent);
+
+  /// No description provided for @projAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Age'**
+  String get projAge;
+
+  /// No description provided for @projReturn.
+  ///
+  /// In en, this message translates to:
+  /// **'Return'**
+  String get projReturn;
+
+  /// No description provided for @projInflation.
+  ///
+  /// In en, this message translates to:
+  /// **'Inflation'**
+  String get projInflation;
+
+  /// No description provided for @projParameters.
+  ///
+  /// In en, this message translates to:
+  /// **'Investment Parameters'**
+  String get projParameters;
+
+  /// No description provided for @projCalculate.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculate'**
+  String get projCalculate;
+
+  /// No description provided for @projResults.
+  ///
+  /// In en, this message translates to:
+  /// **'Results'**
+  String get projResults;
+
+  /// No description provided for @projGrowth.
+  ///
+  /// In en, this message translates to:
+  /// **'Growth Over Time'**
+  String get projGrowth;
+
+  /// No description provided for @projBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Year-by-Year Breakdown'**
+  String get projBreakdown;
+
+  /// No description provided for @projConfigureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure projection'**
+  String get projConfigureTitle;
+
+  /// No description provided for @projConfigureHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sets one plan row per year from your inputs.'**
+  String get projConfigureHint;
+
+  /// No description provided for @projStartYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Start year'**
+  String get projStartYear;
+
+  /// No description provided for @projYearsToProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Years to project'**
+  String get projYearsToProject;
+
+  /// No description provided for @projYearsSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'yrs'**
+  String get projYearsSuffix;
+
+  /// No description provided for @projGeneratePlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate plan'**
+  String get projGeneratePlan;
+
+  /// No description provided for @projNoPlanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No compounding plan yet'**
+  String get projNoPlanTitle;
+
+  /// No description provided for @projNoPlanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate a projection from a few inputs'**
+  String get projNoPlanHint;
+
+  /// No description provided for @projMonthly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly'**
+  String get projMonthly;
+
+  /// No description provided for @projDeleteYearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete year {year}?'**
+  String projDeleteYearConfirm(int year);
+
+  /// No description provided for @projPerformanceOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance Overview'**
+  String get projPerformanceOverview;
+
+  /// No description provided for @projNoPerformanceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No performance data yet'**
+  String get projNoPerformanceTitle;
+
+  /// No description provided for @projNoPerformanceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your yearly investment performance'**
+  String get projNoPerformanceHint;
+
+  /// No description provided for @projPlanVsPerformance.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan vs Performance'**
+  String get projPlanVsPerformance;
+
+  /// No description provided for @portfolioModeUnitsPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Units & price'**
+  String get portfolioModeUnitsPrice;
+
+  /// No description provided for @portfolioModeTotalUnits.
+  ///
+  /// In en, this message translates to:
+  /// **'Total & units'**
+  String get portfolioModeTotalUnits;
+
+  /// No description provided for @portfolioEnterName.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get portfolioEnterName;
+
+  /// No description provided for @portfolioCouldNotPrice.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not price \"{ticker}\", or missing units/price. Check the entry.'**
+  String portfolioCouldNotPrice(String ticker);
+
+  /// No description provided for @portfolioEnterValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a current value.'**
+  String get portfolioEnterValue;
+
+  /// No description provided for @portfolioDerivedTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {amount}'**
+  String portfolioDerivedTotal(String amount);
+
+  /// No description provided for @portfolioDerivedPricePerUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Price/unit: {amount}'**
+  String portfolioDerivedPricePerUnit(String amount);
+
+  /// No description provided for @portfolioEnterTradeFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the units and price (or total) for this trade.'**
+  String get portfolioEnterTradeFields;
+
+  /// No description provided for @portfolioBought.
+  ///
+  /// In en, this message translates to:
+  /// **'Bought {units}u of {name}'**
+  String portfolioBought(String units, String name);
+
+  /// No description provided for @portfolioSold.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold {units}u of {name}'**
+  String portfolioSold(String units, String name);
+
+  /// No description provided for @fixedAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Fixed Expense'**
+  String get fixedAddTitle;
+
+  /// No description provided for @fixedEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Fixed Expense'**
+  String get fixedEditTitle;
+
+  /// No description provided for @incomeAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Income added'**
+  String get incomeAdded;
+
+  /// No description provided for @incomeRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Income removed'**
+  String get incomeRemoved;
+
+  /// No description provided for @incomeUpdateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update income'**
+  String get incomeUpdateFailed;
+
+  /// No description provided for @goalAddNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add New Goal'**
+  String get goalAddNew;
+
+  /// No description provided for @loanAddNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add New Loan'**
+  String get loanAddNew;
+
+  /// No description provided for @emergencyDialogPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'How much do you want to set aside for emergencies?'**
+  String get emergencyDialogPrompt;
+
+  /// No description provided for @emergencyQuickPickChip.
+  ///
+  /// In en, this message translates to:
+  /// **'{months} months · {amount}'**
+  String emergencyQuickPickChip(int months, String amount);
+
+  /// No description provided for @loginSetupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup failed: {error}'**
+  String loginSetupFailed(String error);
+
+  /// No description provided for @mainDataLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Some data failed to load: {error}'**
+  String mainDataLoadFailed(String error);
+
+  /// No description provided for @fixedDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to delete \"{category}\". Try again.'**
+  String fixedDeleteFailed(String category);
+
+  /// No description provided for @loanCalcExportOk.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel file exported successfully: {file}'**
+  String loanCalcExportOk(String file);
+
+  /// No description provided for @loanCalcExportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Error exporting Excel: {error}'**
+  String loanCalcExportFailed(String error);
 }
 
 class _AppLocalizationsDelegate
