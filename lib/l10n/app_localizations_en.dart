@@ -934,6 +934,21 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get addSpendingCategory => 'Category';
+
+  @override
+  String get addSpendingPickCategory => 'Choose a category';
+
+  @override
+  String get addSpendingNameHint => 'Tap to enter a name';
+
+  @override
+  String get addSpendingNext => 'Next';
+
+  @override
+  String get addSpendingBackspace => 'Delete last digit';
+
+  @override
   String addSpendingFailed(String error) {
     return 'Could not add spending: $error';
   }
