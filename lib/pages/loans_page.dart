@@ -40,11 +40,36 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   String? _errorMessage;
   SortOrder _sortOrder = SortOrder.nameAsc;
 
+  FinanceDataProvider? _provider;
+  List<Loan>? _syncedLoans;
+
   @override
   void initState() {
     super.initState();
+    _provider = context.read<FinanceDataProvider>()
+      ..addListener(_onProviderChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();
+    });
+  }
+
+  @override
+  void dispose() {
+    _provider?.removeListener(_onProviderChanged);
+    super.dispose();
+  }
+
+  /// Takes over new loans from the provider (after a write on this page, in a
+  /// detail page or anywhere else), unless there are unsaved edits.
+  void _onProviderChanged() {
+    final loans = _provider?.loans;
+    if (!mounted || loans == null || identical(loans, _syncedLoans)) return;
+    if (_hasChanges) return;
+    _syncedLoans = loans;
+    setState(() {
+      _loans = List.from(loans);
+      _isLoading = false;
+      _errorMessage = null;
     });
   }
 
@@ -53,6 +78,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     await provider.loadLoans(forceRefresh: false);
 
     if (mounted && provider.loans != null) {
+      _syncedLoans = provider.loans;
       setState(() {
         _loans = List.from(provider.loans!);
         _isLoading = false;
@@ -75,6 +101,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     await provider.loadLoans(forceRefresh: true);
 
     if (mounted && provider.loans != null) {
+      _syncedLoans = provider.loans;
       setState(() {
         _loans = List.from(provider.loans!);
         _isLoading = false;
@@ -130,8 +157,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
         final provider = context.read<FinanceDataProvider>();
-        provider.invalidateLoans();
-        await provider.loadLoans(forceRefresh: true);
+        await provider.invalidateLoans();
       }
     } catch (e) {
       setState(() {
@@ -289,9 +315,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     final addFailedText = AppLocalizations.of(context).loanAddFailed;
     final success = await _sheetsService.addLoan(newLoan);
     if (success) {
-      provider.invalidateLoans();
-      provider.invalidateFixedExpenses();
-      if (mounted) await _loadLoans();
+      await provider.invalidateLoans();
     } else {
       messenger.showSnackBar(
         SnackBar(
@@ -380,7 +404,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   }
 
   Future<void> _navigateToDetail(Loan loan) async {
-    final result = await Navigator.push(
+    // The detail page writes through the provider (also on delete); the
+    // listener updates the list.
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => LoanDetailPage(
@@ -389,10 +415,6 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
         ),
       ),
     );
-
-    if (result == true || mounted) {
-      await _loadLoans();
-    }
   }
 
   /// Slim action row shown in embedded mode (calculator, sort, conditional
@@ -453,8 +475,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                       icon: const Icon(Icons.refresh, color: Colors.white),
                       onPressed: () async {
                         final provider = context.read<FinanceDataProvider>();
-                        provider.invalidateLoans();
-                        await _loadLoans();
+                        await provider.invalidateLoans();
 
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();

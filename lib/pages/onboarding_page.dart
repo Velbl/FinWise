@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../services/finance_repository.dart';
 import '../utils/amount_input.dart';
@@ -63,7 +65,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
     if (entered == null || entered <= 0) return;
     setState(() => _savingIncome = true);
     final inEur = AppSettingsService().convertToEur(entered);
+    final provider = context.read<FinanceDataProvider>();
     final ok = await _repo.setMonthlyIncome(inEur);
+    // The settings cell may be written even when the budget sync fails.
+    await provider.invalidateIncome();
     if (!mounted) return;
     setState(() {
       _savingIncome = false;

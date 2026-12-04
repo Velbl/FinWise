@@ -73,8 +73,7 @@ class _MonthlyIncomeSheetState extends State<_MonthlyIncomeSheet> {
     final ok = await FinanceRepository()
         .setMonthlyIncome(AppSettingsService().convertToEur(amount));
     // The settings cell may be written even when the budget sync fails.
-    provider.invalidateIncome();
-    await provider.loadBudgetPlan(forceRefresh: true);
+    await provider.invalidateIncome();
     if (!mounted) return;
     if (ok) {
       Navigator.pop(context);

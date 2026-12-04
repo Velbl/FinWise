@@ -194,11 +194,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
 
         // Invalidate cache and reload data
         final provider = context.read<FinanceDataProvider>();
-        provider.invalidateLifeExpenses();
-        // Reload life expenses and analytics in background to reflect changes
-        await provider.loadLifeExpensesTable(forceRefresh: true);
-        provider.loadAnalyticsData(
-            forceRefresh: true); // Reload analytics for immediate reflection
+        await provider.invalidateLifeExpenses();
       }
     } catch (e) {
       // Rollback on error
@@ -386,8 +382,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
     try {
       final ok = await _sheetsService.deleteSpendingEntry(entry);
       if (!ok) throw Exception('Delete failed');
-      provider.invalidateLifeExpenses();
-      await provider.loadLifeExpensesTable(forceRefresh: true);
+      await provider.invalidateLifeExpenses();
       if (!mounted) return;
       _loadFromProvider();
       final t = AppLocalizations.of(context);
@@ -409,8 +404,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                 date: entry.date,
               );
               if (!ok) return;
-              provider.invalidateLifeExpenses();
-              await provider.loadLifeExpensesTable(forceRefresh: true);
+              await provider.invalidateLifeExpenses();
               if (mounted) _loadFromProvider();
             },
           ),
@@ -418,8 +412,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
       );
     } catch (e) {
       // Reload to restore the true state on failure.
-      provider.invalidateLifeExpenses();
-      await provider.loadLifeExpensesTable(forceRefresh: true);
+      await provider.invalidateLifeExpenses();
       if (mounted) {
         _loadFromProvider();
         messenger.showSnackBar(
