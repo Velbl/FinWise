@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinWise redesign MVP (mock data)</title>
+<style>
+:root{--bg:#141824;--card:#1e2432;--line:#2d3748;--tx:#e8ecf4;--mut:#8b95a8;--mint:#4ade9a;--red:#ff6b6b;--blue:#5ea8ff;--pur:#b084cc;--amb:#ffb84d}
+*{box-sizing:border-box}body{margin:0;background:#0b0e16;color:var(--tx);font:14px system-ui,sans-serif;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;padding:20px}
+.side{max-width:380px}.side h1{font-size:18px;margin:0 0 8px}.side p,.side li{color:var(--mut);line-height:1.45}
+.phone{width:380px;height:760px;background:var(--bg);border:8px solid #000;border-radius:34px;display:flex;flex-direction:column;overflow:hidden}
+.screen{flex:1;overflow:auto;padding:16px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0;font-size:11px;cursor:pointer}
+nav button.on{color:var(--mint)}nav button.home{font-weight:700}nav i{display:block;font-style:normal;font-size:18px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 10px}h3{font-size:12px;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.big{font-size:28px;font-weight:700}.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.g{color:var(--mint)}.r{color:var(--red)}.b{color:var(--blue)}.p{color:var(--pur)}.m{color:var(--mut)}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:7px;border-radius:8px;cursor:pointer}.seg button.on{background:var(--line);color:var(--tx)}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px}.bar>div{height:100%}
+input[type=range]{width:100%}label{display:block;color:var(--mut);font-size:12px;margin-top:10px}
+.tag{font-size:11px;padding:2px 7px;border-radius:8px;background:var(--line);color:var(--mut)}
+.btn{background:var(--mint);color:#06291a;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}
+.link{cursor:pointer}.link:hover{background:#252d3f}
+input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px;width:100%}
+</style></head><body>
+<div class="side">
+<h1>FinWise redesign: MVP mock</h1>
+<p>Static mock with fake data. Nothing is read from or written to a sheet. Tap the tabs, add an income or asset, open the mortgage and move the sliders.</p>
+<ul><li><b>Income</b>: multiple sources</li><li><b>Outcome</b>: log, fixed, categories</li><li><b>Home</b>: in the middle</li><li><b>Assets</b>: assets and debts, linked</li><li><b>Invest</b>: kept as today (placeholder here)</li></ul>
+<p>Mortgage P/L: (market value − purchase price) − interest paid − purchase costs − selling costs. See <code>app-redesign-proposal.md</code>.</p>
+</div>
+<div class="phone"><div class="screen" id="s"></div>
+<nav id="nav"></nav></div>
+<script>
+const eur=n=>(n<0?'−':'')+'€'+Math.abs(Math.round(n)).toLocaleString('en');
+const S={tab:'home',seg:{income:'Sources',outcome:'Log',assets:'Assets',invest:'Portfolio'},open:null,
+ incomes:[{n:'Salary',t:'Recurring',a:3200},{n:'Freelance',t:'Recurring',a:600},{n:'Rent (garage)',t:'Recurring',a:150},{n:'Bonus',t:'One-off',a:800}],
+ log:[['Groceries',64],['Fuel',52],['Cinema',18],['Restaurant',41]],
+ fixed:[['Utilities',180],['Phone',25],['Mortgage installment',720],['Insurance',60]],
+ assets:[{n:'Apartment',t:'Property',v:165000,link:'Mortgage'},{n:'Car',t:'Vehicle',v:9000},{n:'Cash in safe',t:'Cash',v:1500}],
+ savings:14200,portfolio:22800,
+ M:{price:140000,down:28000,value:165000,principal:104000,interest:6800,buyCost:3500,sellPct:3,rate:3.4}};
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const recur=()=>sum(S.incomes.filter(i=>i.t=='Recurring').map(i=>i.a));
+const debt=()=>S.M.principal;
+const assetsTot=()=>sum(S.assets.map(a=>a.v));
+const nw=()=>S.savings+S.portfolio+assetsTot()-debt();
+function mort(){const m=S.M,sell=m.value*m.sellPct/100;
+ const gain=m.value-m.price,pl=gain-m.interest-m.buyCost-sell;
+ // break-even value: v - price - interest - buyCost - v*sell% = 0
+ const be=(m.price+m.interest+m.buyCost)/(1-m.sellPct/100);
+ return{sell,gain,pl,be,equity:m.value-m.principal,proceeds:m.value-sell-m.principal}}
+const cls=n=>n>=0?'g':'r';
+function seg(key,opts){return `<div class="seg">${opts.map(o=>`<button class="${S.seg[key]==o?'on':''}" onclick="S.seg['${key}']='${o}';S.open=null;R()">${o}</button>`).join('')}</div>`}
+const V={
+home(){const t=sum(S.log.map(x=>x[1])),f=sum(S.fixed.map(x=>x[1])),inc=recur(),left=inc-f-t;
+ return `<h3>Net worth</h3><div class="big">${eur(nw())}</div>
+ <div class="m" style="margin-bottom:12px">Assets ${eur(assetsTot()+S.savings+S.portfolio)} − Debts ${eur(debt())}</div>
+ <div class="card"><h3>This month</h3>
+ <div class="row"><span>Income</span><b class="g">${eur(inc)}</b></div>
+ <div class="row"><span>Fixed</span><b class="r">${eur(f)}</b></div>
+ <div class="row"><span>Variable</span><b class="r">${eur(t)}</b></div>
+ <div class="row"><span>Left</span><b class="${cls(left)}">${eur(left)}</b></div>
+ <button class="btn" style="margin-top:8px">Close month</button></div>
+ <div class="card link" onclick="S.tab='assets';S.seg.assets='Debts';S.open='m';R()"><h3>Mortgage</h3>
+ <div class="row"><span>P/L if sold today</span><b class="${cls(mort().pl)}">${eur(mort().pl)}</b></div></div>
+ <div class="card"><h3>Plan (moved from tab to card)</h3>Savings 20% · Investments 15% · Variable remainder
+ <div class="bar"><div style="width:20%;background:var(--blue);float:left"></div><div style="width:15%;background:var(--pur);float:left"></div></div></div>
+ <div class="card"><h3>Goals</h3>Emergency fund<div class="bar"><div style="width:62%;background:var(--mint)"></div></div></div>`},
+income(){let h=seg('income',['Sources','History']);
+ if(S.seg.income=='History')return h+`<div class="card">${['Oct','Nov','Dec'].map((m,i)=>`<div class="row"><span>${m}</span><b class="g">${eur(recur()-(i==0?150:0)+(i==1?800:0))}</b></div>`).join('')}</div>`;
+ return h+`<div class="card"><h3>Monthly (recurring)</h3><div class="big g">${eur(recur())}</div></div>
+ <div class="card">${S.incomes.map((i,k)=>`<div class="row"><span>${i.n} <span class="tag">${i.t}</span></span><b class="g">${eur(i.a)}</b></div>`).join('')}</div>
+ <div class="card"><h3>Add source</h3><input type="text" id="in" placeholder="Name"><label>Amount<input type="number" id="ia" value="500"></label>
+ <label>Type<select id="it"><option>Recurring</option><option>One-off</option></select></label><br><button class="btn" onclick="S.incomes.push({n:in.value||'Income',t:it.value,a:+ia.value||0});R()">Add</button></div>`},
+outcome(){let h=seg('outcome',['Log','Fixed','Categories']),o=S.seg.outcome;
+ if(o=='Categories')return h+`<div class="card">${['Groceries','Fuel','Fun','Health'].map(c=>`<div class="row"><span>${c}</span><span class="m">slot</span></div>`).join('')}</div>`;
+ const L=o=='Log'?S.log:S.fixed;
+ return h+`<div class="card"><h3>${o} total</h3><div class="big r">${eur(sum(L.map(x=>x[1])))}</div></div><div class="card">${L.map(x=>`<div class="row"><span>${x[0]}</span><b>${eur(x[1])}</b></div>`).join('')}</div>
+ <div class="card"><input type="text" id="on" placeholder="Name"><label>Amount<input type="number" id="oa" value="20"></label><br><button class="btn" onclick="(${o=='Log'?'S.log':'S.fixed'}).push([on.value||'Item',+oa.value||0]);R()">Add</button></div>`},
+assets(){let h=seg('assets',['Assets','Debts']);
+ if(S.seg.assets=='Assets')return h+`<div class="card"><h3>Total assets (excl. savings, portfolio)</h3><div class="big b">${eur(assetsTot())}</div></div>
+ <div class="card">${S.assets.map(a=>`<div class="row"><span>${a.n} <span class="tag">${a.t}</span>${a.link?' <span class="tag">🔗 '+a.link+'</span>':''}</span><b>${eur(a.v)}</b></div>`).join('')}</div>
+ <div class="card"><h3>Add / update asset</h3><input type="text" id="an" placeholder="Name"><label>Value<input type="number" id="av" value="1000"></label><br><button class="btn" onclick="S.assets.push({n:an.value||'Asset',t:'Other',v:+av.value||0});R()">Add</button></div>`;
+ const m=mort();
+ return h+`<div class="card"><h2>Mortgage <span class="tag">linked: Apartment</span></h2>
+ <div class="row"><span>Outstanding principal</span><b class="r">${eur(S.M.principal)}</b></div>
+ <div class="row"><span>Market value</span><b>${eur(S.M.value)}</b></div>
+ <div class="row"><span>Equity (value − principal)</span><b class="b">${eur(m.equity)}</b></div></div>
+ <div class="card"><h3>Profit / loss if sold today</h3><div class="big ${cls(m.pl)}">${eur(m.pl)}</div>
+ <div class="row"><span>Price gain (value − purchase)</span><b class="${cls(m.gain)}">${eur(m.gain)}</b></div>
+ <div class="row"><span>Interest paid</span><b class="r">−${eur(S.M.interest)}</b></div>
+ <div class="row"><span>Purchase costs</span><b class="r">−${eur(S.M.buyCost)}</b></div>
+ <div class="row"><span>Selling costs (${S.M.sellPct}%)</span><b class="r">−${eur(m.sell)}</b></div>
+ <div class="row"><span>Break-even value</span><b>${eur(m.be)}</b></div>
+ <div class="row"><span>Cash in hand after sale</span><b>${eur(m.proceeds)}</b></div></div>
+ <div class="card"><h3>What if…</h3>
+ <label>Market value ${eur(S.M.value)}<input type="range" min="100000" max="220000" step="1000" value="${S.M.value}" onchange="S.M.value=+this.value;R(1)"></label>
+ <label>Interest paid so far ${eur(S.M.interest)}<input type="range" min="0" max="30000" step="100" value="${S.M.interest}" onchange="S.M.interest=+this.value;R(1)"></label>
+ <label>Selling costs ${S.M.sellPct}%<input type="range" min="0" max="8" step="0.5" value="${S.M.sellPct}" onchange="S.M.sellPct=+this.value;R(1)"></label></div>`},
+invest(){return seg('invest',['Portfolio','Projection','Tax'])+`<div class="card"><h3>Portfolio</h3><div class="big p">${eur(S.portfolio)}</div><p class="m">Placeholder: Invest stays as in the current app (FIFO ledger, IBKR import, tax report).</p></div>`}};
+const T=[['income','Income','⬇'],['outcome','Outcome','⬆'],['home','Home','⌂'],['assets','Assets','🏠'],['invest','Invest','📈']];
+function R(keep){const sc=document.getElementById('s'),y=sc.scrollTop;sc.innerHTML=V[S.tab]();sc.scrollTop=keep?y:0;
+ document.getElementById('nav').innerHTML=T.map(t=>`<button class="${t[0]==S.tab?'on':''} ${t[0]=='home'?'home':''}" onclick="S.tab='${t[0]}';R()"><i>${t[2]}</i>${t[1]}</button>`).join('')}
+R();
+</script></body></html>
