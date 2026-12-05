@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/category_label.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/categories_service.dart';
@@ -193,8 +194,8 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     if (another) {
       setState(() {
         _saving = false;
-        _lastAdded =
-            t.addSpendingAdded(settings.formatCurrency(amountEur), category);
+        _lastAdded = t.addSpendingAdded(
+            settings.formatCurrency(amountEur), categoryLabel(t, category));
         _amountBuffer = '';
         _amountController.clear();
         _name.clear();
@@ -289,7 +290,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
         children: [
           for (final c in widget.categories)
             ChoiceChip(
-              label: Text(c),
+              label: Text(categoryLabel(AppLocalizations.of(context), c)),
               selected: c == _category,
               showCheckmark: false,
               selectedColor: FwColors.accent.withValues(alpha: 0.2),

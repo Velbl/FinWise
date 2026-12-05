@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/category_label.dart';
 import '../models/spending_entry.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
@@ -906,7 +907,10 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                                                 (_descriptions[category] ?? '')
                                                         .isNotEmpty
                                                     ? _descriptions[category]!
-                                                    : category,
+                                                    : categoryLabel(
+                                                        AppLocalizations.of(
+                                                            context),
+                                                        category),
                                                 style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 16,

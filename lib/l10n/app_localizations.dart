@@ -3769,6 +3769,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Error exporting Excel: {error}'**
   String loanCalcExportFailed(String error);
+
+  /// No description provided for @categoryGroceries.
+  ///
+  /// In en, this message translates to:
+  /// **'Groceries'**
+  String get categoryGroceries;
+
+  /// No description provided for @categoryDiningOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Dining out'**
+  String get categoryDiningOut;
+
+  /// No description provided for @categoryTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get categoryTransport;
+
+  /// No description provided for @categoryEntertainment.
+  ///
+  /// In en, this message translates to:
+  /// **'Entertainment'**
+  String get categoryEntertainment;
+
+  /// No description provided for @categoryShopping.
+  ///
+  /// In en, this message translates to:
+  /// **'Shopping'**
+  String get categoryShopping;
+
+  /// No description provided for @categoryHealth.
+  ///
+  /// In en, this message translates to:
+  /// **'Health'**
+  String get categoryHealth;
+
+  /// No description provided for @categoryTravel.
+  ///
+  /// In en, this message translates to:
+  /// **'Travel'**
+  String get categoryTravel;
+
+  /// No description provided for @categorySubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get categorySubscriptions;
+
+  /// No description provided for @categoryEducation.
+  ///
+  /// In en, this message translates to:
+  /// **'Education'**
+  String get categoryEducation;
+
+  /// No description provided for @categoryGifts.
+  ///
+  /// In en, this message translates to:
+  /// **'Gifts'**
+  String get categoryGifts;
+
+  /// No description provided for @categoryFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get categoryFamily;
+
+  /// No description provided for @categoryPets.
+  ///
+  /// In en, this message translates to:
+  /// **'Pets'**
+  String get categoryPets;
+
+  /// No description provided for @categoryHobbies.
+  ///
+  /// In en, this message translates to:
+  /// **'Hobbies'**
+  String get categoryHobbies;
+
+  /// No description provided for @categoryPersonalCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal care'**
+  String get categoryPersonalCare;
+
+  /// No description provided for @categoryFees.
+  ///
+  /// In en, this message translates to:
+  /// **'Fees'**
+  String get categoryFees;
+
+  /// No description provided for @categoryOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get categoryOther;
+
+  /// No description provided for @categoryRentMortgage.
+  ///
+  /// In en, this message translates to:
+  /// **'Rent / Mortgage'**
+  String get categoryRentMortgage;
+
+  /// No description provided for @categoryUtilities.
+  ///
+  /// In en, this message translates to:
+  /// **'Utilities'**
+  String get categoryUtilities;
+
+  /// No description provided for @categoryInsurance.
+  ///
+  /// In en, this message translates to:
+  /// **'Insurance'**
+  String get categoryInsurance;
+
+  /// No description provided for @categoryPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone'**
+  String get categoryPhone;
+
+  /// No description provided for @categoryInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get categoryInternet;
+
+  /// No description provided for @categoryTransportPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport pass'**
+  String get categoryTransportPass;
 }
 
 class _AppLocalizationsDelegate

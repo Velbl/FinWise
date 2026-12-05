@@ -2146,4 +2146,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String loanCalcExportFailed(String error) {
     return 'Error exporting Excel: $error';
   }
+
+  @override
+  String get categoryGroceries => 'Groceries';
+
+  @override
+  String get categoryDiningOut => 'Dining out';
+
+  @override
+  String get categoryTransport => 'Transport';
+
+  @override
+  String get categoryEntertainment => 'Entertainment';
+
+  @override
+  String get categoryShopping => 'Shopping';
+
+  @override
+  String get categoryHealth => 'Health';
+
+  @override
+  String get categoryTravel => 'Travel';
+
+  @override
+  String get categorySubscriptions => 'Subscriptions';
+
+  @override
+  String get categoryEducation => 'Education';
+
+  @override
+  String get categoryGifts => 'Gifts';
+
+  @override
+  String get categoryFamily => 'Family';
+
+  @override
+  String get categoryPets => 'Pets';
+
+  @override
+  String get categoryHobbies => 'Hobbies';
+
+  @override
+  String get categoryPersonalCare => 'Personal care';
+
+  @override
+  String get categoryFees => 'Fees';
+
+  @override
+  String get categoryOther => 'Other';
+
+  @override
+  String get categoryRentMortgage => 'Rent / Mortgage';
+
+  @override
+  String get categoryUtilities => 'Utilities';
+
+  @override
+  String get categoryInsurance => 'Insurance';
+
+  @override
+  String get categoryPhone => 'Phone';
+
+  @override
+  String get categoryInternet => 'Internet';
+
+  @override
+  String get categoryTransportPass => 'Transport pass';
 }

@@ -2153,4 +2153,70 @@ class AppLocalizationsSr extends AppLocalizations {
   String loanCalcExportFailed(String error) {
     return 'Greška pri izvozu Excel fajla: $error';
   }
+
+  @override
+  String get categoryGroceries => 'Namirnice';
+
+  @override
+  String get categoryDiningOut => 'Restorani';
+
+  @override
+  String get categoryTransport => 'Prevoz';
+
+  @override
+  String get categoryEntertainment => 'Zabava';
+
+  @override
+  String get categoryShopping => 'Kupovina';
+
+  @override
+  String get categoryHealth => 'Zdravlje';
+
+  @override
+  String get categoryTravel => 'Putovanja';
+
+  @override
+  String get categorySubscriptions => 'Pretplate';
+
+  @override
+  String get categoryEducation => 'Obrazovanje';
+
+  @override
+  String get categoryGifts => 'Pokloni';
+
+  @override
+  String get categoryFamily => 'Porodica';
+
+  @override
+  String get categoryPets => 'Ljubimci';
+
+  @override
+  String get categoryHobbies => 'Hobiji';
+
+  @override
+  String get categoryPersonalCare => 'Lična nega';
+
+  @override
+  String get categoryFees => 'Naknade';
+
+  @override
+  String get categoryOther => 'Ostalo';
+
+  @override
+  String get categoryRentMortgage => 'Kirija / Hipoteka';
+
+  @override
+  String get categoryUtilities => 'Komunalije';
+
+  @override
+  String get categoryInsurance => 'Osiguranje';
+
+  @override
+  String get categoryPhone => 'Telefon';
+
+  @override
+  String get categoryInternet => 'Internet';
+
+  @override
+  String get categoryTransportPass => 'Mesečna karta';
 }
