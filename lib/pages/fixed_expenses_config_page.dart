@@ -344,6 +344,8 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           _descriptions[category] = name;
           _hasChanges = true;
         });
+        // Saved at once: there is no Save step for fixed expenses.
+        await _saveExpenses();
         return null;
       },
     );
@@ -450,6 +452,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
                   _hasChanges = true;
                 });
                 Navigator.pop(context);
+                _saveExpenses();
               }
             },
             child: Text(
