@@ -46,7 +46,7 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   bool _isLoading = true;
   String? _errorMessage;
   bool _hasChanges = false;
-  SortOrder _sortOrder = SortOrder.nameAsc;
+  SortOrder _sortOrder = SortOrder.recentlyUpdated;
 
   /// Spending categories from the sheet's Settings list. When it is empty or
   /// couldn't be read, adding falls back to free text.
