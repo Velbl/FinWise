@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
+import '../utils/category_label.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/categories_service.dart';
@@ -229,7 +230,8 @@ class _CategoriesPageState extends State<CategoriesPage> {
         return Card(
           color: _card,
           child: ListTile(
-            title: Text(category, style: const TextStyle(color: Colors.white)),
+            title: Text(categoryLabel(t, category),
+                style: const TextStyle(color: Colors.white)),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -345,7 +347,7 @@ class _DeleteDialogState extends State<_DeleteDialog> {
     return AlertDialog(
       backgroundColor: const Color(0xFF1E2432),
       title: Text(
-        t.categoryDeleteTitle(widget.category),
+        t.categoryDeleteTitle(categoryLabel(t, widget.category)),
         style: const TextStyle(color: Colors.white, fontSize: 18),
       ),
       content: Column(

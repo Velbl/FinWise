@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/category_label.dart';
 import '../services/app_settings_service.dart';
 
 /// A ranked horizontal bar chart of amounts by category.
@@ -75,7 +76,8 @@ class CategoryBarChart extends StatelessWidget {
                   color: _palette[i % _palette.length],
                   label: bars[i].key == _otherKey
                       ? AppLocalizations.of(context).commonOther
-                      : bars[i].key,
+                      : categoryLabel(
+                          AppLocalizations.of(context), bars[i].key),
                   amount: bars[i].value,
                   fraction: maxValue > 0 ? bars[i].value / maxValue : 0,
                   percent: total > 0 ? bars[i].value / total : 0,

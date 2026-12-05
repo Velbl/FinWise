@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/category_label.dart';
 import '../models/spending_entry.dart';
 import '../services/app_settings_service.dart';
 import '../theme/fw_theme.dart';
@@ -39,7 +40,8 @@ class SpendingEntryTile extends StatelessWidget {
         : '';
     final name = entry.description.trim();
     final subtitleParts = <String>[
-      if (showCategory && entry.category.isNotEmpty) entry.category,
+      if (showCategory && entry.category.isNotEmpty)
+        categoryLabel(AppLocalizations.of(context), entry.category),
       if (dateText.isNotEmpty) dateText,
     ];
 
@@ -54,7 +56,7 @@ class SpendingEntryTile extends StatelessWidget {
           name.isNotEmpty
               ? name
               : (entry.category.isNotEmpty
-                  ? entry.category
+                  ? categoryLabel(AppLocalizations.of(context), entry.category)
                   : AppLocalizations.of(context).spendingExpenseFallback),
           style: const TextStyle(
             color: Colors.white,

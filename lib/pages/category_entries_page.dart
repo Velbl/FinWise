@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/category_label.dart';
 import '../models/spending_entry.dart';
 import '../services/app_settings_service.dart';
 import '../widgets/settings_button.dart';
@@ -129,7 +130,8 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
           appBar: AppBar(
             backgroundColor: const Color(0xFF1E2432),
             elevation: 0,
-            title: Text(widget.category,
+            title: Text(
+                categoryLabel(AppLocalizations.of(context), widget.category),
                 style: const TextStyle(color: Colors.white)),
             iconTheme: const IconThemeData(color: Colors.white),
             actions: [
