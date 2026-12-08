@@ -268,6 +268,12 @@ class AppLocalizationsSr extends AppLocalizations {
   String get spendingEmptyHint => 'Dodirnite + da dodate prvi trošak';
 
   @override
+  String get spendingChangeCategory => 'Promeni kategoriju';
+
+  @override
+  String get spendingCategoryChangeFailed => 'Promena kategorije nije uspela';
+
+  @override
   String spendingDeleteFailed(Object error) {
     return 'Brisanje nije uspelo: $error';
   }

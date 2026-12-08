@@ -21,6 +21,9 @@ class SpendingEntryTile extends StatelessWidget {
   /// When non-null, the row can be swiped away to delete it.
   final VoidCallback? onDelete;
 
+  /// When non-null, tapping the row calls it (used to change the category).
+  final VoidCallback? onTap;
+
   /// Hide the category line (e.g. on the per-category page where it's redundant).
   final bool showCategory;
 
@@ -29,6 +32,7 @@ class SpendingEntryTile extends StatelessWidget {
     required this.entry,
     required this.accent,
     this.onDelete,
+    this.onTap,
     this.showCategory = true,
   });
 
@@ -51,6 +55,7 @@ class SpendingEntryTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(FwRadius.medium),
       ),
       child: ListTile(
+        onTap: onTap,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
         title: Text(
           name.isNotEmpty

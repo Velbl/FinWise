@@ -98,6 +98,8 @@
   "spendingAllExpenses": "All expenses",
   "spendingEmptyTitle": "No expenses logged yet",
   "spendingEmptyHint": "Tap + to add your first expense",
+  "spendingChangeCategory": "Change category",
+  "spendingCategoryChangeFailed": "Could not change the category",
   "spendingDeleteFailed": "Could not delete entry: {error}",
   "@spendingDeleteFailed": {
     "placeholders": { "error": { "type": "Object" } }

@@ -130,11 +130,7 @@ class SpendingService {
         rowOffset: i,
       ));
     }
-    result.sort((a, b) {
-      final ad = a.date, bd = b.date;
-      if (ad == null || bd == null) return 0;
-      return bd.compareTo(ad); // newest first
-    });
+    result.sort(compareNewestFirst);
     return result;
   }
 
@@ -204,6 +200,27 @@ class SpendingService {
     final index = findLogEntry(entries, entry);
     if (index == -1) return false;
     return _clearRows(loc, [index]);
+  }
+
+  /// Move one entry to [category] by rewriting only its Category cell, after
+  /// checking that its row still holds the entry.
+  Future<bool> changeCategory(SpendingEntry entry, String category) async {
+    final loc = await _client.namedRange(SheetSchema.rangeSpendingLogTable);
+    final entries = await _entries();
+    if (loc == null || entries == null) return false;
+    final index = findLogEntry(entries, entry);
+    if (index == -1) return false;
+    final row = loc.firstDataRow1 + index;
+    return _client.writeBatch({
+      loc.a1(
+        row1: row,
+        row2: row,
+        col1: _colCategory,
+        col2: _colCategory,
+      ): [
+        [category],
+      ],
+    });
   }
 
   Future<bool> _clearRows(NamedRangeLocation loc, List<int> indexes) =>

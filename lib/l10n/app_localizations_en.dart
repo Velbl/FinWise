@@ -267,6 +267,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spendingEmptyHint => 'Tap + to add your first expense';
 
   @override
+  String get spendingChangeCategory => 'Change category';
+
+  @override
+  String get spendingCategoryChangeFailed => 'Could not change the category';
+
+  @override
   String spendingDeleteFailed(Object error) {
     return 'Could not delete entry: $error';
   }

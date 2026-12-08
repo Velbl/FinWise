@@ -98,6 +98,8 @@
   "spendingAllExpenses": "Svi troškovi",
   "spendingEmptyTitle": "Još nema unetih troškova",
   "spendingEmptyHint": "Dodirnite + da dodate prvi trošak",
+  "spendingChangeCategory": "Promeni kategoriju",
+  "spendingCategoryChangeFailed": "Promena kategorije nije uspela",
   "spendingDeleteFailed": "Brisanje nije uspelo: {error}",
   "@spendingDeleteFailed": {
     "placeholders": { "error": { "type": "Object" } }
