@@ -346,7 +346,7 @@
   "dashLoansPaid": "{percent}% paid off",
   "@dashLoansPaid": {"placeholders":{"percent":{"type":"int"}}},
   "dashPortfolio": "PORTFOLIO",
-  "dashMix": "NET WORTH MIX",
+  "dashMix": "NET WORTH",
   "dashGoals": "GOALS",
   "dashLoans": "LOANS",
   "mixSavings": "Savings",

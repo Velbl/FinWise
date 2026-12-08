@@ -1727,7 +1727,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashMix.
   ///
   /// In en, this message translates to:
-  /// **'NET WORTH MIX'**
+  /// **'NET WORTH'**
   String get dashMix;
 
   /// No description provided for @dashGoals.
