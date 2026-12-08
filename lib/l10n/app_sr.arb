@@ -306,7 +306,7 @@
   "dashLoansPaid": "{percent}% otplaćeno",
   "@dashLoansPaid": {"placeholders":{"percent":{"type":"int"}}},
   "dashPortfolio": "PORTFOLIO",
-  "dashMix": "STRUKTURA IMOVINE",
+  "dashMix": "STRUKTURA",
   "dashGoals": "CILJEVI",
   "dashLoans": "KREDITI",
   "mixSavings": "Štednja",

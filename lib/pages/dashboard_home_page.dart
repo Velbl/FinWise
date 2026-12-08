@@ -641,9 +641,13 @@ class DashboardHomePage extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 16),
           const SizedBox(width: 6),
-          Text(label,
-              style: const TextStyle(
-                  color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          Flexible(
+            child: Text(label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                    color: _muted, fontSize: 12, fontWeight: FontWeight.w600)),
+          ),
         ],
       );
 
