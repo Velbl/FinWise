@@ -963,6 +963,12 @@ class AppLocalizationsSr extends AppLocalizations {
   String get spendingDeleted => 'Unos obrisan';
 
   @override
+  String get spendingMoveToCategory => 'Prebaci u kategoriju';
+
+  @override
+  String get spendingMoveFailed => 'Kategorija nije promenjena';
+
+  @override
   String get commonUndo => 'VRATI';
 
   @override

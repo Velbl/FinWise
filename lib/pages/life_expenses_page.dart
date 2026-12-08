@@ -6,6 +6,8 @@ import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../services/domain/categories_service.dart';
+import '../theme/fw_theme.dart';
+import '../utils/category_label.dart';
 import '../widgets/add_spending_sheet.dart';
 import '../widgets/category_bar_chart.dart';
 import '../widgets/domain_summary_header.dart';
@@ -328,13 +330,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   /// to category, value to amount, and the "updated" orders to the entry date.
   List<SpendingEntry> _getSortedEntries() {
     final entries = List<SpendingEntry>.from(_entries);
-    int byDate(DateTime? a, DateTime? b) {
-      if (a == null && b == null) return 0;
-      if (a == null) return 1;
-      if (b == null) return -1;
-      return a.compareTo(b);
-    }
-
     switch (_sortOrder) {
       case SortOrder.nameAsc:
         entries.sort((a, b) =>
@@ -351,10 +346,10 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         entries.sort((a, b) => b.amount.compareTo(a.amount));
         break;
       case SortOrder.recentlyUpdated:
-        entries.sort((a, b) => byDate(b.date, a.date));
+        entries.sort(compareNewestFirst);
         break;
       case SortOrder.oldestUpdated:
-        entries.sort((a, b) => byDate(a.date, b.date));
+        entries.sort(compareOldestFirst);
         break;
     }
     return entries;
@@ -370,9 +365,74 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           accent: const Color(0xFFFF6B6B),
           entries: entries,
           onDelete: _deleteEntry,
+          onChangeCategory: _changeCategory,
         ),
       ),
     );
+  }
+
+  /// Let the user pick another category for [entry] and write it. Returns
+  /// whether the entry was moved.
+  Future<bool> _changeCategory(SpendingEntry entry) async {
+    final provider = context.read<FinanceDataProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final t = AppLocalizations.of(context);
+    final categories =
+        await _sheetsService.fetchCategories(CategoryKind.spending);
+    if (!mounted) return false;
+    final options = categories ?? _categories;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: const Color(0xFF1E2432),
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(sheetContext).size.height * 0.7),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(t.spendingMoveToCategory,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600)),
+              ),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final name in options)
+                      ListTile(
+                        title: Text(categoryLabel(t, name),
+                            style: TextStyle(
+                                color: name == entry.category
+                                    ? FwColors.accent
+                                    : Colors.white)),
+                        trailing: name == entry.category
+                            ? const Icon(Icons.check, color: FwColors.accent)
+                            : null,
+                        onTap: () => Navigator.pop(sheetContext, name),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == entry.category) return false;
+    final ok = await _sheetsService.changeSpendingEntryCategory(entry, picked);
+    if (!ok) {
+      messenger.showSnackBar(SnackBar(content: Text(t.spendingMoveFailed)));
+      return false;
+    }
+    await provider.invalidateLifeExpenses();
+    if (mounted) _loadFromProvider();
+    return true;
   }
 
   Future<void> _deleteEntry(SpendingEntry entry) async {
@@ -773,6 +833,8 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                                         const Color(0xFFFF6B6B),
                                                     onDelete: () =>
                                                         _deleteEntry(entry),
+                                                    onTap: () =>
+                                                        _changeCategory(entry),
                                                   )),
                                           ],
                                         ),

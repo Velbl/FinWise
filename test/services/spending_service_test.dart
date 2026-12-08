@@ -42,6 +42,33 @@ void main() {
     });
   });
 
+  group('entry order', () {
+    SpendingEntry at(DateTime d, int offset, [String name = 'x']) =>
+        SpendingEntry(
+            date: d,
+            category: 'c',
+            description: name,
+            amount: 1,
+            rowOffset: offset);
+
+    test('newest first, same day by row, not by name', () {
+      final list = [
+        at(day, 0, 'Apple'),
+        at(DateTime(2026, 12, 4), 1),
+        at(day, 2, 'Zebra'),
+        at(day, 1, 'Mango'),
+      ]..sort(compareNewestFirst);
+      expect(list.map((e) => e.rowOffset), [1, 2, 1, 0]);
+      expect(list[1].description, 'Zebra');
+    });
+
+    test('oldest first reverses the tie-break', () {
+      final list = [at(day, 2), at(day, 0), at(day, 1)]
+        ..sort(compareOldestFirst);
+      expect(list.map((e) => e.rowOffset), [0, 1, 2]);
+    });
+  });
+
   group('findLogEntry', () {
     test('uses the remembered row when it still matches', () {
       final rows = [row('Food', 5), row('Food', 5)];

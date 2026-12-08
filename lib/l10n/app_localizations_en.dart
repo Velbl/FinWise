@@ -957,6 +957,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spendingDeleted => 'Entry deleted';
 
   @override
+  String get spendingMoveToCategory => 'Move to category';
+
+  @override
+  String get spendingMoveFailed => 'Could not change the category';
+
+  @override
   String get commonUndo => 'UNDO';
 
   @override

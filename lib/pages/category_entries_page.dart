@@ -21,12 +21,16 @@ class CategoryEntriesPage extends StatefulWidget {
   /// Optional per-entry delete. When null, rows are read-only.
   final Future<void> Function(SpendingEntry entry)? onDelete;
 
+  /// Optional move to another category; returns whether it worked.
+  final Future<bool> Function(SpendingEntry entry)? onChangeCategory;
+
   const CategoryEntriesPage({
     super.key,
     required this.category,
     required this.accent,
     required this.entries,
     this.onDelete,
+    this.onChangeCategory,
   });
 
   @override
@@ -39,19 +43,12 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
 
   List<SpendingEntry> get _sorted {
     final list = List<SpendingEntry>.from(_entries);
-    int byDate(DateTime? a, DateTime? b) {
-      if (a == null && b == null) return 0;
-      if (a == null) return 1;
-      if (b == null) return -1;
-      return a.compareTo(b);
-    }
-
     switch (_sort) {
       case _EntrySort.newest:
-        list.sort((a, b) => byDate(b.date, a.date));
+        list.sort(compareNewestFirst);
         break;
       case _EntrySort.oldest:
-        list.sort((a, b) => byDate(a.date, b.date));
+        list.sort(compareOldestFirst);
         break;
       case _EntrySort.amountDesc:
         list.sort((a, b) => b.amount.compareTo(a.amount));
@@ -78,6 +75,15 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
     if (onDelete == null) return;
     setState(() => _entries = List.of(_entries)..remove(entry));
     await onDelete(entry);
+  }
+
+  Future<void> _changeCategory(SpendingEntry entry) async {
+    final onChange = widget.onChangeCategory;
+    if (onChange == null) return;
+    final moved = await onChange(entry);
+    if (moved && mounted) {
+      setState(() => _entries = List.of(_entries)..remove(entry));
+    }
   }
 
   void _showSortSheet() {
@@ -191,6 +197,9 @@ class _CategoryEntriesPageState extends State<CategoryEntriesPage> {
                               onDelete: widget.onDelete == null
                                   ? null
                                   : () => _delete(entry),
+                              onTap: widget.onChangeCategory == null
+                                  ? null
+                                  : () => _changeCategory(entry),
                             ),
                         ],
                       ),

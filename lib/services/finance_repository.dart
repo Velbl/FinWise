@@ -173,6 +173,11 @@ class FinanceRepository {
   Future<bool> deleteSpendingEntry(SpendingEntry entry) =>
       _spending.deleteEntry(entry);
 
+  /// Move a Spending Log entry to another category.
+  Future<bool> changeSpendingEntryCategory(
+          SpendingEntry entry, String category) =>
+      _spending.changeEntryCategory(entry, category);
+
   // -------------------------------------------------------------------
   // Categories
   // -------------------------------------------------------------------

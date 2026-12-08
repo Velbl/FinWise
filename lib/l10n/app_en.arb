@@ -329,6 +329,8 @@
   "addSpendingFailed": "Could not add spending: {error}",
   "@addSpendingFailed": {"placeholders":{"error":{"type":"String"}}},
   "spendingDeleted": "Entry deleted",
+  "spendingMoveToCategory": "Move to category",
+  "spendingMoveFailed": "Could not change the category",
   "commonUndo": "UNDO",
   "fabSpending": "Variable",
   "dashSpentThisMonth": "SPENT THIS MONTH",

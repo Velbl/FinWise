@@ -22,3 +22,32 @@ class SpendingEntry {
     required this.rowOffset,
   });
 }
+
+/// Newest first. The log stores dates without a time, so entries of the same
+/// day are ordered by their row: a later row counts as newer.
+int compareNewestFirst(SpendingEntry a, SpendingEntry b) {
+  final ad = a.date, bd = b.date;
+  if (ad != null && bd != null) {
+    final byDate = bd.compareTo(ad);
+    if (byDate != 0) return byDate;
+  } else if (ad == null && bd != null) {
+    return 1;
+  } else if (ad != null && bd == null) {
+    return -1;
+  }
+  return b.rowOffset.compareTo(a.rowOffset);
+}
+
+/// Oldest first, with the same tie-break as [compareNewestFirst] reversed.
+int compareOldestFirst(SpendingEntry a, SpendingEntry b) {
+  final ad = a.date, bd = b.date;
+  if (ad != null && bd != null) {
+    final byDate = ad.compareTo(bd);
+    if (byDate != 0) return byDate;
+  } else if (ad == null && bd != null) {
+    return 1;
+  } else if (ad != null && bd == null) {
+    return -1;
+  }
+  return a.rowOffset.compareTo(b.rowOffset);
+}

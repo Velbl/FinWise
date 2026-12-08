@@ -289,6 +289,8 @@
   "addSpendingFailed": "Trošak nije dodat: {error}",
   "@addSpendingFailed": {"placeholders":{"error":{"type":"String"}}},
   "spendingDeleted": "Unos obrisan",
+  "spendingMoveToCategory": "Prebaci u kategoriju",
+  "spendingMoveFailed": "Kategorija nije promenjena",
   "commonUndo": "VRATI",
   "fabSpending": "Promenljivi",
   "dashSpentThisMonth": "POTROŠENO OVOG MESECA",

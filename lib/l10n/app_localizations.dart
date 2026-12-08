@@ -1658,6 +1658,18 @@ abstract class AppLocalizations {
   /// **'Entry deleted'**
   String get spendingDeleted;
 
+  /// No description provided for @spendingMoveToCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to category'**
+  String get spendingMoveToCategory;
+
+  /// No description provided for @spendingMoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the category'**
+  String get spendingMoveFailed;
+
   /// No description provided for @commonUndo.
   ///
   /// In en, this message translates to:
