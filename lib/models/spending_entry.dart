@@ -22,3 +22,23 @@ class SpendingEntry {
     required this.rowOffset,
   });
 }
+
+/// Newest-first order: by date, then by position in the log. The sheet stores
+/// dates without a time, so entries of one day keep their log order (a later
+/// row was added later) instead of an arbitrary one.
+int compareNewestFirst(SpendingEntry a, SpendingEntry b) {
+  final ad = a.date, bd = b.date;
+  if (ad != null && bd != null) {
+    final byDate = bd.compareTo(ad);
+    if (byDate != 0) return byDate;
+  } else if (ad != null) {
+    return -1;
+  } else if (bd != null) {
+    return 1;
+  }
+  return b.rowOffset.compareTo(a.rowOffset);
+}
+
+/// Oldest-first: the exact reverse of [compareNewestFirst].
+int compareOldestFirst(SpendingEntry a, SpendingEntry b) =>
+    compareNewestFirst(b, a);

@@ -8,6 +8,7 @@ import '../services/app_settings_service.dart';
 import '../services/domain/categories_service.dart';
 import '../widgets/add_spending_sheet.dart';
 import '../widgets/category_bar_chart.dart';
+import '../widgets/category_picker_dialog.dart';
 import '../widgets/domain_summary_header.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/spending_entry_tile.dart';
@@ -328,13 +329,6 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
   /// to category, value to amount, and the "updated" orders to the entry date.
   List<SpendingEntry> _getSortedEntries() {
     final entries = List<SpendingEntry>.from(_entries);
-    int byDate(DateTime? a, DateTime? b) {
-      if (a == null && b == null) return 0;
-      if (a == null) return 1;
-      if (b == null) return -1;
-      return a.compareTo(b);
-    }
-
     switch (_sortOrder) {
       case SortOrder.nameAsc:
         entries.sort((a, b) =>
@@ -351,10 +345,10 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
         entries.sort((a, b) => b.amount.compareTo(a.amount));
         break;
       case SortOrder.recentlyUpdated:
-        entries.sort((a, b) => byDate(b.date, a.date));
+        entries.sort(compareNewestFirst);
         break;
       case SortOrder.oldestUpdated:
-        entries.sort((a, b) => byDate(a.date, b.date));
+        entries.sort(compareOldestFirst);
         break;
     }
     return entries;
@@ -370,9 +364,37 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
           accent: const Color(0xFFFF6B6B),
           entries: entries,
           onDelete: _deleteEntry,
+          onChangeCategory: _changeEntryCategory,
         ),
       ),
     );
+  }
+
+  /// Ask for a new category and move [entry] there. Returns true when the
+  /// entry was moved.
+  Future<bool> _changeEntryCategory(SpendingEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final provider = context.read<FinanceDataProvider>();
+    final t = AppLocalizations.of(context);
+    final target = await showCategoryPickerDialog(
+      context,
+      categories: _categories,
+      current: entry.category,
+    );
+    if (target == null || target == entry.category) return false;
+    final ok = await _sheetsService.changeSpendingEntryCategory(entry, target);
+    // Re-read either way: the sheet is the truth, and the charts follow it.
+    await provider.invalidateLifeExpenses();
+    if (mounted) _loadFromProvider();
+    if (!ok) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(t.spendingCategoryChangeFailed),
+          backgroundColor: const Color(0xFFFF6B6B),
+        ),
+      );
+    }
+    return ok;
   }
 
   Future<void> _deleteEntry(SpendingEntry entry) async {
@@ -773,6 +795,9 @@ class _LifeExpensesPageState extends State<LifeExpensesPage>
                                                         const Color(0xFFFF6B6B),
                                                     onDelete: () =>
                                                         _deleteEntry(entry),
+                                                    onTap: () =>
+                                                        _changeEntryCategory(
+                                                            entry),
                                                   )),
                                           ],
                                         ),

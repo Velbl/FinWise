@@ -81,4 +81,28 @@ void main() {
         ]),
         1);
   });
+
+  group('compareNewestFirst', () {
+    test('same-day entries keep log order, later rows first', () {
+      final list = [
+        entry('B', 1, 0),
+        entry('A', 2, 2),
+        entry('C', 3, 1),
+      ]..sort(compareNewestFirst);
+      expect(list.map((e) => e.rowOffset), [2, 1, 0]);
+      list.sort(compareOldestFirst);
+      expect(list.map((e) => e.rowOffset), [0, 1, 2]);
+    });
+
+    test('a newer day wins over a later row', () {
+      final newer = SpendingEntry(
+          date: DateTime(2026, 12, 4),
+          category: 'A',
+          description: '',
+          amount: 1,
+          rowOffset: 0);
+      final list = [entry('B', 1, 5), newer]..sort(compareNewestFirst);
+      expect(list.first, newer);
+    });
+  });
 }

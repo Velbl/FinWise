@@ -572,6 +572,18 @@ abstract class AppLocalizations {
   /// **'Tap + to add your first expense'**
   String get spendingEmptyHint;
 
+  /// No description provided for @spendingChangeCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Change category'**
+  String get spendingChangeCategory;
+
+  /// No description provided for @spendingCategoryChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the category'**
+  String get spendingCategoryChangeFailed;
+
   /// No description provided for @spendingDeleteFailed.
   ///
   /// In en, this message translates to:
