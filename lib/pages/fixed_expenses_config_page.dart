@@ -375,7 +375,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
           mainAxisSize: MainAxisSize.min,
           children: [
             _categoryAutocomplete(
-              label: AppLocalizations.of(context).commonName,
+              label: AppLocalizations.of(context).addSpendingCategory,
               initialValue: category,
               onChanged: (value) => newName = value,
             ),
