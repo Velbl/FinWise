@@ -1008,7 +1008,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get dashPortfolio => 'PORTFOLIO';
 
   @override
-  String get dashMix => 'STRUKTURA IMOVINE';
+  String get dashMix => 'KAPITAL';
 
   @override
   String get dashGoals => 'CILJEVI';
