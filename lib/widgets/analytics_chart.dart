@@ -3,6 +3,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:intl/intl.dart';
 import '../models/analytics_data.dart';
 import '../services/app_settings_service.dart';
+import '../utils/chart_range.dart';
 
 // Helper function to format numbers with euro symbol
 String _formatEuro(double number) {
@@ -57,6 +58,8 @@ class _AnalyticsChartState extends State<AnalyticsChart>
     super.dispose();
   }
 
+  ChartRange get _range => robustRange(widget.data.map((e) => e.y));
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -73,10 +76,9 @@ class _AnalyticsChartState extends State<AnalyticsChart>
             borderData: FlBorderData(show: false),
             minX: widget.data.first.x,
             maxX: widget.data.last.x,
-            minY: widget.data.map((e) => e.y).reduce((a, b) => a < b ? a : b) *
-                0.9,
-            maxY: widget.data.map((e) => e.y).reduce((a, b) => a > b ? a : b) *
-                1.1,
+            minY: _range.min,
+            maxY: _range.max,
+            clipData: const FlClipData.all(),
             lineBarsData: [
               LineChartBarData(
                 spots: widget.data
