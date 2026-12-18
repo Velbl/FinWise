@@ -22,7 +22,8 @@ void main() {
     expect(h, hasLength(rows));
     expect(
         e.first.single,
-        '=IF(\$A2="","",IF(C2>0,IF(G2<=0,0,ROUNDUP(G2/C2,0)),'
+        '=IF(\$A2="","",IF(C2>0,IF(G2<=0,0,IF(N(K2)>0,'
+        'IFERROR(ROUNDUP(NPER(K2/1200,-C2,G2),0),""),ROUNDUP(G2/C2,0))),'
         'IF(D2="","",MAX(0,DATEDIF(TODAY(),D2,"M")))))');
     expect(h.last.single,
         '=IF(\$A${rows + 1}="","",IF(C${rows + 1}>0,MIN(C${rows + 1},MAX(0,G${rows + 1})),IF(N(E${rows + 1})>0,G${rows + 1}/E${rows + 1},0)))');
@@ -32,7 +33,7 @@ void main() {
     final columns = SheetSchema.loansTable.columns;
     expect(columns[2].header, 'Installment');
     expect(columns[2].role, CellRole.input);
-    expect(columns[4].formulaTemplate, contains('ROUNDUP(G{row}/C{row},0)'));
+    expect(columns[4].formulaTemplate, contains('NPER(K{row}/1200,-C{row},'));
     expect(columns[7].formulaTemplate, contains('MIN(C{row},MAX(0,G{row}))'));
   });
 

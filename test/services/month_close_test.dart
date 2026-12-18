@@ -1,9 +1,11 @@
+import 'package:fin_wise/models/loan.dart';
 import 'package:fin_wise/services/domain/month_close.dart';
 import 'package:fin_wise/services/domain/sheet_values.dart';
 import 'package:fin_wise/utils/amount_input.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  loanAccrualTests();
   int serial(int y, int m, [int d = 1]) => dateSerial(DateTime(y, m, d));
 
   List<dynamic> netWorthRow(int y, int m,
@@ -222,5 +224,48 @@ void main() {
     expect(parseAmount('-3'), -3);
     expect(parseAmount('abc'), isNull);
     expect(parseAmount(''), isNull);
+  });
+}
+
+void loanAccrualTests() {
+  Loan loan({double? installment, double? rate, double outstanding = 100000}) =>
+      Loan(
+        id: 'l',
+        name: 'Mortgage',
+        principalAmount: 120000,
+        installment: installment,
+        interestRate: rate,
+        interestPaid: 50,
+        outstandingBalance: outstanding,
+        totalPaymentsMade: 20000,
+        monthlyPayment: installment ?? 0,
+      );
+
+  test('a month splits the installment into interest and principal', () {
+    final accruals = buildLoanAccruals([
+      loan(installment: 658, rate: 4.5),
+      loan(installment: 500),
+      loan(rate: 4.5),
+    ]);
+    expect(accruals, hasLength(1));
+    expect(accruals.single.row, 0);
+    expect(accruals.single.principalPaid, closeTo(20000 + 658 - 375, 1e-6));
+    expect(accruals.single.interestPaid, closeTo(50 + 375, 1e-6));
+  });
+
+  test('principal never exceeds what is left or goes negative', () {
+    final last =
+        loanMonthAccrual(loan(installment: 658, rate: 4.5, outstanding: 100))!;
+    expect(last.principal, 100);
+    final low = loanMonthAccrual(loan(installment: 100, rate: 4.5))!;
+    expect(low.principal, 0);
+    expect(loanMonthAccrual(loan(installment: 658, rate: 4.5, outstanding: 0)),
+        isNull);
+  });
+
+  test('months to repay follow the rate', () {
+    expect(monthsToRepay(1000, 100), 10);
+    expect(monthsToRepay(1000, 100, ratePercent: 12), 11);
+    expect(monthsToRepay(1000, 5, ratePercent: 12), 0);
   });
 }

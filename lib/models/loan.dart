@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 class Loan {
   final String id;
   final String name;
@@ -154,8 +156,46 @@ int monthsUntil(DateTime target, {DateTime? now}) {
   return months < 0 ? 0 : months;
 }
 
-/// Months needed to repay [outstanding] at [installment] a month.
-int monthsToRepay(double outstanding, double installment) {
+/// Interest of one month on [outstanding] at the bank's annual nominal
+/// [ratePercent] (monthly interest = outstanding * rate / 12).
+double monthlyInterest(double outstanding, double? ratePercent) {
+  if (outstanding <= 0 || ratePercent == null || ratePercent <= 0) return 0;
+  return outstanding * ratePercent / 1200;
+}
+
+/// Months needed to repay [outstanding] at [installment] a month, with the
+/// annual nominal [ratePercent] when known. Returns 0 when nothing is owed
+/// and [neverRepaid] when the installment doesn't cover the interest.
+int monthsToRepay(double outstanding, double installment,
+    {double? ratePercent, int neverRepaid = 0}) {
   if (outstanding <= 0 || installment <= 0) return 0;
-  return (outstanding / installment - 1e-9).ceil();
+  if (ratePercent == null || ratePercent <= 0) {
+    return (outstanding / installment - 1e-9).ceil();
+  }
+  final r = ratePercent / 1200;
+  if (installment <= outstanding * r) return neverRepaid;
+  // NPER: n = -ln(1 - r * PV / PMT) / ln(1 + r)
+  final n = -math.log(1 - r * outstanding / installment) / math.log(1 + r);
+  return (n - 1e-9).ceil();
+}
+
+/// What closing a month adds to a loan: the installment minus the month's
+/// interest is principal (at most what is left). Null when the loan has no
+/// installment or rate, or nothing is owed.
+LoanMonthSplit? loanMonthAccrual(Loan loan) {
+  final installment = loan.installment;
+  final rate = loan.interestRate;
+  if (installment == null || installment <= 0) return null;
+  if (rate == null || rate <= 0 || loan.outstandingBalance <= 0) return null;
+  final interest = monthlyInterest(loan.outstandingBalance, rate);
+  final principal =
+      (installment - interest).clamp(0.0, loan.outstandingBalance).toDouble();
+  return LoanMonthSplit(principal, interest);
+}
+
+/// One month's split of an installment.
+class LoanMonthSplit {
+  final double principal;
+  final double interest;
+  const LoanMonthSplit(this.principal, this.interest);
 }

@@ -2,6 +2,7 @@ import 'package:googleapis/sheets/v4.dart' as sheets;
 
 import '../sheet_schema.dart';
 import '../sheets_client.dart';
+import 'loans_service.dart';
 import 'month_close.dart';
 import 'sheet_values.dart';
 
@@ -57,6 +58,9 @@ class MonthCloseService {
         unformatted: true,
       ),
     ]);
+    final loans = await LoansService().fetchLoans();
+    if (loans == null)
+      return MonthClosePlan.blocked(MonthCloseBlock.unreadable);
     if (results.any((rows) => rows == null || rows.isEmpty)) {
       return MonthClosePlan.blocked(MonthCloseBlock.unreadable);
     }
@@ -71,6 +75,7 @@ class MonthCloseService {
       savings: savings,
       portfolio: portfolio,
       assets: assets,
+      loans: loans,
     );
   }
 
@@ -98,6 +103,7 @@ class MonthCloseService {
       budgetRange: SheetSchema.rangeBudgetTable,
       logRange: SheetSchema.rangeSpendingLogTable,
       netWorthFirstRow1: netWorth.firstDataRow1,
+      loansRange: SheetSchema.rangeLoansTable,
     );
     for (final block in writes) {
       final loc = await _client.namedRange(block.range);

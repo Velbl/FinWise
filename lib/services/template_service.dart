@@ -437,7 +437,8 @@ class TemplateService {
   /// Target Payoff Date (D).
   static String _loanMonthsLeft(int r) => _guarded(
       r,
-      'IF(C$r>0,IF(G$r<=0,0,ROUNDUP(G$r/C$r,0)),'
+      'IF(C$r>0,IF(G$r<=0,0,IF(N(K$r)>0,'
+      'IFERROR(ROUNDUP(NPER(K$r/1200,-C$r,G$r),0),""),ROUNDUP(G$r/C$r,0))),'
       'IF(D$r="","",MAX(0,DATEDIF(TODAY(),D$r,"M"))))');
 
   /// Monthly Payment (H): the Installment (C), at most what is still owed;

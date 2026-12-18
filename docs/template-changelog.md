@@ -14,8 +14,10 @@ Versioning: `MAJOR.MINOR.PATCH`
 ## 2026.8.0 — loans: principal and interest
 - Loans: **Total Paid** (F) is now **Principal paid** (glavnica);
   Outstanding (G) = Principal − Principal paid, as before. New optional
-  input columns **Interest paid** (J, kamata) and **Interest rate %** (K)
-  are for reference only and feed no formula, so Net Worth, Budget and the
+  input columns **Interest paid** (J, kamata) and **Interest rate %** (K,
+  annual nominal; with an Installment, Months Left (E) uses NPER and the
+  app's month close adds the interest to J and installment − interest to F)
+  only touch Months Left; Net Worth, Budget and the
   Dashboard are unchanged. `Loans_Table` now spans A:K.
 - In-place upgrade (minTemplateVersion 2026.8.0): after a backup, the F
   header is renamed (the existing values stay: the old Total Paid becomes

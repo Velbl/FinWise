@@ -344,7 +344,8 @@ class SheetSchema {
       ColumnSpec(3, 'Target Payoff Date', CellRole.input, CellFormat.date),
       ColumnSpec(4, 'Months Left', CellRole.formula, CellFormat.integer,
           formulaTemplate: '=IF(C{row}>0,IF(G{row}<=0,0,'
-              'ROUNDUP(G{row}/C{row},0)),IF(D{row}="","",'
+              'IF(N(K{row})>0,IFERROR(ROUNDUP(NPER(K{row}/1200,-C{row},'
+              'G{row}),0),""),ROUNDUP(G{row}/C{row},0))),IF(D{row}="","",'
               'MAX(0,DATEDIF(TODAY(),D{row},"M"))))'),
       // Principal paid (glavnica); renamed from Total Paid in template 2026.8.0.
       ColumnSpec(5, 'Principal paid', CellRole.input, CellFormat.currency),
@@ -355,7 +356,8 @@ class SheetSchema {
               'IF(N(E{row})>0,G{row}/E{row},0))'),
       ColumnSpec(8, 'Progress %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=IF(B{row}>0,F{row}/B{row}*100,0)'),
-      // Optional, reference only: never feed a formula (template 2026.8.0).
+      // Optional (template 2026.8.0). Interest paid is reference only; the
+      // annual nominal rate refines Months Left and the app's month close.
       ColumnSpec(9, 'Interest paid', CellRole.input, CellFormat.currency),
       ColumnSpec(10, 'Interest rate %', CellRole.input, CellFormat.percent),
     ],
