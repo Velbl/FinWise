@@ -310,7 +310,7 @@ class _MainNavigationState extends State<MainNavigation>
             ),
             _buildNavItem(
               index: _assetsIndex,
-              icon: Icons.savings,
+              icon: Icons.house,
               label: t.navAssets,
             ),
             _buildNavItem(
