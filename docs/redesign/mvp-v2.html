@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinWise redesign MVP v2 (mock data)</title>
+<style>
+:root{--bg:#141824;--card:#1e2432;--line:#2d3748;--tx:#e8ecf4;--mut:#8b95a8;--mint:#4ade9a;--red:#ff6b6b;--blue:#5ea8ff;--pur:#b084cc}
+*{box-sizing:border-box}body{margin:0;background:#0b0e16;color:var(--tx);font:14px system-ui,sans-serif;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;padding:20px}
+.side{max-width:380px}.side h1{font-size:18px;margin:0 0 8px}.side p,.side li{color:var(--mut);line-height:1.45}
+.phone{width:380px;height:760px;background:var(--bg);border:8px solid #000;border-radius:34px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.screen{flex:1;overflow:auto;padding:16px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0;font-size:11px;cursor:pointer}
+nav button.on{color:var(--mint)}nav i{display:block;font-style:normal;font-size:18px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}.tap{cursor:pointer}.tap:hover{background:#252d3f}
+h3{font-size:12px;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.big{font-size:28px;font-weight:700}.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.g{color:var(--mint)}.r{color:var(--red)}.b{color:var(--blue)}.p{color:var(--pur)}.m{color:var(--mut)}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:7px;border-radius:8px;cursor:pointer}.seg button.on{background:var(--line);color:var(--tx)}
+.tag{font-size:11px;padding:2px 7px;border-radius:8px;background:var(--line);color:var(--mut)}
+.hist{display:flex;gap:6px;align-items:flex-end;height:54px;margin-top:10px}.hist div{flex:1;border-radius:3px 3px 0 0}.hist span{display:block;text-align:center;font-size:10px;color:var(--mut);margin-top:2px}
+.fab{position:absolute;right:18px;bottom:78px;width:50px;height:50px;border-radius:25px;background:var(--mint);color:#06291a;border:0;font-size:26px;cursor:pointer}
+.sheet{position:absolute;inset:0;background:#000a;display:flex;align-items:flex-end}.sheet>div{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px}
+.btn{background:var(--mint);color:#06291a;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;margin:4px 6px 0 0}.btn.d{background:var(--red);color:#2a0808}.btn.x{background:var(--line);color:var(--tx)}
+label{display:block;color:var(--mut);font-size:12px;margin-top:8px}
+input,select{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:7px;width:100%}
+</style></head><body>
+<div class="side">
+<h1>FinWise redesign: MVP v2</h1>
+<p>Static mock, fake data, nothing touches a sheet. Same look as the current app; only the tab set changes.</p>
+<ul>
+<li><b>Incomes</b> and <b>Outcomes</b> share one layout: summary + 6-month history, segmented list, tap for Edit/Delete, + button.</li>
+<li><b>Assets</b> follows the Portfolio page: paid, value now, gain/loss. Tap a card: Update value, Add purchase, Delete.</li>
+<li><b>Home</b>: "Close month" lists income lines: recurring kept, one-off cleared; Variable cleared, Fixed and Loans kept.</li>
+<li><b>Portfolio</b>: unchanged (placeholder).</li>
+</ul></div>
+<div class="phone"><div class="screen" id="s"></div><nav id="nav"></nav><div id="ov"></div></div>
+<script>
+const eur=n=>(n<0?'−':'')+'€'+Math.abs(Math.round(n)).toLocaleString('en');
+const pct=(a,b)=>b?((a-b)/b*100).toFixed(1)+'%':'–';
+const sum=a=>a.reduce((x,y)=>x+y.a,0);
+const cls=n=>n>=0?'g':'r';
+const S={tab:'home',seg:{in:'Recurring',out:'Variable'},closed:false,
+ hist:{in:[4150,4150,4950,4150,4150,4150],out:[3100,2950,3300,3000,3150,3050]},
+ in:[{n:'Salary',t:'Recurring',a:3200},{n:'Freelance',t:'Recurring',a:600},{n:'Garage rent',t:'Recurring',a:150},{n:'Bonus',t:'One-off',a:800}],
+ out:[{n:'Groceries',t:'Variable',a:64},{n:'Fuel',t:'Variable',a:52},{n:'Restaurant',t:'Variable',a:41},{n:'Utilities',t:'Fixed',a:180},{n:'Phone',t:'Fixed',a:25},{n:'Car loan',t:'Loans',a:310},{n:'Mortgage',t:'Loans',a:720}],
+ assets:[{n:'Apartment',paid:140000,v:165000,link:'Mortgage'},{n:'Car',paid:12000,v:9000},{n:'Gold',paid:2000,v:2600}],
+ debt:104000,savings:14200,portfolio:22800};
+const assetsV=()=>S.assets.reduce((x,y)=>x+y.v,0), assetsP=()=>S.assets.reduce((x,y)=>x+y.paid,0);
+const nw=()=>S.savings+S.portfolio+assetsV()-S.debt;
+const inM=()=>sum(S.in), outM=()=>sum(S.out);
+function hist(k,col){const h=S.hist[k].concat([k=='in'?inM():outM()]),mx=Math.max(...h);
+ return `<div class="hist">${h.map((v,i)=>`<div><div style="height:${v/mx*44}px;background:${i==h.length-1?col:'var(--line)'}"></div><span>${['Jul','Aug','Sep','Oct','Nov','Dec'][i]||'Now'}</span></div>`).join('')}</div>`}
+function seg(k,o){return `<div class="seg">${o.map(x=>`<button class="${S.seg[k]==x?'on':''}" onclick="S.seg['${k}']='${x}';R()">${x}</button>`).join('')}</div>`}
+function list(k,types,col,label){
+ const t=S.seg[k],L=S[k].map((x,i)=>[x,i]).filter(([x])=>x.t==t);
+ const rec=S[k].filter(x=>x.t==types[0]);
+ return `<div class="card"><h3>${label} this month</h3><div class="big ${col}">${eur(k=='in'?inM():outM())}</div>
+ <div class="m">${types.map(y=>y+' '+eur(sum(S[k].filter(x=>x.t==y)))).join(' · ')} · ${new Set(S[k].map(x=>x.n)).size} sources</div>${hist(k,col=='g'?'var(--mint)':'var(--red)')}</div>
+ ${seg(k,types)}<div class="card">${L.map(([x,i])=>`<div class="row tap" onclick="act('${k}',${i})"><span>${x.n}</span><b class="${col}">${eur(x.a)}</b></div>`).join('')||'<span class="m">Nothing here</span>'}</div>
+ <button class="fab" onclick="form('${k}',-1)">+</button>`}
+const V={
+ home(){const l=inM()-outM();return `<h3>Net worth</h3><div class="big">${eur(nw())}</div><div class="m" style="margin-bottom:12px">Savings + Portfolio + Assets − Loans</div>
+ <div class="card"><h3>This month</h3><div class="row"><span>Incomes</span><b class="g">${eur(inM())}</b></div><div class="row"><span>Outcomes</span><b class="r">${eur(outM())}</b></div><div class="row"><span>Left</span><b class="${cls(l)}">${eur(l)}</b></div>
+ <button class="btn" onclick="S.closed?0:closeM()">${S.closed?'Month closed ✓':'Close month'}</button></div>
+ <div class="card tap" onclick="go('assets')"><h3>Assets</h3><div class="row"><span>Gain / loss</span><b class="${cls(assetsV()-assetsP())}">${eur(assetsV()-assetsP())}</b></div></div>
+ <div class="card"><h3>Plan (Budget: settings, not a tab)</h3>Savings 20% · Investments 15%</div>`},
+ in(){return list('in',['Recurring','One-off'],'g','Income')},
+ out(){return list('out',['Variable','Fixed','Loans'],'r','Outcome')},
+ assets(){const p=assetsP(),v=assetsV();return `<div class="card"><h3>Assets</h3><div class="big b">${eur(v)}</div>
+ <div class="row"><span>Paid</span><b>${eur(p)}</b></div><div class="row"><span>Gain / loss</span><b class="${cls(v-p)}">${eur(v-p)} (${pct(v,p)})</b></div></div>
+ ${S.assets.map((a,i)=>`<div class="card tap" onclick="act('assets',${i})"><div class="row"><b>${a.n}${a.link?' <span class="tag">🔗 '+a.link+'</span>':''}</b><b>${eur(a.v)}</b></div>
+ <div class="row"><span class="m">Paid ${eur(a.paid)}</span><b class="${cls(a.v-a.paid)}">${pct(a.v,a.paid)}</b></div></div>`).join('')}
+ <button class="fab" onclick="form('assets',-1)">+</button>`},
+ port(){return `<div class="card"><h3>Portfolio</h3><div class="big p">${eur(S.portfolio)}</div><p class="m">Unchanged: FIFO ledger, IBKR import, tax report, Projection.</p></div>`}};
+function go(t){S.tab=t;R()}
+function close_(){document.getElementById('ov').innerHTML=''}
+function act(k,i){const x=S[k][i];document.getElementById('ov').innerHTML=`<div class="sheet"><div><h3>${x.n}</h3>
+ <button class="btn" onclick="form('${k}',${i})">${k=='assets'?'Update value':'Edit'}</button>
+ ${k=='assets'?`<button class="btn x" onclick="form('buy',${i})">Add purchase</button>`:''}
+ <button class="btn d" onclick="S['${k}'].splice(${i},1);close_();R()">Delete</button><button class="btn x" onclick="close_()">Cancel</button></div></div>`}
+function form(k,i){const A=k=='assets',B=k=='buy',kk=B?'assets':k,x=i>=0?S[kk][i]:{n:'',a:100,t:S.seg[kk]||'',paid:0,v:0};
+ const types=kk=='in'?['Recurring','One-off']:['Variable','Fixed','Loans'];
+ document.getElementById('ov').innerHTML=`<div class="sheet"><div><h3>${B?'Add purchase':i<0?'New':'Edit'}</h3>
+ ${B?`<label>Amount paid<input id="f1" type="number" value="1000"></label>`:A?`<label>Name<input id="f0" value="${x.n}"></label><label>Paid<input id="f1" type="number" value="${x.paid}"></label><label>Value now<input id="f2" type="number" value="${x.v}"></label>`
+ :`<label>Name<input id="f0" value="${x.n}"></label><label>Amount<input id="f1" type="number" value="${x.a}"></label><label>Type<select id="f3">${types.map(t=>`<option ${t==x.t?'selected':''}>${t}</option>`).join('')}</select></label>`}
+ <button class="btn" onclick="save('${k}',${i})">Save</button><button class="btn x" onclick="close_()">Cancel</button></div></div>`}
+function save(k,i){const g=id=>document.getElementById(id),n=k=='buy'?'assets':k;
+ if(k=='buy'){S.assets[i].paid+=+g('f1').value||0;S.assets[i].v+=+g('f1').value||0}
+ else if(k=='assets'){const o={n:g('f0').value||'Asset',paid:+g('f1').value||0,v:+g('f2').value||0};i<0?S.assets.push(o):Object.assign(S.assets[i],o)}
+ else{const o={n:g('f0').value||'Item',a:+g('f1').value||0,t:g('f3').value};i<0?S[k].push(o):Object.assign(S[k][i],o)}
+ close_();R()}
+function closeM(){S.hist.in.shift();S.hist.in.push(inM());S.hist.out.shift();S.hist.out.push(outM());
+ S.in=S.in.filter(x=>x.t=='Recurring');S.out=S.out.filter(x=>x.t!='Variable');S.closed=true;R()}
+const T=[['in','Incomes','⬇'],['out','Outcomes','⬆'],['home','Home','⌂'],['assets','Assets','🏠'],['port','Portfolio','📈']];
+function R(){document.getElementById('s').innerHTML=V[S.tab]();
+ document.getElementById('nav').innerHTML=T.map(t=>`<button class="${t[0]==S.tab?'on':''}" onclick="go('${t[0]}')"><i>${t[2]}</i>${t[1]}</button>`).join('')}
+R();
+</script></body></html>
