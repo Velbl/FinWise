@@ -6,7 +6,8 @@ import 'sheet_values.dart';
 /// v2026.3 Loans sheet access (named range `Loans_Table`).
 ///
 /// Input columns: A Name, B Principal, C Installment (optional), D Target
-/// Payoff Date, F Total Paid. E/G/H/I are seeded formulas (months left,
+/// Payoff Date, F Principal paid, J Interest paid and K Interest rate % (both
+/// optional, reference only). E/G/H/I are seeded formulas (months left,
 /// outstanding, monthly payment, progress %); an installment in C drives E
 /// and H, otherwise the date in D does. All inputs live on the [Loan]
 /// model, so updates rewrite the whole input surface with blank padding.
@@ -41,6 +42,8 @@ class LoansService {
         targetDate: asDate(cellAt(row, 3)),
         monthsLeft: asInt(cellAt(row, 4)),
         totalPaymentsMade: asDouble(cellAt(row, 5)) ?? 0.0,
+        interestPaid: _positive(asDouble(cellAt(row, 9))),
+        interestRate: _positive(asDouble(cellAt(row, 10))),
         outstandingBalance: asDouble(cellAt(row, 6)) ?? 0.0,
         monthlyPayment: asDouble(cellAt(row, 7)) ?? 0.0,
         completedFromExcel: asDouble(cellAt(row, 8)),
@@ -65,9 +68,14 @@ class LoansService {
     final paidBlock = <List<Object?>>[
       for (final loan in loans) [loan.totalPaymentsMade],
     ];
+    final interestBlock = <List<Object?>>[
+      for (final loan in loans)
+        [loan.interestPaid ?? '', loan.interestRate ?? ''],
+    ];
     while (inputBlock.length < loc.dataRowCount) {
       inputBlock.add(['', '', '', '']);
       paidBlock.add(['']);
+      interestBlock.add(['', '']);
     }
 
     final lastRow = loc.firstDataRow1 + inputBlock.length - 1;
@@ -76,6 +84,8 @@ class LoansService {
           inputBlock,
       loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 5, col2: 5):
           paidBlock,
+      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 9, col2: 10):
+          interestBlock,
     });
   }
 

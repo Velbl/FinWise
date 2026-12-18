@@ -137,7 +137,7 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.7.0';
+  static const String minTemplateVersion = '2026.8.0';
 
   /// First template with the live open month (the large in-place upgrade).
   static const String liveMonthTemplateVersion = '2026.6.0';
@@ -346,7 +346,8 @@ class SheetSchema {
           formulaTemplate: '=IF(C{row}>0,IF(G{row}<=0,0,'
               'ROUNDUP(G{row}/C{row},0)),IF(D{row}="","",'
               'MAX(0,DATEDIF(TODAY(),D{row},"M"))))'),
-      ColumnSpec(5, 'Total Paid', CellRole.input, CellFormat.currency),
+      // Principal paid (glavnica); renamed from Total Paid in template 2026.8.0.
+      ColumnSpec(5, 'Principal paid', CellRole.input, CellFormat.currency),
       ColumnSpec(6, 'Outstanding', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=B{row}-F{row}'),
       ColumnSpec(7, 'Monthly Payment', CellRole.formula, CellFormat.currency,
@@ -354,6 +355,9 @@ class SheetSchema {
               'IF(N(E{row})>0,G{row}/E{row},0))'),
       ColumnSpec(8, 'Progress %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=IF(B{row}>0,F{row}/B{row}*100,0)'),
+      // Optional, reference only: never feed a formula (template 2026.8.0).
+      ColumnSpec(9, 'Interest paid', CellRole.input, CellFormat.currency),
+      ColumnSpec(10, 'Interest rate %', CellRole.input, CellFormat.percent),
     ],
   );
 

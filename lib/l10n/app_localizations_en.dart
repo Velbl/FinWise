@@ -1288,10 +1288,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loanPrincipalHint => 'Original loan amount';
 
   @override
-  String get loanTotalPaid => 'Total Paid';
+  String get loanTotalPaid => 'Principal paid';
 
   @override
-  String get loanTotalPaidHint => 'Amount paid so far (update monthly)';
+  String get loanInterestPaid => 'Interest paid (optional)';
+
+  @override
+  String get loanInterestRate => 'Interest rate % (optional)';
+
+  @override
+  String get fixedLoansHeader => 'Loans (included in Loan payments)';
+
+  @override
+  String get loanTotalPaidHint => 'Principal repaid so far (update monthly)';
 
   @override
   String get loanPaymentAmount => 'Payment Amount';
@@ -1740,7 +1749,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String detailTotalPaidAmt(String amount) {
-    return 'Total Paid: $amount';
+    return 'Principal paid: $amount';
   }
 
   @override

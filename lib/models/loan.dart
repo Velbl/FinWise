@@ -10,7 +10,15 @@ class Loan {
   /// term comes from the target date.
   final double? installment;
   final double outstandingBalance; // From Excel (calculated)
-  final double totalPaymentsMade; // Editable - main column user updates monthly
+  /// Principal paid so far (glavnica, Loans!F). Editable; the user updates it
+  /// monthly. Outstanding = principal - principal paid.
+  final double totalPaymentsMade;
+
+  /// Optional interest paid so far (kamata, Loans!J). Reference only.
+  final double? interestPaid;
+
+  /// Optional interest rate in percent (Loans!K). Reference only.
+  final double? interestRate;
   final double?
       completedFromExcel; // From Excel "Completed" column (percentage)
 
@@ -24,6 +32,8 @@ class Loan {
     this.installment,
     required this.outstandingBalance,
     required this.totalPaymentsMade,
+    this.interestPaid,
+    this.interestRate,
     this.completedFromExcel,
   });
 
@@ -73,6 +83,8 @@ class Loan {
       installment: (map['installment'] as num?)?.toDouble(),
       outstandingBalance: (map['outstandingBalance'] as num).toDouble(),
       totalPaymentsMade: (map['totalPaymentsMade'] as num).toDouble(),
+      interestPaid: (map['interestPaid'] as num?)?.toDouble(),
+      interestRate: (map['interestRate'] as num?)?.toDouble(),
       completedFromExcel: map['completedFromExcel'] != null
           ? (map['completedFromExcel'] as num).toDouble()
           : null,
@@ -90,6 +102,8 @@ class Loan {
       'installment': installment,
       'outstandingBalance': outstandingBalance,
       'totalPaymentsMade': totalPaymentsMade,
+      'interestPaid': interestPaid,
+      'interestRate': interestRate,
       'completedFromExcel': completedFromExcel,
     };
   }
@@ -108,6 +122,10 @@ class Loan {
     bool clearInstallment = false,
     double? outstandingBalance,
     double? totalPaymentsMade,
+    double? interestPaid,
+    bool clearInterestPaid = false,
+    double? interestRate,
+    bool clearInterestRate = false,
     double? completedFromExcel,
   }) {
     return Loan(
@@ -120,6 +138,10 @@ class Loan {
       installment: clearInstallment ? null : installment ?? this.installment,
       outstandingBalance: outstandingBalance ?? this.outstandingBalance,
       totalPaymentsMade: totalPaymentsMade ?? this.totalPaymentsMade,
+      interestPaid:
+          clearInterestPaid ? null : interestPaid ?? this.interestPaid,
+      interestRate:
+          clearInterestRate ? null : interestRate ?? this.interestRate,
       completedFromExcel: completedFromExcel ?? this.completedFromExcel,
     );
   }

@@ -1294,10 +1294,19 @@ class AppLocalizationsSr extends AppLocalizations {
   String get loanPrincipalHint => 'Prvobitni iznos kredita';
 
   @override
-  String get loanTotalPaid => 'Ukupno plaćeno';
+  String get loanTotalPaid => 'Plaćena glavnica';
 
   @override
-  String get loanTotalPaidHint => 'Dosad plaćeni iznos (ažurirajte mesečno)';
+  String get loanInterestPaid => 'Plaćena kamata (opciono)';
+
+  @override
+  String get loanInterestRate => 'Kamatna stopa % (opciono)';
+
+  @override
+  String get fixedLoansHeader => 'Krediti (uključeni u Rate kredita)';
+
+  @override
+  String get loanTotalPaidHint => 'Dosad vraćena glavnica (ažurirajte mesečno)';
 
   @override
   String get loanPaymentAmount => 'Iznos uplate';
@@ -1746,7 +1755,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String detailTotalPaidAmt(String amount) {
-    return 'Ukupno plaćeno: $amount';
+    return 'Plaćena glavnica: $amount';
   }
 
   @override

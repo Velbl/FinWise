@@ -11,6 +11,21 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.8.0 — loans: principal and interest
+- Loans: **Total Paid** (F) is now **Principal paid** (glavnica);
+  Outstanding (G) = Principal − Principal paid, as before. New optional
+  input columns **Interest paid** (J, kamata) and **Interest rate %** (K)
+  are for reference only and feed no formula, so Net Worth, Budget and the
+  Dashboard are unchanged. `Loans_Table` now spans A:K.
+- In-place upgrade (minTemplateVersion 2026.8.0): after a backup, the F
+  header is renamed (the existing values stay: the old Total Paid becomes
+  Principal paid), J/K headers are added and formatted, and the
+  `Loans_Table` named range is widened to A:K. Repeatable. Sheets older
+  than 2026.7.0 run the earlier steps first, in the same pass.
+- The Fixed segment of the app lists each loan with its monthly payment as
+  read-only lines; they are not added to the total, which already includes
+  the "Loan payments (auto)" row.
+
 ## 2026.7.0 — loan installment, fixed locale
 - Loans: column C is the **Installment** (a fixed monthly payment, currency)
   instead of Interest Rate %. With an installment, Months Left (E) =

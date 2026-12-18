@@ -90,6 +90,14 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     final totalPaidController = TextEditingController(
       text: settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2),
     );
+    final interestPaidController = TextEditingController(
+      text: _loan.interestPaid == null
+          ? ''
+          : settings.convertFromEur(_loan.interestPaid!).toStringAsFixed(2),
+    );
+    final interestRateController = TextEditingController(
+      text: _loan.interestRate?.toString() ?? '',
+    );
     var term = LoanTerm(
       installment: _loan.installment,
       targetDate: _loan.installment == null ? _loan.targetDate : null,
@@ -214,6 +222,31 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: interestPaidController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).loanInterestPaid,
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    prefixText: '${_getCurrencySymbol()} ',
+                    prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: interestRateController,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: AppLocalizations.of(context).loanInterestRate,
+                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                    suffixText: '%',
+                  ),
+                ),
               ],
             ),
           ),
@@ -228,6 +261,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
             TextButton(
               onPressed: () async {
                 final name = nameController.text.trim();
+                final interestPaid = parseAmount(interestPaidController.text);
+                final interestRate = parseAmount(interestRateController.text);
                 final principal = parseAmount(principalController.text);
                 final totalPaid = parseAmount(totalPaidController.text);
 
@@ -250,6 +285,16 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       installment: term.installment,
                       clearInstallment: term.installment == null,
                       totalPaymentsMade: totalPaidInEur,
+                      interestPaid: interestPaid != null && interestPaid > 0
+                          ? settings.convertToEur(interestPaid)
+                          : null,
+                      clearInterestPaid:
+                          interestPaid == null || interestPaid <= 0,
+                      interestRate: interestRate != null && interestRate > 0
+                          ? interestRate
+                          : null,
+                      clearInterestRate:
+                          interestRate == null || interestRate <= 0,
                     );
                   });
 

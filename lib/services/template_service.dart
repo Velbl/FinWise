@@ -42,7 +42,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.7.0';
+  static const String templateVersion = '2026.8.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -488,6 +488,72 @@ class TemplateService {
         ),
         _formulaColumn(SheetSchema.loans, 4, loanRows, _loanMonthsLeft),
         _formulaColumn(SheetSchema.loans, 7, loanRows, _loanPayment),
+      ];
+
+  // =====================================================================
+  // Template 2026.8.0: loans with principal and interest
+  // =====================================================================
+
+  /// Formats the new Interest paid (J) and Interest rate % (K) columns and
+  /// widens `Loans_Table` to A:K. Repeatable.
+  List<sheets.Request> loanInterestRequests(sheets.Spreadsheet meta) {
+    final loansId = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.loans)
+        .properties!
+        .sheetId!;
+    final named = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
+      (nr) => nr.name == SheetSchema.rangeLoansTable,
+      orElse: sheets.NamedRange.new,
+    );
+    return [
+      _cellFormat(
+        _range(loansId, r1: 2, r2: loanRows + 1, c1: 9, c2: 9),
+        numberPattern: _pattern(CellFormat.currency),
+      ),
+      _cellFormat(
+        _range(loansId, r1: 2, r2: loanRows + 1, c1: 10, c2: 10),
+        numberPattern: _pattern(CellFormat.percent),
+      ),
+      if (named.namedRangeId != null &&
+          named.range != null &&
+          (named.range!.endColumnIndex ?? 0) < 11)
+        sheets.Request(
+          updateNamedRange: sheets.UpdateNamedRangeRequest(
+            namedRange: sheets.NamedRange(
+              namedRangeId: named.namedRangeId,
+              name: SheetSchema.rangeLoansTable,
+              range: sheets.GridRange(
+                sheetId: named.range!.sheetId,
+                startRowIndex: named.range!.startRowIndex,
+                endRowIndex: named.range!.endRowIndex,
+                startColumnIndex: 0,
+                endColumnIndex: 11,
+              ),
+            ),
+            fields: 'range',
+          ),
+        ),
+    ];
+  }
+
+  /// Renames F (Total Paid → Principal paid; its values stay) and adds the
+  /// J/K headers.
+  List<sheets.ValueRange> loanInterestValues() => [
+        sheets.ValueRange(
+          range: "'${SheetSchema.loans}'!F1",
+          values: [
+            [SheetSchema.loansTable.columns[5].header],
+          ],
+        ),
+        sheets.ValueRange(
+          range: "'${SheetSchema.loans}'!J1:K1",
+          values: [
+            [
+              SheetSchema.loansTable.columns[9].header,
+              SheetSchema.loansTable.columns[10].header,
+            ],
+          ],
+        ),
       ];
 
   List<sheets.ValueRange> _portfolioValues() {

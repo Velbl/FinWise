@@ -132,6 +132,24 @@ class SheetUpgradeService {
     notes.add('Loans: the interest rate column is now the monthly '
         'installment; the old interest rates were removed.');
 
+    // 2026.8.0: Total Paid becomes Principal paid (values stay); optional
+    // Interest paid and Interest rate % columns are added.
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: template.loanInterestRequests(meta),
+      ),
+      id,
+    );
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'RAW',
+        data: template.loanInterestValues(),
+      ),
+      id,
+    );
+    notes.add('Loans: Total Paid is now Principal paid; Interest paid and '
+        'Interest rate % columns were added.');
+
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'RAW',

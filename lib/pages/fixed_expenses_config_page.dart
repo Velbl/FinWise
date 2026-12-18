@@ -95,10 +95,60 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
 
   /// Category breakdown above the list; scrolls with it. Tap a category to
   /// drill into it (F3).
+  /// One read-only line per loan (name, monthly payment). Nothing is copied
+  /// to the sheet and the lines are not added to the totals: they are already
+  /// counted once in the "Loan payments (auto)" row.
+  Widget _loanLines() {
+    final loans = (context.watch<FinanceDataProvider>().loans ?? const [])
+        .where((l) => l.monthlyPayment > 0)
+        .toList();
+    if (loans.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            AppLocalizations.of(context).fixedLoansHeader,
+            style: const TextStyle(
+              color: Color(0xFF9CA3AF),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          for (final loan in loans)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      loan.name,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Color(0xFF9CA3AF), fontSize: 14),
+                    ),
+                  ),
+                  Text(
+                    _formatNumber(loan.monthlyPayment),
+                    style:
+                        const TextStyle(color: Color(0xFF9CA3AF), fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _listHeader() => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CategoryBarChart(data: _expenses, onCategoryTap: _openCategory),
+          _loanLines(),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
             child: Text(
@@ -139,6 +189,7 @@ class _FixedExpensesConfigPageState extends State<FixedExpensesConfigPage>
     _provider = context.read<FinanceDataProvider>()
       ..addListener(_onProviderChanged);
     _loadCategories();
+    _provider.loadLoans();
     // Load from Provider cache (data already preloaded)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadFromProvider();

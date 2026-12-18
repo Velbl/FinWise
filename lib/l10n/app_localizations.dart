@@ -2267,13 +2267,31 @@ abstract class AppLocalizations {
   /// No description provided for @loanTotalPaid.
   ///
   /// In en, this message translates to:
-  /// **'Total Paid'**
+  /// **'Principal paid'**
   String get loanTotalPaid;
+
+  /// No description provided for @loanInterestPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest paid (optional)'**
+  String get loanInterestPaid;
+
+  /// No description provided for @loanInterestRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest rate % (optional)'**
+  String get loanInterestRate;
+
+  /// No description provided for @fixedLoansHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans (included in Loan payments)'**
+  String get fixedLoansHeader;
 
   /// No description provided for @loanTotalPaidHint.
   ///
   /// In en, this message translates to:
-  /// **'Amount paid so far (update monthly)'**
+  /// **'Principal repaid so far (update monthly)'**
   String get loanTotalPaidHint;
 
   /// No description provided for @loanPaymentAmount.
@@ -3083,7 +3101,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailTotalPaidAmt.
   ///
   /// In en, this message translates to:
-  /// **'Total Paid: {amount}'**
+  /// **'Principal paid: {amount}'**
   String detailTotalPaidAmt(String amount);
 
   /// No description provided for @detailDeleteConfirm.
