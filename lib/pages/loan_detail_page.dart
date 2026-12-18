@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:provider/provider.dart';
+import '../utils/month_date.dart';
 import 'package:intl/intl.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
@@ -779,7 +780,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
   /// The payoff month: the date the user set, or (with an installment)
   /// this month plus the months the sheet computed.
   String _payoffLabel() {
-    final fmt = DateFormat.yMMM(Localizations.localeOf(context).toString());
+    final fmt =
+        DateFormat.yMMM(dateLocale(Localizations.localeOf(context).toString()));
     if (_loan.targetDate != null) {
       return fmt.format(_loan.targetDate!);
     }

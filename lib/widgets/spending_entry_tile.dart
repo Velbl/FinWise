@@ -1,3 +1,4 @@
+import '../utils/month_date.dart';
 import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
@@ -39,7 +40,8 @@ class SpendingEntryTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dateText = entry.date != null
-        ? DateFormat.yMMMd(Localizations.localeOf(context).toString())
+        ? DateFormat.yMMMd(
+                dateLocale(Localizations.localeOf(context).toString()))
             .format(entry.date!)
         : '';
     final name = entry.description.trim();

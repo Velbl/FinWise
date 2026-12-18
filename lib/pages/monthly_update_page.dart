@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/month_date.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -188,7 +189,8 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
   }
 
   String _label(DateTime month) =>
-      DateFormat.yMMM(Localizations.localeOf(context).toString()).format(month);
+      DateFormat.yMMM(dateLocale(Localizations.localeOf(context).toString()))
+          .format(month);
 
   String _blockText(AppLocalizations t, MonthCloseBlock block, String detail) {
     switch (block) {

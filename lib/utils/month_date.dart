@@ -20,4 +20,9 @@ DateTime dateFromMonths(int months) {
 /// A compact "Mon YYYY" label, e.g. "Mar 2027". Pass the app [locale]
 /// (`Localizations.localeOf(context).toString()`) to get localized month names.
 String monthYearLabel(DateTime date, [String? locale]) =>
-    DateFormat.yMMM(locale).format(date);
+    DateFormat.yMMM(dateLocale(locale)).format(date);
+
+/// The locale to format dates with. Serbian uses the Latin script in the app
+/// (intl's plain `sr` is Cyrillic), so `sr` maps to `sr_Latn`.
+String? dateLocale(String? locale) =>
+    (locale == 'sr' || locale == 'sr_RS') ? 'sr_Latn' : locale;
