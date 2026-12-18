@@ -66,8 +66,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     setState(() => _savingIncome = true);
     final inEur = AppSettingsService().convertToEur(entered);
     final provider = context.read<FinanceDataProvider>();
-    final ok = await _repo.setMonthlyIncome(inEur);
-    // The settings cell may be written even when the budget sync fails.
+    final ok = await _repo.setRecurringIncome('Income', inEur);
+    // The entry may be written even when the budget sync fails.
     await provider.invalidateIncome();
     if (!mounted) return;
     setState(() {

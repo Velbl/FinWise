@@ -1,5 +1,6 @@
 import '../models/compounding_data.dart';
 import '../models/goal.dart';
+import '../models/income_entry.dart';
 import '../models/loan.dart';
 import '../models/networth_data.dart';
 import '../models/portfolio_data.dart';
@@ -8,6 +9,7 @@ import 'domain/budget_service.dart';
 import 'domain/categories_service.dart';
 import 'domain/fixed_expenses_service.dart';
 import 'domain/goals_service.dart';
+import 'domain/incomes_service.dart';
 import 'domain/ledger.dart';
 import 'domain/loans_service.dart';
 import 'domain/month_close.dart';
@@ -41,6 +43,7 @@ class FinanceRepository {
   final MonthCloseService _monthClose = MonthCloseService();
   final BudgetService _budget = BudgetService();
   final SpendingService _spending = SpendingService();
+  final IncomesService _incomes = IncomesService();
   final CategoriesService _categories = CategoriesService();
   final FixedExpensesService _fixedExpenses = FixedExpensesService();
   final GoalsService _goals = GoalsService();
@@ -97,24 +100,53 @@ class FinanceRepository {
 
   Future<double?> fetchLatestIncome() => _netWorth.fetchLatestIncome();
 
-  /// Income every new month starts with (Settings); null when unreadable.
-  Future<double?> fetchMonthlyIncome() => _netWorth.fetchMonthlyIncome();
+  /// The Incomes table: recurring sources and one-offs. The open month's
+  /// income is a formula over it; after every write the budget's income cell
+  /// follows, so its percent formulas compute against the new income.
+  Future<List<IncomeEntry>?> fetchIncomeEntries() => _incomes.fetchEntries();
 
-  /// Change the configured income; the open month moves by the difference.
-  Future<bool> setMonthlyIncome(double newValue) async {
-    final open = await _netWorth.setMonthlyIncome(newValue);
-    if (open == null) return false;
-    return _budget.syncIncome(open);
+  Future<bool> addIncome({
+    required String source,
+    required double amount,
+    DateTime? date,
+  }) async {
+    final ok = await _incomes.add(source: source, amount: amount, date: date);
+    return ok && await _syncBudgetIncome();
   }
 
-  /// Change the open month's income only.
-  Future<bool> updateLatestIncome(double newValue) async {
-    final updated = await _netWorth.updateLatestIncome(newValue);
-    if (updated) {
-      // Keep the budget's percent formulas computing against the new income.
-      await _budget.syncIncome(newValue);
+  Future<bool> updateIncome(
+    IncomeEntry entry, {
+    required String source,
+    required double amount,
+    DateTime? date,
+  }) async {
+    final ok = await _incomes.update(entry,
+        source: source, amount: amount, date: date);
+    return ok && await _syncBudgetIncome();
+  }
+
+  /// Set the amount of the recurring source called [source], adding it when
+  /// it doesn't exist (used where the user types "my monthly income").
+  Future<bool> setRecurringIncome(String source, double amount) async {
+    final entries = await _incomes.fetchEntries();
+    if (entries == null) return false;
+    for (final entry in entries) {
+      if (entry.isRecurring && entry.source == source) {
+        return updateIncome(entry, source: source, amount: amount);
+      }
     }
-    return updated;
+    return addIncome(source: source, amount: amount);
+  }
+
+  Future<bool> deleteIncome(IncomeEntry entry) async {
+    final ok = await _incomes.delete(entry);
+    return ok && await _syncBudgetIncome();
+  }
+
+  Future<bool> _syncBudgetIncome() async {
+    final open = await _netWorth.fetchLatestIncome();
+    if (open == null) return false;
+    return _budget.syncIncome(open);
   }
 
   Future<Map<String, dynamic>?> fetchCurrentMonthPlan() =>

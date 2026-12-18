@@ -20,7 +20,7 @@ class MonthCloseService {
     SheetSchema.rangeNetWorthTable,
     SheetSchema.rangeBudgetTable,
     SheetSchema.rangeSpendingLogTable,
-    SheetSchema.rangeSettingsMonthlyIncome,
+    SheetSchema.rangeIncomesTable,
   ];
 
   Future<MonthClosePlan> plan({
@@ -47,14 +47,11 @@ class MonthCloseService {
         '${colLetter(locations[2].startCol + 3)}',
         unformatted: true,
       ),
-      // With its label, so an empty income still reads as a row.
+      // The whole columns, like the log: the live formulas count them.
       _client.read(
-        incomeLoc.a1(
-          row1: incomeLoc.startRow + 1,
-          row2: incomeLoc.startRow + 1,
-          col1: -1,
-          col2: 0,
-        ),
+        "'${incomeLoc.sheetTitle}'!"
+        '${colLetter(incomeLoc.startCol)}${incomeLoc.startRow + 1}:'
+        '${colLetter(incomeLoc.startCol + 2)}',
         unformatted: true,
       ),
     ]);
@@ -68,7 +65,7 @@ class MonthCloseService {
       netWorth: results[0]!.skip(1).toList(),
       budget: results[1]!.skip(1).toList(),
       log: results[2]!.skip(1).toList(),
-      monthlyIncome: asDouble(cellAt(results[3]!.first, 1)) ?? 0,
+      incomes: results[3]!.skip(1).toList(),
       netWorthCapacity: locations[0].dataRowCount,
       budgetCapacity: locations[1].dataRowCount,
       now: DateTime.now(),
@@ -104,6 +101,7 @@ class MonthCloseService {
       logRange: SheetSchema.rangeSpendingLogTable,
       netWorthFirstRow1: netWorth.firstDataRow1,
       loansRange: SheetSchema.rangeLoansTable,
+      incomesRange: SheetSchema.rangeIncomesTable,
     );
     for (final block in writes) {
       final loc = await _client.namedRange(block.range);

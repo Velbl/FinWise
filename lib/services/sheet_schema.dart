@@ -137,7 +137,7 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.10.0';
+  static const String minTemplateVersion = '2026.11.0';
 
   /// First template with the live open month (the large in-place upgrade).
   static const String liveMonthTemplateVersion = '2026.6.0';
@@ -173,6 +173,7 @@ class SheetSchema {
   static const String budget = 'Budget';
   static const String fixedExpenses = 'Fixed Expenses';
   static const String spendingLog = 'Spending Log';
+  static const String incomes = 'Incomes';
   static const String goals = 'Goals';
   static const String loans = 'Loans';
   static const String portfolio = 'Portfolio';
@@ -188,6 +189,7 @@ class SheetSchema {
     settings,
     netWorth,
     budget,
+    incomes,
     fixedExpenses,
     spendingLog,
     goals,
@@ -206,6 +208,7 @@ class SheetSchema {
   static const String rangeBudgetTable = 'Budget_Table';
   static const String rangeFixedExpensesTable = 'FixedExpenses_Table';
   static const String rangeFixedExpensesTotal = 'FixedExpenses_Total';
+  static const String rangeIncomesTable = 'Incomes_Table';
   static const String rangeSpendingLogTable = 'SpendingLog_Table';
   static const String rangeSpendingLogMonthTotal = 'SpendingLog_MonthTotal';
   static const String rangeGoalsTable = 'Goals_Table';
@@ -220,6 +223,9 @@ class SheetSchema {
   static const String rangeSettingsExpenseCategories =
       'Settings_ExpenseCategories';
   static const String rangeSettingsFixedCategories = 'Settings_FixedCategories';
+
+  /// Legacy (before template 2026.11.0): the monthly income cell, replaced by
+  /// the Incomes table. Only the in-place upgrade still reads it.
   static const String rangeSettingsMonthlyIncome = 'Settings_MonthlyIncome';
   static const String rangeSettingsOpeningSavings = 'Settings_OpeningSavings';
   static const String rangeAppSchemaVersion = 'App_SchemaVersion';
@@ -277,6 +283,24 @@ class SheetSchema {
           formulaTemplate: '=100-C{row}-E{row}-G{row}'),
       ColumnSpec(9, 'Variable', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=B{row}*I{row}/100'),
+    ],
+  );
+
+  /// Incomes: recurring sources (empty Date) and one-off entries (dated).
+  /// The open month's income is the recurring sum plus that month's one-offs;
+  /// closing the month clears its one-offs and keeps the recurring rows.
+  static const TableSpec incomesTable = TableSpec(
+    namedRange: rangeIncomesTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      // Empty = recurring every month; a date = one-off in that month.
+      ColumnSpec(0, 'Date', CellRole.input, CellFormat.date),
+      ColumnSpec(1, 'Source', CellRole.input, CellFormat.text),
+      ColumnSpec(2, 'Amount', CellRole.input, CellFormat.currency),
+      ColumnSpec(3, 'Type', CellRole.formula, CellFormat.text,
+          formulaTemplate:
+              '=IF(C{row}="","",IF(A{row}="","Recurring","One-off"))'),
     ],
   );
 
@@ -539,6 +563,7 @@ class SheetSchema {
     settings: SheetSpec(title: settings),
     netWorth: SheetSpec(title: netWorth, tables: [netWorthTable]),
     budget: SheetSpec(title: budget, tables: [budgetTable]),
+    incomes: SheetSpec(title: incomes, tables: [incomesTable]),
     fixedExpenses:
         SheetSpec(title: fixedExpenses, tables: [fixedExpensesTable]),
     spendingLog: SheetSpec(title: spendingLog, tables: [spendingLogTable]),

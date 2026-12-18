@@ -77,8 +77,16 @@ class MonthClosePlan {
   final double variable;
   final double loans;
 
-  /// Income configured for the next month.
+  /// Income of the next month: the recurring sources plus its one-offs.
   final double nextIncome;
+
+  /// Incomes after the cleanup: rows of [Date, Source, Amount] as read, from
+  /// the first data row down. The closing month's one-offs are gone.
+  final List<List<Object>> keptIncomes;
+
+  /// Rows the Incomes table occupied before the cleanup (all get rewritten).
+  final int incomeRows;
+  final int deletedIncomes;
 
   /// Budget row to add, or null when the next month already has one.
   final int? budgetIndex;
@@ -121,6 +129,9 @@ class MonthClosePlan {
     required this.deletedEntries,
     required this.undatedEntries,
     required this.olderEntries,
+    this.keptIncomes = const [],
+    this.incomeRows = 0,
+    this.deletedIncomes = 0,
     this.loanAccruals = const [],
   })  : blocked = null,
         detail = '';
@@ -137,6 +148,9 @@ class MonthClosePlan {
         variable = 0,
         loans = 0,
         nextIncome = 0,
+        keptIncomes = const [],
+        incomeRows = 0,
+        deletedIncomes = 0,
         budgetIndex = null,
         budgetPercents = const [],
         keptEntries = const [],
@@ -164,18 +178,57 @@ class MonthClosePlan {
         near(fixed, other.fixed) &&
         near(variable, other.variable) &&
         deletedEntries == other.deletedEntries &&
+        deletedIncomes == other.deletedIncomes &&
+        near(nextIncome, other.nextIncome) &&
         keptEntries.length == other.keptEntries.length &&
         loanAccruals.length == other.loanAccruals.length;
   }
 }
 
-/// [netWorth], [budget] and [log] are data rows read unformatted. The
-/// overrides replace the sheet's value of the closing month.
+class IncomesCleanup {
+  final List<List<Object>> kept;
+  final int rows;
+  final int deleted;
+  final double nextIncome;
+  const IncomesCleanup(this.kept, this.rows, this.deleted, this.nextIncome);
+}
+
+/// Recurring sources (no date) and one-offs of the Incomes table, cleaned up
+/// for closing [month]: that month's one-offs are removed; everything else,
+/// including entries of other months, stays.
+IncomesCleanup planIncomes(List<List<dynamic>> incomes, DateTime month) {
+  final next = nextMonth(month);
+  var deleted = 0;
+  var lastUsed = 0;
+  var nextIncome = 0.0;
+  final kept = <List<Object>>[];
+  for (var i = 0; i < incomes.length; i++) {
+    final cells = [for (var c = 0; c < 3; c++) cellAt(incomes[i], c)];
+    if (cells.every(isBlank)) continue;
+    lastUsed = i + 1;
+    final amount = asDouble(cells[2]) ?? 0;
+    if (isBlank(cells[0])) {
+      nextIncome += amount; // recurring
+    } else {
+      final date = asDate(cells[0]);
+      if (date != null && sameMonth(date, month)) {
+        deleted++;
+        continue;
+      }
+      if (date != null && sameMonth(date, next)) nextIncome += amount;
+    }
+    kept.add([for (final cell in cells) (cell as Object?) ?? '']);
+  }
+  return IncomesCleanup(kept, lastUsed, deleted, nextIncome);
+}
+
+/// [netWorth], [budget], [log] and [incomes] are data rows read unformatted.
+/// The overrides replace the sheet's value of the closing month.
 MonthClosePlan buildMonthClosePlan({
   required List<List<dynamic>> netWorth,
   required List<List<dynamic>> budget,
   required List<List<dynamic>> log,
-  required double monthlyIncome,
+  required List<List<dynamic>> incomes,
   required int netWorthCapacity,
   required int budgetCapacity,
   required DateTime now,
@@ -195,6 +248,7 @@ MonthClosePlan buildMonthClosePlan({
     );
   }
   final next = nextMonth(month);
+  final incomePlan = planIncomes(incomes, month);
   if (now.isBefore(next)) {
     return MonthClosePlan.blocked(MonthCloseBlock.inProgress, month: month);
   }
@@ -275,7 +329,10 @@ MonthClosePlan buildMonthClosePlan({
     fixed: value(row, 5),
     variable: variable,
     loans: value(row, 8),
-    nextIncome: monthlyIncome,
+    nextIncome: incomePlan.nextIncome,
+    keptIncomes: incomePlan.kept,
+    incomeRows: incomePlan.rows,
+    deletedIncomes: incomePlan.deleted,
     budgetIndex: hasNextBudget ? null : budgetRows.length,
     budgetPercents: [
       for (final col in const [2, 4])
@@ -311,6 +368,7 @@ List<CellBlock> monthCloseWrites(
   required String logRange,
   required int netWorthFirstRow1,
   String? loansRange,
+  String? incomesRange,
 }) {
   final newIndex = plan.index + 1;
   final newRow1 = netWorthFirstRow1 + newIndex;
@@ -335,8 +393,7 @@ List<CellBlock> monthCloseWrites(
     CellBlock(netWorthRange, newIndex, 0, [
       [
         month,
-        ...LiveMonth.inputs(newRow1,
-            income: plan.nextIncome, assets: plan.assets),
+        ...LiveMonth.inputs(newRow1, assets: plan.assets),
       ],
     ]),
     CellBlock(netWorthRange, newIndex, 8, const [
@@ -360,6 +417,19 @@ List<CellBlock> monthCloseWrites(
           [a.interestPaid],
         ]),
       ],
+    // Incomes: the closing month's one-offs go, the recurring rows stay.
+    if (incomesRange != null && plan.incomeRows > 0)
+      CellBlock(
+          incomesRange,
+          0,
+          0,
+          [
+            for (var i = 0; i < plan.incomeRows; i++)
+              i < plan.keptIncomes.length
+                  ? plan.keptIncomes[i]
+                  : const ['', '', ''],
+          ],
+          literal: true),
     if (plan.logRows > 0)
       CellBlock(
           logRange,
