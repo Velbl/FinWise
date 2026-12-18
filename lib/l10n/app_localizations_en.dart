@@ -1060,7 +1060,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projActual => 'Actual';
 
   @override
-  String get loanTermLabel => 'Repayment term';
+  String get loanTermLabel => 'Repayment term: choose one option';
+
+  @override
+  String get loanOptionOfferTitle => 'Option A: I know the installment';
+
+  @override
+  String get loanOptionOfferHint =>
+      'From the bank\'s offer. The installment stays as you enter it.';
+
+  @override
+  String get loanOptionDateTitle => 'Option B: I must repay by a date';
+
+  @override
+  String get loanOptionDateHint =>
+      'The app calculates the monthly installment for you.';
+
+  @override
+  String loanOptionDateResult(String amount) {
+    return 'Monthly installment: $amount';
+  }
+
+  @override
+  String get loanOptionSavingTitle => 'Option C: I set aside a fixed amount';
+
+  @override
+  String get loanOptionSavingHint =>
+      'No interest. The payoff date is calculated from the amount.';
+
+  @override
+  String loanSavingPreview(int months, String date) {
+    return 'Paid off in $months months · $date';
+  }
 
   @override
   String get loanTermInstallment => 'Installment';
@@ -1288,10 +1319,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loanPrincipalHint => 'Original loan amount';
 
   @override
-  String get loanTotalPaid => 'Total Paid';
+  String get loanTotalPaid => 'Principal paid';
 
   @override
-  String get loanTotalPaidHint => 'Amount paid so far (update monthly)';
+  String get loanInterestPaid => 'Interest paid (optional)';
+
+  @override
+  String get loanInterestRate => 'Interest rate % (optional)';
+
+  @override
+  String get loanStartDate => 'Loan start month (optional)';
+
+  @override
+  String get loanStartDateHint =>
+      'Fills in principal and interest paid so far. You can still edit them.';
+
+  @override
+  String get loanSummaryInterestPaid => 'Interest paid';
+
+  @override
+  String get loanPayoffDate => 'Payoff date';
+
+  @override
+  String get fixedLoansHeader => 'Loans (included in Loan payments)';
+
+  @override
+  String get loanTotalPaidHint => 'Principal repaid so far (update monthly)';
 
   @override
   String get loanPaymentAmount => 'Payment Amount';
@@ -1740,7 +1793,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String detailTotalPaidAmt(String amount) {
-    return 'Total Paid: $amount';
+    return 'Principal paid: $amount';
   }
 
   @override

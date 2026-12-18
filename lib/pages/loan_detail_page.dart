@@ -10,6 +10,7 @@ import '../l10n/app_localizations.dart';
 import '../models/loan.dart';
 import '../utils/amount_input.dart';
 import '../widgets/detail_action_bar.dart';
+import '../widgets/loan_start_date_field.dart';
 import '../widgets/loan_term_fields.dart';
 import '../widgets/loan_what_if_card.dart';
 import '../widgets/settings_button.dart';
@@ -91,10 +92,52 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     final totalPaidController = TextEditingController(
       text: settings.convertFromEur(_loan.totalPaymentsMade).toStringAsFixed(2),
     );
+    final interestPaidController = TextEditingController(
+      text: _loan.interestPaid == null
+          ? ''
+          : settings.convertFromEur(_loan.interestPaid!).toStringAsFixed(2),
+    );
+    final interestRateController = TextEditingController(
+      text: _loan.interestRate?.toString() ?? '',
+    );
     var term = LoanTerm(
       installment: _loan.installment,
+      months: _loan.termMonths,
       targetDate: _loan.installment == null ? _loan.targetDate : null,
     );
+    DateTime? startDate = _loan.startDate;
+
+    // Fills the paid fields from the start month; they stay editable.
+    void estimatePaid() {
+      final start = startDate;
+      final pay = term.installment;
+      if (start == null || pay == null) return;
+      final typed = parseAmount(principalController.text);
+      final principalEur =
+          typed != null && typed > 0 ? settings.convertToEur(typed) : null;
+      if (principalEur == null) return;
+      final isOffer = term.mode == LoanTermMode.offer;
+      final entered = parseAmount(interestRateController.text);
+      final months = term.months;
+      final rate = !isOffer
+          ? null
+          : entered != null && entered > 0
+              ? entered
+              : months != null
+                  ? impliedAnnualRate(principalEur, pay, months)
+                  : null;
+      final estimate = estimateLoanPaid(
+        principal: principalEur,
+        installment: pay,
+        ratePercent: rate,
+        start: start,
+      );
+      totalPaidController.text =
+          settings.convertFromEur(estimate.principal).toStringAsFixed(2);
+      interestPaidController.text = isOffer
+          ? settings.convertFromEur(estimate.interest).toStringAsFixed(2)
+          : '';
+    }
 
     showDialog(
       context: context,
@@ -190,8 +233,19 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 LoanTermFields(
                   initial: _loan,
                   outstanding: _loan.outstandingBalance,
-                  onChanged: (value) => term = value,
+                  onChanged: (value) => setDialogState(() => term = value),
                 ),
+                if (term.mode == LoanTermMode.offer ||
+                    term.mode == LoanTermMode.saving) ...[
+                  const SizedBox(height: 16),
+                  LoanStartDateField(
+                    value: startDate,
+                    onChanged: (value) => setDialogState(() {
+                      startDate = value;
+                      estimatePaid();
+                    }),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   controller: totalPaidController,
@@ -215,6 +269,33 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     ),
                   ),
                 ),
+                if (term.mode == LoanTermMode.offer) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: interestPaidController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).loanInterestPaid,
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      prefixText: '${_getCurrencySymbol()} ',
+                      prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: interestRateController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).loanInterestRate,
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      suffixText: '%',
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -229,6 +310,12 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
             TextButton(
               onPressed: () async {
                 final name = nameController.text.trim();
+                // Interest applies to option A only.
+                final isOffer = term.mode == LoanTermMode.offer;
+                final interestPaid =
+                    isOffer ? parseAmount(interestPaidController.text) : null;
+                final interestRate =
+                    isOffer ? parseAmount(interestRateController.text) : null;
                 final principal = parseAmount(principalController.text);
                 final totalPaid = parseAmount(totalPaidController.text);
 
@@ -250,7 +337,23 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       clearTargetDate: term.targetDate == null,
                       installment: term.installment,
                       clearInstallment: term.installment == null,
+                      termMonths: term.months,
+                      clearTermMonths: term.months == null,
+                      startDate:
+                          term.mode == LoanTermMode.endDate ? null : startDate,
+                      clearStartDate: term.mode == LoanTermMode.endDate ||
+                          startDate == null,
                       totalPaymentsMade: totalPaidInEur,
+                      interestPaid: interestPaid != null && interestPaid > 0
+                          ? settings.convertToEur(interestPaid)
+                          : null,
+                      clearInterestPaid:
+                          interestPaid == null || interestPaid <= 0,
+                      interestRate: interestRate != null && interestRate > 0
+                          ? interestRate
+                          : null,
+                      clearInterestRate:
+                          interestRate == null || interestRate <= 0,
                     );
                   });
 
@@ -722,6 +825,24 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           ),
                           Expanded(
                             child: _buildInfoColumn(
+                              AppLocalizations.of(context).loanTotalPaid,
+                              _formatNumber(_loan.totalPaymentsMade),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildInfoColumn(
+                              AppLocalizations.of(context)
+                                  .loanSummaryInterestPaid,
+                              _formatNumber(_loan.interestPaid ?? 0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _buildInfoColumn(
                               AppLocalizations.of(context).loanMonthlyPayment,
                               _formatNumber(_loan.monthlyPayment),
                             ),
@@ -733,7 +854,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              AppLocalizations.of(context).goalTargetDate,
+                              AppLocalizations.of(context).loanPayoffDate,
                               _payoffLabel(),
                             ),
                           ),
@@ -741,25 +862,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                             child: _buildInfoColumn(
                               AppLocalizations.of(context).goalMonthsLeft,
                               '${_loan.monthsUntilTarget}',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildInfoColumn(
-                              AppLocalizations.of(context).loanTermInstallment,
-                              _loan.installment != null
-                                  ? _formatNumber(_loan.installment!)
-                                  : AppLocalizations.of(context).loanFromDate,
-                            ),
-                          ),
-                          Expanded(
-                            child: _buildInfoColumn(
-                              AppLocalizations.of(context).loanTotalPaid,
-                              _formatNumber(_loan.totalPaymentsMade),
                             ),
                           ),
                         ],

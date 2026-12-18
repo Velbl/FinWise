@@ -11,6 +11,44 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.10.0 — loans: start date
+- Loans: new optional input column **Start date** (M). It feeds no formula:
+  the app uses it to estimate Principal paid (F) and Interest paid (J) from
+  the installments since that month; both stay editable. `Loans_Table` now
+  spans A:M.
+- In-place upgrade (minTemplateVersion 2026.10.0): the M header and date
+  format, the widened named range (and grid, if narrower). Repeatable.
+
+## 2026.9.0 — loans: term in months
+- Loans: new optional input column **Term (months)** (L). A loan is given
+  either by the bank's offer (**Installment** C + **Term (months)** L; the
+  installment stays as entered) or by a **Target Payoff Date** (D; the
+  monthly payment is calculated). Never both.
+- Months Left (E) uses `NPER` at the Interest rate % (K) when set, else at
+  the rate implied by C, L and Principal (`RATE(L,-C,B)`). The month close
+  splits the installment into interest (J) and principal (F) with the same
+  rate. `Loans_Table` now spans A:L.
+- In-place upgrade (minTemplateVersion 2026.9.0): the L header and format,
+  the widened named range and the Months Left formula are written; the
+  steps are repeatable and the earlier ones run first.
+
+## 2026.8.0 — loans: principal and interest
+- Loans: **Total Paid** (F) is now **Principal paid** (glavnica);
+  Outstanding (G) = Principal − Principal paid, as before. New optional
+  input columns **Interest paid** (J, kamata) and **Interest rate %** (K,
+  annual nominal; with an Installment, Months Left (E) uses NPER and the
+  app's month close adds the interest to J and installment − interest to F)
+  only touch Months Left; Net Worth, Budget and the
+  Dashboard are unchanged. `Loans_Table` now spans A:K.
+- In-place upgrade (minTemplateVersion 2026.8.0): after a backup, the F
+  header is renamed (the existing values stay: the old Total Paid becomes
+  Principal paid), J/K headers are added and formatted, and the
+  `Loans_Table` named range is widened to A:K. Repeatable. Sheets older
+  than 2026.7.0 run the earlier steps first, in the same pass.
+- The Fixed segment of the app lists each loan with its monthly payment as
+  read-only lines; they are not added to the total, which already includes
+  the "Loan payments (auto)" row.
+
 ## 2026.7.0 — loan installment, fixed locale
 - Loans: column C is the **Installment** (a fixed monthly payment, currency)
   instead of Interest Rate %. With an installment, Months Left (E) =

@@ -1835,8 +1835,56 @@ abstract class AppLocalizations {
   /// No description provided for @loanTermLabel.
   ///
   /// In en, this message translates to:
-  /// **'Repayment term'**
+  /// **'Repayment term: choose one option'**
   String get loanTermLabel;
+
+  /// No description provided for @loanOptionOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Option A: I know the installment'**
+  String get loanOptionOfferTitle;
+
+  /// No description provided for @loanOptionOfferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the bank\'s offer. The installment stays as you enter it.'**
+  String get loanOptionOfferHint;
+
+  /// No description provided for @loanOptionDateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Option B: I must repay by a date'**
+  String get loanOptionDateTitle;
+
+  /// No description provided for @loanOptionDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app calculates the monthly installment for you.'**
+  String get loanOptionDateHint;
+
+  /// No description provided for @loanOptionDateResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly installment: {amount}'**
+  String loanOptionDateResult(String amount);
+
+  /// No description provided for @loanOptionSavingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Option C: I set aside a fixed amount'**
+  String get loanOptionSavingTitle;
+
+  /// No description provided for @loanOptionSavingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No interest. The payoff date is calculated from the amount.'**
+  String get loanOptionSavingHint;
+
+  /// No description provided for @loanSavingPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid off in {months} months · {date}'**
+  String loanSavingPreview(int months, String date);
 
   /// No description provided for @loanTermInstallment.
   ///
@@ -2267,13 +2315,55 @@ abstract class AppLocalizations {
   /// No description provided for @loanTotalPaid.
   ///
   /// In en, this message translates to:
-  /// **'Total Paid'**
+  /// **'Principal paid'**
   String get loanTotalPaid;
+
+  /// No description provided for @loanInterestPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest paid (optional)'**
+  String get loanInterestPaid;
+
+  /// No description provided for @loanInterestRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest rate % (optional)'**
+  String get loanInterestRate;
+
+  /// No description provided for @loanStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan start month (optional)'**
+  String get loanStartDate;
+
+  /// No description provided for @loanStartDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills in principal and interest paid so far. You can still edit them.'**
+  String get loanStartDateHint;
+
+  /// No description provided for @loanSummaryInterestPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest paid'**
+  String get loanSummaryInterestPaid;
+
+  /// No description provided for @loanPayoffDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payoff date'**
+  String get loanPayoffDate;
+
+  /// No description provided for @fixedLoansHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Loans (included in Loan payments)'**
+  String get fixedLoansHeader;
 
   /// No description provided for @loanTotalPaidHint.
   ///
   /// In en, this message translates to:
-  /// **'Amount paid so far (update monthly)'**
+  /// **'Principal repaid so far (update monthly)'**
   String get loanTotalPaidHint;
 
   /// No description provided for @loanPaymentAmount.
@@ -3083,7 +3173,7 @@ abstract class AppLocalizations {
   /// No description provided for @detailTotalPaidAmt.
   ///
   /// In en, this message translates to:
-  /// **'Total Paid: {amount}'**
+  /// **'Principal paid: {amount}'**
   String detailTotalPaidAmt(String amount);
 
   /// No description provided for @detailDeleteConfirm.

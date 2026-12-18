@@ -1,3 +1,4 @@
+import '../../models/loan.dart';
 import 'live_month.dart';
 import 'sheet_values.dart';
 
@@ -27,6 +28,31 @@ enum MonthCloseBlock {
 
   /// Google Sheets rejected the update; nothing was changed.
   writeFailed,
+}
+
+/// New principal and interest paid of one loan after a month close. [row] is
+/// the zero-based data row in the Loans table.
+class LoanAccrual {
+  final int row;
+  final double principalPaid;
+  final double interestPaid;
+  const LoanAccrual(this.row, this.principalPaid, this.interestPaid);
+}
+
+/// Accruals for the loans that have an installment and a rate (see
+/// [loanMonthAccrual]). Overpayments and corrections stay manual edits.
+List<LoanAccrual> buildLoanAccruals(List<Loan> loans) {
+  final result = <LoanAccrual>[];
+  for (var i = 0; i < loans.length; i++) {
+    final accrual = loanMonthAccrual(loans[i]);
+    if (accrual == null) continue;
+    result.add(LoanAccrual(
+      i,
+      loans[i].totalPaymentsMade + accrual.principal,
+      (loans[i].interestPaid ?? 0) + accrual.interest,
+    ));
+  }
+  return result;
 }
 
 /// Everything closing the open month writes, computed without any API call.
@@ -69,6 +95,9 @@ class MonthClosePlan {
   final int logRows;
   final int deletedEntries;
 
+  /// Loans whose principal and interest paid grow with this close.
+  final List<LoanAccrual> loanAccruals;
+
   /// Kept entries that need the user's attention.
   final int undatedEntries;
   final int olderEntries;
@@ -92,6 +121,7 @@ class MonthClosePlan {
     required this.deletedEntries,
     required this.undatedEntries,
     required this.olderEntries,
+    this.loanAccruals = const [],
   })  : blocked = null,
         detail = '';
 
@@ -113,7 +143,8 @@ class MonthClosePlan {
         logRows = 0,
         deletedEntries = 0,
         undatedEntries = 0,
-        olderEntries = 0;
+        olderEntries = 0,
+        loanAccruals = const [];
 
   DateTime get next => nextMonth(month);
 
@@ -133,7 +164,8 @@ class MonthClosePlan {
         near(fixed, other.fixed) &&
         near(variable, other.variable) &&
         deletedEntries == other.deletedEntries &&
-        keptEntries.length == other.keptEntries.length;
+        keptEntries.length == other.keptEntries.length &&
+        loanAccruals.length == other.loanAccruals.length;
   }
 }
 
@@ -150,6 +182,7 @@ MonthClosePlan buildMonthClosePlan({
   double? savings,
   double? portfolio,
   double? assets,
+  List<Loan> loans = const [],
 }) {
   final months = netWorth.take(firstFreeIndex(netWorth)).toList();
   if (months.isEmpty) return MonthClosePlan.blocked(MonthCloseBlock.noMonth);
@@ -253,6 +286,7 @@ MonthClosePlan buildMonthClosePlan({
     deletedEntries: deleted,
     undatedEntries: undated,
     olderEntries: older,
+    loanAccruals: buildLoanAccruals(loans),
   );
 }
 
@@ -276,6 +310,7 @@ List<CellBlock> monthCloseWrites(
   required String budgetRange,
   required String logRange,
   required int netWorthFirstRow1,
+  String? loansRange,
 }) {
   final newIndex = plan.index + 1;
   final newRow1 = netWorthFirstRow1 + newIndex;
@@ -315,6 +350,16 @@ List<CellBlock> monthCloseWrites(
         [plan.budgetPercents[1]],
       ]),
     ],
+    // Loans: principal and interest paid grow by this month's split.
+    if (loansRange != null)
+      for (final a in plan.loanAccruals) ...[
+        CellBlock(loansRange, a.row, 5, [
+          [a.principalPaid],
+        ]),
+        CellBlock(loansRange, a.row, 9, [
+          [a.interestPaid],
+        ]),
+      ],
     if (plan.logRows > 0)
       CellBlock(
           logRange,

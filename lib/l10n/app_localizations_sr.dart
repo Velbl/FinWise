@@ -1066,7 +1066,37 @@ class AppLocalizationsSr extends AppLocalizations {
   String get projActual => 'Ostvareno';
 
   @override
-  String get loanTermLabel => 'Rok otplate';
+  String get loanTermLabel => 'Rok otplate: izaberite jednu opciju';
+
+  @override
+  String get loanOptionOfferTitle => 'Opcija A: znam mesečnu ratu';
+
+  @override
+  String get loanOptionOfferHint =>
+      'Iz ponude banke. Rata ostaje onakva kakvu unesete.';
+
+  @override
+  String get loanOptionDateTitle => 'Opcija B: moram da vratim do datuma';
+
+  @override
+  String get loanOptionDateHint => 'Aplikacija sama izračunava mesečnu ratu.';
+
+  @override
+  String loanOptionDateResult(String amount) {
+    return 'Mesečna rata: $amount';
+  }
+
+  @override
+  String get loanOptionSavingTitle => 'Opcija C: odvajam fiksan iznos mesečno';
+
+  @override
+  String get loanOptionSavingHint =>
+      'Bez kamate. Datum otplate se izračunava iz iznosa.';
+
+  @override
+  String loanSavingPreview(int months, String date) {
+    return 'Otplaćeno za $months meseci · $date';
+  }
 
   @override
   String get loanTermInstallment => 'Rata';
@@ -1294,10 +1324,32 @@ class AppLocalizationsSr extends AppLocalizations {
   String get loanPrincipalHint => 'Prvobitni iznos kredita';
 
   @override
-  String get loanTotalPaid => 'Ukupno plaćeno';
+  String get loanTotalPaid => 'Plaćena glavnica';
 
   @override
-  String get loanTotalPaidHint => 'Dosad plaćeni iznos (ažurirajte mesečno)';
+  String get loanInterestPaid => 'Plaćena kamata (opciono)';
+
+  @override
+  String get loanInterestRate => 'Kamatna stopa % (opciono)';
+
+  @override
+  String get loanStartDate => 'Mesec početka kredita (opciono)';
+
+  @override
+  String get loanStartDateHint =>
+      'Popunjava plaćenu glavnicu i kamatu do sada. Možeš ih i dalje menjati.';
+
+  @override
+  String get loanSummaryInterestPaid => 'Plaćena kamata';
+
+  @override
+  String get loanPayoffDate => 'Datum otplate';
+
+  @override
+  String get fixedLoansHeader => 'Krediti (uključeni u Rate kredita)';
+
+  @override
+  String get loanTotalPaidHint => 'Dosad vraćena glavnica (ažurirajte mesečno)';
 
   @override
   String get loanPaymentAmount => 'Iznos uplate';
@@ -1746,7 +1798,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String detailTotalPaidAmt(String amount) {
-    return 'Ukupno plaćeno: $amount';
+    return 'Plaćena glavnica: $amount';
   }
 
   @override
