@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import '../services/finance_repository.dart';
 import '../models/networth_data.dart';
 import '../models/goal.dart';
+import '../models/asset.dart';
 import '../models/loan.dart';
 import '../models/portfolio_data.dart';
 import '../models/spending_entry.dart';
@@ -35,6 +36,7 @@ class FinanceDataProvider with ChangeNotifier {
   static const _kLifeExpenses = 'lifeExpenses';
   static const _kFixedExpenses = 'fixedExpenses';
   static const _kGoals = 'goals';
+  static const _kAssets = 'assets';
   static const _kLoans = 'loans';
   static const _kPortfolio = 'portfolio';
   static const _kInvestmentHistory = 'investmentHistory';
@@ -110,6 +112,10 @@ class FinanceDataProvider with ChangeNotifier {
   List<Goal>? _goals;
   DateTime? _goalsTimestamp;
 
+  // Assets
+  List<Asset>? _assets;
+  DateTime? _assetsTimestamp;
+
   // Loans
   List<Loan>? _loans;
   DateTime? _loansTimestamp;
@@ -145,6 +151,8 @@ class FinanceDataProvider with ChangeNotifier {
       _fixedExpenseDescriptions;
 
   List<Goal>? get goals => _goals;
+
+  List<Asset>? get assets => _assets;
 
   List<Loan>? get loans => _loans;
 
@@ -264,6 +272,17 @@ class FinanceDataProvider with ChangeNotifier {
     });
   }
 
+  /// Load assets with caching
+  Future<void> loadAssets({bool forceRefresh = false}) async {
+    if (!forceRefresh && _isCacheValid(_assetsTimestamp)) {
+      return;
+    }
+    return _load(_kAssets, forceRefresh, () async {
+      _assets = await _sheetsService.fetchAssets();
+      _assetsTimestamp = DateTime.now();
+    });
+  }
+
   /// Load loans with caching
   Future<void> loadLoans({bool forceRefresh = false}) async {
     if (!forceRefresh && _isCacheValid(_loansTimestamp)) {
@@ -376,6 +395,7 @@ class FinanceDataProvider with ChangeNotifier {
       _kLifeExpenses: () => loadLifeExpensesTable(forceRefresh: true),
       _kFixedExpenses: () => loadFixedExpenses(forceRefresh: true),
       _kGoals: () => loadGoals(forceRefresh: true),
+      _kAssets: () => loadAssets(forceRefresh: true),
       _kLoans: () => loadLoans(forceRefresh: true),
       _kPortfolio: () => loadPortfolio(forceRefresh: true),
       _kInvestmentHistory: () => loadInvestmentHistory(forceRefresh: true),
@@ -397,6 +417,7 @@ class FinanceDataProvider with ChangeNotifier {
     _kLifeExpenses: () => _lifeExpensesTableTimestamp = null,
     _kFixedExpenses: () => _fixedExpensesTimestamp = null,
     _kGoals: () => _goalsTimestamp = null,
+    _kAssets: () => _assetsTimestamp = null,
     _kLoans: () => _loansTimestamp = null,
     _kPortfolio: () => _portfolioTimestamp = null,
     _kInvestmentHistory: () => _investmentHistoryTimestamp = null,
@@ -436,9 +457,12 @@ class FinanceDataProvider with ChangeNotifier {
   Future<void> invalidateGoals() =>
       _after({_kGoals, _kFixedExpenses, _kBudgetPlan});
 
-  /// Loan payments are a fixed expense.
+  /// Loan payments are a fixed expense; a linked loan changes its asset.
   Future<void> invalidateLoans() =>
-      _after({_kLoans, _kFixedExpenses, _kBudgetPlan});
+      _after({_kLoans, _kAssets, _kFixedExpenses, _kBudgetPlan});
+
+  /// Assets feed the open month's Assets (net worth).
+  Future<void> invalidateAssets() => _after({_kAssets});
 
   Future<void> invalidatePortfolio() =>
       _after({_kPortfolio, _kInvestmentHistory});
@@ -469,6 +493,8 @@ class FinanceDataProvider with ChangeNotifier {
     _fixedExpensesTimestamp = null;
     _goals = null;
     _goalsTimestamp = null;
+    _assets = null;
+    _assetsTimestamp = null;
     _loans = null;
     _loansTimestamp = null;
     _portfolioData = null;

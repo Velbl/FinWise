@@ -137,7 +137,7 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.11.0';
+  static const String minTemplateVersion = '2026.12.0';
 
   /// First template with the live open month (the large in-place upgrade).
   static const String liveMonthTemplateVersion = '2026.6.0';
@@ -175,6 +175,7 @@ class SheetSchema {
   static const String spendingLog = 'Spending Log';
   static const String incomes = 'Incomes';
   static const String goals = 'Goals';
+  static const String assets = 'Assets';
   static const String loans = 'Loans';
   static const String portfolio = 'Portfolio';
   static const String contributions = 'Contributions';
@@ -193,6 +194,7 @@ class SheetSchema {
     fixedExpenses,
     spendingLog,
     goals,
+    assets,
     loans,
     portfolio,
     contributions,
@@ -212,6 +214,7 @@ class SheetSchema {
   static const String rangeSpendingLogTable = 'SpendingLog_Table';
   static const String rangeSpendingLogMonthTotal = 'SpendingLog_MonthTotal';
   static const String rangeGoalsTable = 'Goals_Table';
+  static const String rangeAssetsTable = 'Assets_Table';
   static const String rangeLoansTable = 'Loans_Table';
   static const String rangePortfolioTable = 'Portfolio_Table';
   static const String rangePortfolioTotals = 'Portfolio_Totals';
@@ -237,7 +240,8 @@ class SheetSchema {
 
   /// Net Worth: one row per month. The last row is the open month and holds
   /// live formulas (see `LiveMonth`); closing a month freezes it to values.
-  /// Net worth = savings + portfolio + assets − loans outstanding.
+  /// Net worth = savings + portfolio + assets; assets are netted with their
+  /// linked loans (the open month's Assets cell is a formula over [assetsTable]).
   static const TableSpec netWorthTable = TableSpec(
     namedRange: rangeNetWorthTable,
     headerRow: 1,
@@ -351,6 +355,40 @@ class SheetSchema {
           formulaTemplate: '=B{row}-F{row}'),
       ColumnSpec(7, 'Progress %', CellRole.formula, CellFormat.percent,
           formulaTemplate: '=IF(B{row}>0,F{row}/B{row}*100,0)'),
+    ],
+  );
+
+  /// Assets: things owned (a flat, a car). Net worth counts Value now minus
+  /// the outstanding principal of the linked loan, so a financed asset only
+  /// adds the part that is paid off. Unlinked assets count in full.
+  static const TableSpec assetsTable = TableSpec(
+    namedRange: rangeAssetsTable,
+    headerRow: 1,
+    startColumn: 1,
+    columns: [
+      ColumnSpec(0, 'Name', CellRole.input, CellFormat.text),
+      // What the asset cost (the price, without purchase costs).
+      ColumnSpec(1, 'Paid', CellRole.input, CellFormat.currency),
+      ColumnSpec(2, 'Value now', CellRole.input, CellFormat.currency),
+      // Optional: taxes, fees and so on paid when buying.
+      ColumnSpec(3, 'Purchase costs', CellRole.input, CellFormat.currency),
+      // Whole number: 3 = 3% of Value now is lost when selling.
+      ColumnSpec(4, 'Selling cost %', CellRole.input, CellFormat.percent),
+      // Optional: the Name of a loan in the Loans table.
+      ColumnSpec(5, 'Linked loan', CellRole.input, CellFormat.text),
+      ColumnSpec(6, 'Loan outstanding', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=IF(OR(A{row}="",F{row}=""),"",'
+              "SUMIF('Loans'!\$A\$2:\$A\$21,F{row},'Loans'!\$G\$2:\$G\$21))"),
+      // Value now - loan outstanding - selling costs.
+      ColumnSpec(7, 'Potential', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=IF(A{row}="","",C{row}-N(G{row})'
+              '-C{row}*N(E{row})/100)'),
+      // Value now - Paid - purchase costs - interest paid on the linked loan
+      // (the loan's Interest paid, blank = not counted).
+      ColumnSpec(8, 'Profit / loss', CellRole.formula, CellFormat.currency,
+          formulaTemplate: '=IF(A{row}="","",C{row}-B{row}-N(D{row})'
+              '-IF(F{row}="",0,SUMIF(\'Loans\'!\$A\$2:\$A\$21,F{row},'
+              "'Loans'!\$J\$2:\$J\$21)))"),
     ],
   );
 
@@ -568,6 +606,7 @@ class SheetSchema {
         SheetSpec(title: fixedExpenses, tables: [fixedExpensesTable]),
     spendingLog: SheetSpec(title: spendingLog, tables: [spendingLogTable]),
     goals: SheetSpec(title: goals, tables: [goalsTable]),
+    assets: SheetSpec(title: assets, tables: [assetsTable]),
     loans: SheetSpec(title: loans, tables: [loansTable]),
     portfolio: SheetSpec(title: portfolio, tables: [portfolioTable]),
     contributions:

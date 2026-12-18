@@ -28,6 +28,7 @@ void main() {
         '2026.8.0',
         '2026.9.0',
         '2026.10.0',
+        '2026.11.0',
         '2025.9.9',
         'x.y.z'
       ]) {
@@ -35,7 +36,7 @@ void main() {
             SheetCompatibility.outdated,
             reason: '$template');
       }
-      for (final template in ['2026.11.0', '2026.11.1', '2027.0.0']) {
+      for (final template in ['2026.12.0', '2026.12.1', '2027.0.0']) {
         expect(classify('2026.3', SheetSchema.sheetOrder, template: template),
             SheetCompatibility.current,
             reason: template);
@@ -65,8 +66,8 @@ void main() {
 
   group('SheetSchema integrity', () {
     test('tab order and sheet map agree', () {
-      expect(SheetSchema.sheetOrder, hasLength(15));
-      expect(SheetSchema.sheetOrder.toSet(), hasLength(15));
+      expect(SheetSchema.sheetOrder, hasLength(16));
+      expect(SheetSchema.sheetOrder.toSet(), hasLength(16));
       expect(SheetSchema.sheets.keys.toSet(), SheetSchema.sheetOrder.toSet());
 
       for (final entry in SheetSchema.sheets.entries) {

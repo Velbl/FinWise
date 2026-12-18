@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:fin_wise/models/loan.dart';
+import 'package:fin_wise/services/domain/live_month.dart';
 import 'package:fin_wise/services/domain/month_close.dart';
 import 'package:fin_wise/services/domain/sheet_values.dart';
 import 'package:fin_wise/utils/amount_input.dart';
@@ -105,7 +106,7 @@ void main() {
     expect(open.values.single[1], contains("'Incomes'"));
     expect(p0.nextIncome, 1200);
     expect(open.values.single[2], startsWith('=C2+B3-'));
-    expect(open.values.single[4], 100);
+    expect(open.values.single[4], LiveMonth.assets);
 
     expect(blocks[4].range, 'B');
     expect(blocks[4].row, 1);
@@ -230,7 +231,9 @@ void main() {
     expect(p.savings, 4321);
     expect(p.computedSavings, 5000);
     expect(p.netWorth, 4321 + 2000 + 50);
-    expect(writes(p)[2].values.single[4], 50);
+    expect(writes(p)[0].values.single[3], 50);
+    // The new open month nets its assets with a formula.
+    expect(writes(p)[2].values.single[4], LiveMonth.assets);
   });
 
   test('a new entry after the preview forces another review', () {

@@ -29,7 +29,6 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
   static const _muted = Color(0xFF9CA3AF);
 
   final FinanceRepository _repository = FinanceRepository();
-  final _assets = TextEditingController();
   final _portfolio = TextEditingController();
   final _savings = TextEditingController();
 
@@ -39,7 +38,6 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
   String? _error;
 
   // Text the fields were filled with: an untouched field isn't an override.
-  String _assetsInitial = '';
   String _portfolioInitial = '';
 
   @override
@@ -50,7 +48,6 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
 
   @override
   void dispose() {
-    _assets.dispose();
     _portfolio.dispose();
     _savings.dispose();
     super.dispose();
@@ -65,9 +62,7 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
     setState(() {
       _plan = plan;
       _correctSavings = false;
-      _assetsInitial = text(plan.assets);
       _portfolioInitial = text(plan.portfolio);
-      _assets.text = _assetsInitial;
       _portfolio.text = _portfolioInitial;
       _savings.text = text(plan.savings);
     });
@@ -88,9 +83,7 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
     final messenger = ScaffoldMessenger.of(context);
     final provider = context.read<FinanceDataProvider>();
 
-    if (!_valid(_assets) ||
-        !_valid(_portfolio) ||
-        (_correctSavings && !_valid(_savings))) {
+    if (!_valid(_portfolio) || (_correctSavings && !_valid(_savings))) {
       setState(() => _error = t.monthCloseInvalidAmount);
       return;
     }
@@ -108,7 +101,6 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
       _withSavings(plan, savings),
       savings: savings,
       portfolio: _override(_portfolio, _portfolioInitial),
-      assets: _override(_assets, _assetsInitial),
     );
 
     // Everything depends on the open month.
@@ -305,10 +297,9 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
             _line(t.monthCloseFixed, format(plan.fixed)),
             _line(t.monthCloseVariable, format(plan.variable)),
             _line(t.monthCloseSavings, format(plan.computedSavings)),
+            _line(t.monthCloseAssets, format(plan.assets)),
             _line(t.monthCloseLoans, format(plan.loans)),
           ]),
-          const SizedBox(height: 12),
-          _field(t.monthCloseAssets, _assets),
           const SizedBox(height: 12),
           _field(t.monthClosePortfolio, _portfolio),
           const SizedBox(height: 4),

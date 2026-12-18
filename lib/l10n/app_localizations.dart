@@ -152,12 +152,6 @@ abstract class AppLocalizations {
   /// **'Portfolio'**
   String get navPortfolio;
 
-  /// No description provided for @assetsPlaceholder.
-  ///
-  /// In en, this message translates to:
-  /// **'Assets are coming soon.'**
-  String get assetsPlaceholder;
-
   /// No description provided for @navInvest.
   ///
   /// In en, this message translates to:
@@ -4063,6 +4057,162 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this income?'**
   String get incomeDeleteTitle;
+
+  /// No description provided for @assetsLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load assets.'**
+  String get assetsLoadError;
+
+  /// No description provided for @assetsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No assets yet. Add a flat, a car or anything you own.'**
+  String get assetsEmpty;
+
+  /// No description provided for @assetsAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add asset'**
+  String get assetsAdd;
+
+  /// No description provided for @assetsEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit asset'**
+  String get assetsEditTitle;
+
+  /// No description provided for @assetsPotential.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential'**
+  String get assetsPotential;
+
+  /// No description provided for @assetsPotentialInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What is Potential?'**
+  String get assetsPotentialInfoTitle;
+
+  /// No description provided for @assetsPotentialInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Potential is what you would keep if you sold the asset today: its value now, minus the outstanding principal of the linked loan, minus the selling costs.'**
+  String get assetsPotentialInfo;
+
+  /// No description provided for @assetsNetWorthNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Net worth counts each asset\'s value minus its linked loan; assets without a loan count in full.'**
+  String get assetsNetWorthNote;
+
+  /// No description provided for @assetsTotalPotential.
+  ///
+  /// In en, this message translates to:
+  /// **'Total potential'**
+  String get assetsTotalPotential;
+
+  /// No description provided for @assetsTotalValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Total value'**
+  String get assetsTotalValue;
+
+  /// No description provided for @assetsLoansLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked loans'**
+  String get assetsLoansLinked;
+
+  /// No description provided for @assetsPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get assetsPaid;
+
+  /// No description provided for @assetsValueNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Value now'**
+  String get assetsValueNow;
+
+  /// No description provided for @assetsPurchaseCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Purchase costs (optional)'**
+  String get assetsPurchaseCosts;
+
+  /// No description provided for @assetsSellingCost.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling cost % (optional)'**
+  String get assetsSellingCost;
+
+  /// No description provided for @assetsLinkedLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked loan'**
+  String get assetsLinkedLoan;
+
+  /// No description provided for @assetsNoLoan.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get assetsNoLoan;
+
+  /// No description provided for @assetsLoanOutstanding.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan outstanding'**
+  String get assetsLoanOutstanding;
+
+  /// No description provided for @assetsSellingCosts.
+  ///
+  /// In en, this message translates to:
+  /// **'Selling costs'**
+  String get assetsSellingCosts;
+
+  /// No description provided for @assetsProfit.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit / loss'**
+  String get assetsProfit;
+
+  /// No description provided for @assetsProfitExclInterest.
+  ///
+  /// In en, this message translates to:
+  /// **'Profit / loss (excl. interest)'**
+  String get assetsProfitExclInterest;
+
+  /// No description provided for @assetsDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this asset?'**
+  String get assetsDeleteTitle;
+
+  /// No description provided for @assetsSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the asset. Please try again.'**
+  String get assetsSaveFailed;
+
+  /// No description provided for @assetsFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The Assets table is full.'**
+  String get assetsFull;
+
+  /// No description provided for @assetsEditHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the values or the linked loan'**
+  String get assetsEditHint;
+
+  /// No description provided for @assetsDeleteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove it from the Assets table'**
+  String get assetsDeleteHint;
 }
 
 class _AppLocalizationsDelegate

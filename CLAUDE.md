@@ -13,7 +13,7 @@ Three independent version numbers — don't confuse them:
 | What | Where | Current |
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
-| Published template | `TemplateService.templateVersion` | `2026.11.0` |
+| Published template | `TemplateService.templateVersion` | `2026.12.0` |
 | App package | `pubspec.yaml` | `1.0.0+3` (bump the build number after `+` on every install) |
 
 Releases are quarterly: tag `vYYYY.Q` (`v2026.4` = Q4 2026, the last of that year) on the last master commit of the quarter: changes made after a quarter's tag but before the quarter ends still belong to it, so the tag is moved forward (delete and re-push it). There are no `vX.Y.Z` tags. The app version follows the tags: each year is one major version, closed by its Q4 release (`v2026.4` = `1.0.0`, `v2027.4` = `2.0.0`); Q1–Q3 releases raise the minor (`v2027.1` = `1.1.0`, `v2027.2` = `1.2.0`, `v2027.3` = `1.3.0`); small changes between releases raise the patch (`1.1.1`, `1.1.2`, …).
@@ -44,7 +44,7 @@ powershell -ExecutionPolicy Bypass -File tool\deploy.ps1   # release build + ins
 
 - **CI** (`.github/workflows/ci.yml`, Flutter pinned to 3.47.1) runs on every PR and push to master: committed l10n, `dart format --set-exit-if-changed`, `flutter analyze --no-fatal-infos`, `flutter test`, web and debug APK builds, and a gitleaks secret scan. Run the same checks locally before pushing; keep the pinned version in step with local Flutter.
 - **Analyzer baseline is not clean:** 124 issues (all info) on Flutter 3.47.1. Most `avoid_print` hits are in the legacy `google_sheets_service.dart`. Platform folders are excluded.
-- **Tests are offline only** (179, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan (incl. the 2026.7.0 loans step), month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out, onboarding and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
+- **Tests are offline only** (184, all passing): model parsers, schema integrity and classification, value conversion, migration transforms, sheet upgrade plan (incl. the 2026.7.0 loans step), month close, categories, spending log, ledger FIFO, tax (CSV, rates, gains, dividends, XML), and widget tests for the upgrade screen, sign-out, onboarding and the emergency fund card. Only pure logic is covered; nothing exercises the Sheets API calls; changes there need a manual run against a real sheet.
 - **Android toolchain:** Gradle 8.14.3, AGP 8.13.2, Kotlin 2.4.0 (`android/`). `applicationId` is still `com.example.fin_wise`. Release builds use the key described in the gitignored `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) and fall back to the debug key without it. Local emulator: `flutter emulators --launch finwise_test`. Google Sign-In on a new dev machine requires registering that machine's debug SHA-1 in the Google Cloud project.
 - Generated plugin registrants are gitignored; don't commit them.
 
@@ -97,7 +97,7 @@ lib/
 │   ├── finance_repository.dart    # THE data seam (facade over domain/)
 │   ├── sheets_client.dart         # discovery, named ranges, generic read/write/batch
 │   ├── sheet_schema.dart          # schema single source of truth + LegacySchema
-│   ├── template_service.dart      # 15-sheet generator + in-place upgrades of existing sheets
+│   ├── template_service.dart      # 16-sheet generator + in-place upgrades of existing sheets
 │   ├── migration_service.dart     # verified v2026.2 → v2026.3 migrator
 │   ├── sheet_upgrade_service.dart # in-place template upgrade (copies the sheet first)
 │   ├── domain/                    # net_worth, budget, spending, fixed_expenses, goals,
@@ -123,12 +123,13 @@ test/
 
 ## Sheet Semantics (v2026.3)
 
-Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Incomes, Fixed Expenses, Spending Log, Goals, Loans, Portfolio, Contributions, Performance, Projection, hidden `_App`. Non-obvious rules:
+Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Incomes, Fixed Expenses, Spending Log, Goals, Assets, Loans, Portfolio, Contributions, Performance, Projection, hidden `_App`. Non-obvious rules:
 
-- **Net Worth** = Savings + Portfolio + Assets; Loans (column I) are listed beside it, not subtracted (template 2026.6.1; older sheets subtract them). One row per month; `Period` is a real date (first of the month) — compare with `parsePeriod`, display with `periodLabel`.
+- **Net Worth** = Savings + Portfolio + Assets (the open month's Assets is a formula over the Assets table: value minus the linked loan's outstanding principal, template 2026.12.0; closed months store the netted figure); Loans (column I) are listed beside it, not subtracted (template 2026.6.1; older sheets subtract them). One row per month; `Period` is a real date (first of the month) — compare with `parsePeriod`, display with `periodLabel`.
 - **Open month** = the last Net Worth row. Its cells are live formulas (`LiveMonth`); closed months are plain values, including Loans. Savings = previous + Income − (Fixed − goal contributions) − Variable − net Contributions; the first row starts from `Settings_OpeningSavings`. Don't write Savings, Fixed, Variable or Portfolio of the open month directly.
 - **Month close** (`month_close.dart`, `MonthCloseService`) is the only way to add a month: one atomic `batchUpdate` freezes the row, adds the Net Worth and Budget rows and deletes only that month's Spending Log entries by date.
 - **Incomes** (template 2026.11.0): the Incomes table holds recurring sources (no date) and dated one-offs. The open month's Net Worth income is a formula over it (`LiveMonth.income`), replacing `Settings_MonthlyIncome`; every write through `FinanceRepository` also syncs the open Budget row's income. The month close keeps recurring rows and clears the closed month's one-offs; the next month's income is the recurring sum plus its one-offs.
+- **Assets** (template 2026.12.0): `Assets_Table` holds Name, Paid, Value now, optional Purchase costs, Selling cost %, optional Linked loan (a Loans name). Loan outstanding, Potential (value − loan − selling costs) and Profit / loss are formulas. The Assets tab (`AssetsPage`) shares `HoldingCard` and the actions sheet with Portfolio. The Monthly update page doesn't edit Assets.
 - **Categories** live in Settings (30 slots each). Deleting log entries clears cells; never delete sheet rows.
 - **Budget:** Savings % and Investments % are inputs, amounts are formulas; Variable % is the remainder. Fixed Expenses (H) is not planned: it is the same month's Net Worth Fixed (live for the open month) and Fixed % (G) follows from it (template 2026.6.1; older sheets have G as an input).
 - **Loans:** the term is either the Installment (C, a fixed monthly payment) or the Target Payoff Date (D); the app writes one and leaves the other empty (`LoanTermFields`). Months Left (E) and Monthly Payment (H) follow whichever is set (template 2026.7.0; C was Interest Rate % before). Optional columns: Interest paid (J), Interest rate % (K), Term (months) (L, with the installment) and Start date (M, template 2026.10.0): the start date only fills the estimated Principal paid and Interest paid, which stay editable.
