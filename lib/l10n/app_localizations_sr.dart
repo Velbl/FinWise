@@ -544,21 +544,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get incomeThisMonth => 'Prihod ovog meseca';
 
   @override
-  String get incomeThisMonthHint =>
-      'Dodavanje i oduzimanje menjaju samo ovaj mesec.';
-
-  @override
-  String get incomeMonthly => 'Mesečni prihod';
-
-  @override
-  String get incomeMonthlyHint =>
-      'Svaki novi mesec počinje ovim iznosom. Promena pomera i tekući mesec za razliku.';
-
-  @override
-  String get incomeFailed =>
-      'Prihod nije mogao da se učita ili sačuva. Pokušajte ponovo.';
-
-  @override
   String get spendingLogFull =>
       'Dnevnik troškova je pun. Zatvorite mesec ili obrišite stavke u tabeli.';
 
@@ -1445,12 +1430,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get spendingNameLabel => 'Naziv (npr. Namirnice, Ručak)';
 
   @override
-  String get incomeAddTitle => 'Dodaj prihodu';
-
-  @override
-  String get incomeRemoveTitle => 'Ukloni sa prihoda';
-
-  @override
   String get loginSignInFailed => 'Prijava nije uspela. Pokušajte ponovo.';
 
   @override
@@ -2179,15 +2158,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get fixedEditTitle => 'Izmeni fiksni trošak';
 
   @override
-  String get incomeAdded => 'Prihod je dodat';
-
-  @override
-  String get incomeRemoved => 'Prihod je uklonjen';
-
-  @override
-  String get incomeUpdateFailed => 'Ažuriranje prihoda nije uspelo';
-
-  @override
   String get goalAddNew => 'Dodaj novi cilj';
 
   @override
@@ -2292,4 +2262,48 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get categoryTransportPass => 'Mesečna karta';
+
+  @override
+  String get incomeThisMonthHint =>
+      'Stalni izvori plus jednokratni prihodi ovog meseca.';
+
+  @override
+  String get incomeRecurring => 'Stalni izvori';
+
+  @override
+  String get incomeOneOffs => 'Jednokratni prihodi';
+
+  @override
+  String get incomeHistory => 'Poslednjih 6 meseci';
+
+  @override
+  String get incomeAddTitle => 'Dodaj prihod';
+
+  @override
+  String get incomeEditTitle => 'Izmeni prihod';
+
+  @override
+  String get incomeSource => 'Izvor';
+
+  @override
+  String get incomeRepeats => 'Ponavlja se svakog meseca';
+
+  @override
+  String get incomeDate => 'Datum';
+
+  @override
+  String get incomeEmptyRecurring =>
+      'Još nema stalnih prihoda. Dodaj platu ili drugi redovan prihod.';
+
+  @override
+  String get incomeEmptyOneOff => 'Nema jednokratnih prihoda ovog meseca.';
+
+  @override
+  String get incomeSaveFailed => 'Prihod nije sačuvan. Pokušaj ponovo.';
+
+  @override
+  String get incomeFull => 'Tabela prihoda je puna.';
+
+  @override
+  String get incomeDeleteTitle => 'Obrisati ovaj prihod?';
 }

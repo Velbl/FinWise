@@ -11,6 +11,19 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.11.0 — incomes table
+- New sheet **Incomes** (after Budget), `Incomes_Table`: Date (empty =
+  recurring source, a date = one-off), Source, Amount, Type (formula).
+- The open month's income in Net Worth is now a formula: recurring sources
+  plus that month's one-offs. `Settings_MonthlyIncome` (Settings E3) is
+  removed. The month close keeps recurring rows and clears the closed
+  month's one-offs.
+- In-place upgrade (minTemplateVersion 2026.11.0): after a backup, the
+  Incomes sheet is added, the old monthly income becomes a recurring row
+  "Income", any difference to the open month's income a dated "Adjustment"
+  row, the open month's income becomes the formula, and the Settings cell
+  and its named range are removed (in one request, last). Repeatable.
+
 ## 2026.10.0 — loans: start date
 - Loans: new optional input column **Start date** (M). It feeds no formula:
   the app uses it to estimate Principal paid (F) and Interest paid (J) from

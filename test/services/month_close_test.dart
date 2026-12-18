@@ -21,7 +21,7 @@ void main() {
     List<List<dynamic>>? netWorth,
     List<List<dynamic>>? budget,
     List<List<dynamic>> log = const [],
-    double income = 1200,
+    List<List<dynamic>>? incomes,
     int capacity = 100,
     int budgetCapacity = 100,
     DateTime? now,
@@ -35,7 +35,10 @@ void main() {
               [serial(2026, 11), 1000, 20, 200, 10, 100, 40],
             ],
         log: log,
-        monthlyIncome: income,
+        incomes: incomes ??
+            [
+              ['', 'Salary', 1200],
+            ],
         netWorthCapacity: capacity,
         budgetCapacity: budgetCapacity,
         now: now ?? DateTime(2026, 12, 5),
@@ -48,6 +51,7 @@ void main() {
         netWorthRange: 'NW',
         budgetRange: 'B',
         logRange: 'L',
+        incomesRange: 'I',
         netWorthFirstRow1: 2,
       );
 
@@ -89,14 +93,17 @@ void main() {
   });
 
   test('the new month starts live, with the configured income', () {
-    final blocks = writes(plan(log: mixedLog));
+    final p0 = plan(log: mixedLog);
+    final blocks = writes(p0);
     expect(blocks[0].values.single, [1000, 4984.5, 2000, 100, 400, 15.5]);
     expect(blocks[1].values.single, [300]);
 
     final open = blocks[2];
     expect(open.row, 1);
     expect(open.values.single[0], serial(2026, 12));
-    expect(open.values.single[1], 1200);
+    expect(open.values.single[1], startsWith('=SUMIFS('));
+    expect(open.values.single[1], contains("'Incomes'"));
+    expect(p0.nextIncome, 1200);
     expect(open.values.single[2], startsWith('=C2+B3-'));
     expect(open.values.single[4], 100);
 
@@ -106,6 +113,27 @@ void main() {
     expect(blocks[5].values.single, [10]);
     // Fixed % is a formula; the month close leaves it alone.
     expect(blocks.where((b) => b.range == 'B' && b.col == 6), isEmpty);
+  });
+
+  test('month close keeps recurring incomes and clears the month\'s one-offs',
+      () {
+    final p = plan(incomes: [
+      ['', 'Salary', 1000],
+      [serial(2026, 11, 15), 'Bonus', 300],
+      <dynamic>[],
+      [serial(2026, 12, 3), 'Gift', 50],
+      [serial(2026, 10, 1), 'Old', 7],
+    ]);
+    expect(p.deletedIncomes, 1);
+    expect(p.nextIncome, 1050);
+    expect(p.keptIncomes.map((e) => e[1]), ['Salary', 'Gift', 'Old']);
+
+    final block = writes(p).firstWhere((b) => b.range == 'I');
+    expect(block.values.length, 5);
+    expect(block.values[0], ['', 'Salary', 1000]);
+    expect(block.values[1], [serial(2026, 12, 3), 'Gift', 50]);
+    expect(block.values[3], ['', '', '']);
+    expect(block.values[4], ['', '', '']);
   });
 
   test('entries the sheet could not date still reduce savings', () {

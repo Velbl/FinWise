@@ -1016,30 +1016,6 @@ abstract class AppLocalizations {
   /// **'Income this month'**
   String get incomeThisMonth;
 
-  /// No description provided for @incomeThisMonthHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Add and Remove change this month only.'**
-  String get incomeThisMonthHint;
-
-  /// No description provided for @incomeMonthly.
-  ///
-  /// In en, this message translates to:
-  /// **'Monthly income'**
-  String get incomeMonthly;
-
-  /// No description provided for @incomeMonthlyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Every new month starts with this amount. Changing it also moves the current month by the difference.'**
-  String get incomeMonthlyHint;
-
-  /// No description provided for @incomeFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Income could not be loaded or saved. Please try again.'**
-  String get incomeFailed;
-
   /// No description provided for @spendingLogFull.
   ///
   /// In en, this message translates to:
@@ -2552,18 +2528,6 @@ abstract class AppLocalizations {
   /// **'Name (e.g., Groceries, Lunch)'**
   String get spendingNameLabel;
 
-  /// No description provided for @incomeAddTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Add to income'**
-  String get incomeAddTitle;
-
-  /// No description provided for @incomeRemoveTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove from income'**
-  String get incomeRemoveTitle;
-
   /// No description provided for @loginSignInFailed.
   ///
   /// In en, this message translates to:
@@ -3830,24 +3794,6 @@ abstract class AppLocalizations {
   /// **'Edit Fixed Expense'**
   String get fixedEditTitle;
 
-  /// No description provided for @incomeAdded.
-  ///
-  /// In en, this message translates to:
-  /// **'Income added'**
-  String get incomeAdded;
-
-  /// No description provided for @incomeRemoved.
-  ///
-  /// In en, this message translates to:
-  /// **'Income removed'**
-  String get incomeRemoved;
-
-  /// No description provided for @incomeUpdateFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'Failed to update income'**
-  String get incomeUpdateFailed;
-
   /// No description provided for @goalAddNew.
   ///
   /// In en, this message translates to:
@@ -4033,6 +3979,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transport pass'**
   String get categoryTransportPass;
+
+  /// No description provided for @incomeThisMonthHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring sources plus this month\'s one-offs.'**
+  String get incomeThisMonthHint;
+
+  /// No description provided for @incomeRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'Recurring sources'**
+  String get incomeRecurring;
+
+  /// No description provided for @incomeOneOffs.
+  ///
+  /// In en, this message translates to:
+  /// **'One-off entries'**
+  String get incomeOneOffs;
+
+  /// No description provided for @incomeHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 6 months'**
+  String get incomeHistory;
+
+  /// No description provided for @incomeAddTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add income'**
+  String get incomeAddTitle;
+
+  /// No description provided for @incomeEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit income'**
+  String get incomeEditTitle;
+
+  /// No description provided for @incomeSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get incomeSource;
+
+  /// No description provided for @incomeRepeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeats every month'**
+  String get incomeRepeats;
+
+  /// No description provided for @incomeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get incomeDate;
+
+  /// No description provided for @incomeEmptyRecurring.
+  ///
+  /// In en, this message translates to:
+  /// **'No recurring income yet. Add your salary or other regular income.'**
+  String get incomeEmptyRecurring;
+
+  /// No description provided for @incomeEmptyOneOff.
+  ///
+  /// In en, this message translates to:
+  /// **'No one-off income this month.'**
+  String get incomeEmptyOneOff;
+
+  /// No description provided for @incomeSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the income. Please try again.'**
+  String get incomeSaveFailed;
+
+  /// No description provided for @incomeFull.
+  ///
+  /// In en, this message translates to:
+  /// **'The Incomes table is full.'**
+  String get incomeFull;
+
+  /// No description provided for @incomeDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this income?'**
+  String get incomeDeleteTitle;
 }
 
 class _AppLocalizationsDelegate

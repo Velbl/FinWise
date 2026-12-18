@@ -26,6 +26,12 @@ class LiveMonth {
       "'$sheet'!\$A\$2:\$A,\">=\"&\$A$row,"
       "'$sheet'!\$A\$2:\$A,\"<\"&EDATE(\$A$row,1))";
 
+  /// Recurring sources (no date) plus the one-offs dated in the month.
+  static String incomeInMonth(int row) =>
+      "SUMIFS('${SheetSchema.incomes}'!\$C\$2:\$C,"
+      "'${SheetSchema.incomes}'!\$A\$2:\$A,\"\")"
+      '+${_monthSum(SheetSchema.incomes, 'C', row)}';
+
   static String spendingInMonth(int row) =>
       _monthSum(SheetSchema.spendingLog, 'D', row);
 
@@ -43,6 +49,7 @@ class LiveMonth {
     return '$base${correction < 0 ? '-' : '+'}$amount';
   }
 
+  static String income(int row) => '=${incomeInMonth(row)}';
   static const String portfolio = '=$portfolioTotal';
   static const String fixedExpenses = '=$fixedTotal';
   static String variableExpenses(int row) => '=${spendingInMonth(row)}';
@@ -60,12 +67,11 @@ class LiveMonth {
   /// Columns B..G of an open row.
   static List<Object> inputs(
     int row, {
-    required double income,
     required double assets,
     double savingsCorrection = 0,
   }) =>
       [
-        income,
+        income(row),
         savings(row, correction: savingsCorrection),
         portfolio,
         assets,

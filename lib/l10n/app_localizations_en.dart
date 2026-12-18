@@ -540,20 +540,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get incomeThisMonth => 'Income this month';
 
   @override
-  String get incomeThisMonthHint => 'Add and Remove change this month only.';
-
-  @override
-  String get incomeMonthly => 'Monthly income';
-
-  @override
-  String get incomeMonthlyHint =>
-      'Every new month starts with this amount. Changing it also moves the current month by the difference.';
-
-  @override
-  String get incomeFailed =>
-      'Income could not be loaded or saved. Please try again.';
-
-  @override
   String get spendingLogFull =>
       'The Spending Log is full. Close the month or delete entries in the sheet.';
 
@@ -1440,12 +1426,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spendingNameLabel => 'Name (e.g., Groceries, Lunch)';
 
   @override
-  String get incomeAddTitle => 'Add to income';
-
-  @override
-  String get incomeRemoveTitle => 'Remove from income';
-
-  @override
   String get loginSignInFailed => 'Sign in failed. Please try again.';
 
   @override
@@ -2173,15 +2153,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fixedEditTitle => 'Edit Fixed Expense';
 
   @override
-  String get incomeAdded => 'Income added';
-
-  @override
-  String get incomeRemoved => 'Income removed';
-
-  @override
-  String get incomeUpdateFailed => 'Failed to update income';
-
-  @override
   String get goalAddNew => 'Add New Goal';
 
   @override
@@ -2286,4 +2257,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get categoryTransportPass => 'Transport pass';
+
+  @override
+  String get incomeThisMonthHint =>
+      'Recurring sources plus this month\'s one-offs.';
+
+  @override
+  String get incomeRecurring => 'Recurring sources';
+
+  @override
+  String get incomeOneOffs => 'One-off entries';
+
+  @override
+  String get incomeHistory => 'Last 6 months';
+
+  @override
+  String get incomeAddTitle => 'Add income';
+
+  @override
+  String get incomeEditTitle => 'Edit income';
+
+  @override
+  String get incomeSource => 'Source';
+
+  @override
+  String get incomeRepeats => 'Repeats every month';
+
+  @override
+  String get incomeDate => 'Date';
+
+  @override
+  String get incomeEmptyRecurring =>
+      'No recurring income yet. Add your salary or other regular income.';
+
+  @override
+  String get incomeEmptyOneOff => 'No one-off income this month.';
+
+  @override
+  String get incomeSaveFailed => 'Could not save the income. Please try again.';
+
+  @override
+  String get incomeFull => 'The Incomes table is full.';
+
+  @override
+  String get incomeDeleteTitle => 'Delete this income?';
 }

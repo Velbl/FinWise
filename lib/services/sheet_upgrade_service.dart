@@ -150,6 +150,11 @@ class SheetUpgradeService {
     notes.add('Loans: Total Paid is now Principal paid; Interest paid and '
         'Interest rate % columns were added.');
 
+    // 2026.11.0: income sources move from Settings into the Incomes table.
+    await _upgradeIncomes(api, id, template);
+    notes.add('Incomes: your monthly income is now a recurring source in the '
+        'Incomes sheet; the open month adds up that table.');
+
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'RAW',
@@ -168,6 +173,84 @@ class SheetUpgradeService {
       ],
       newSpreadsheetId: id,
     );
+  }
+
+  /// Adds the Incomes sheet and hands the Settings income over to it. Runs
+  /// again when interrupted: it is needed while the sheet is missing or the
+  /// Settings_MonthlyIncome name still exists, which is deleted last, in one
+  /// request with the clearing of its cell.
+  Future<void> _upgradeIncomes(
+    sheets.SheetsApi api,
+    String id,
+    TemplateService template,
+  ) async {
+    var meta = await _metadata(api, id);
+    sheets.NamedRange? legacy;
+    for (final nr in meta.namedRanges ?? <sheets.NamedRange>[]) {
+      if (nr.name == SheetSchema.rangeSettingsMonthlyIncome) legacy = nr;
+    }
+    final hasSheet = _sheetTitles(meta).contains(SheetSchema.incomes);
+    if (hasSheet && legacy == null) return;
+
+    // Read before anything changes: the old monthly income and the open
+    // month's income.
+    var monthly = 0.0;
+    if (legacy != null) {
+      final cell = await api.spreadsheets.values.get(
+        id,
+        SheetSchema.rangeSettingsMonthlyIncome,
+        valueRenderOption: 'UNFORMATTED_VALUE',
+      );
+      final rows = cell.values ?? const <List<Object?>>[];
+      monthly = rows.isEmpty ? 0 : asDouble(cellAt(rows.first, 0)) ?? 0;
+    }
+    final nw = await api.spreadsheets.values.get(
+      id,
+      "'${SheetSchema.netWorth}'!A2:B",
+      valueRenderOption: 'UNFORMATTED_VALUE',
+      dateTimeRenderOption: 'SERIAL_NUMBER',
+    );
+    final months = nw.values ?? const <List<Object?>>[];
+    final count = firstFreeIndex(months);
+    if (count == 0) throw Exception('Net Worth has no month.');
+    final openMonth = parsePeriod(months[count - 1][0]);
+    if (openMonth == null) throw Exception('The open month is not a date.');
+    final openIncome = asDouble(cellAt(months[count - 1], 1)) ?? 0;
+
+    if (!hasSheet) {
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [template.addIncomesSheetRequest()],
+        ),
+        id,
+      );
+      meta = await _metadata(api, id);
+    }
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: template.incomesRequests(meta),
+      ),
+      id,
+    );
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: template.incomesValues(
+          monthlyIncome: monthly,
+          openIncome: openIncome,
+          openMonth: openMonth,
+          openRow: count + 1,
+        ),
+      ),
+      id,
+    );
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: template.incomesHandOverRequests(meta, legacy?.namedRangeId),
+      ),
+      id,
+    );
+    SheetsClient().invalidate();
   }
 
   /// The sheet's `_App` TemplateVersion, or null when it has none. A failed
@@ -208,7 +291,10 @@ class SheetUpgradeService {
     final errors = <String>[];
     final titles = _sheetTitles(meta);
     for (final title in SheetSchema.sheetOrder) {
-      if (title == SheetSchema.contributions) continue; // added if missing
+      // Added if missing.
+      if (title == SheetSchema.contributions || title == SheetSchema.incomes) {
+        continue;
+      }
       if (!titles.contains(title)) errors.add('Sheet "$title" is missing.');
     }
     const origin = {

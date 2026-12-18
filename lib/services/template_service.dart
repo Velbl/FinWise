@@ -26,6 +26,7 @@ class TemplateService {
   /// header + these rows.
   static const int netWorthRows = 100;
   static const int budgetRows = 100;
+  static const int incomeRows = 100;
   static const int fixedExpenseRows = 28;
   static const int spendingLogRows = 500;
   static const int goalRows = 30;
@@ -42,7 +43,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.10.0';
+  static const String templateVersion = '2026.11.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -252,21 +253,23 @@ class TemplateService {
             tab: blue, rows: netWorthRows + 10, cols: 10),
         sheet(SheetSchema.budget, 4,
             tab: blue, rows: budgetRows + 10, cols: 12),
-        sheet(SheetSchema.fixedExpenses, 5,
+        sheet(SheetSchema.incomes, 5,
+            tab: blue, rows: incomeRows + 10, cols: 6),
+        sheet(SheetSchema.fixedExpenses, 6,
             tab: orange, rows: fixedExpenseRows + 12, cols: 6),
-        sheet(SheetSchema.spendingLog, 6,
+        sheet(SheetSchema.spendingLog, 7,
             tab: orange, rows: spendingLogRows + 10, cols: 12),
-        sheet(SheetSchema.goals, 7, tab: purple, rows: goalRows + 10, cols: 10),
-        sheet(SheetSchema.loans, 8, tab: purple, rows: loanRows + 10, cols: 11),
-        sheet(SheetSchema.portfolio, 9,
+        sheet(SheetSchema.goals, 8, tab: purple, rows: goalRows + 10, cols: 10),
+        sheet(SheetSchema.loans, 9, tab: purple, rows: loanRows + 10, cols: 11),
+        sheet(SheetSchema.portfolio, 10,
             tab: green, rows: portfolioRows + 10, cols: 14),
-        sheet(SheetSchema.contributions, 10,
+        sheet(SheetSchema.contributions, 11,
             tab: green, rows: contributionRows + 10, cols: 14),
-        sheet(SheetSchema.performance, 11,
+        sheet(SheetSchema.performance, 12,
             tab: blue, rows: performanceRows + 10, cols: 18),
-        sheet(SheetSchema.projection, 12,
+        sheet(SheetSchema.projection, 13,
             tab: green, rows: projectionRows + 10, cols: 18),
-        sheet(SheetSchema.appMeta, 13, rows: 20, cols: 4, hidden: true),
+        sheet(SheetSchema.appMeta, 14, rows: 20, cols: 4, hidden: true),
       ],
     );
   }
@@ -281,6 +284,7 @@ class TemplateService {
       ..._netWorthValues(),
       ..._firstMonthValues(),
       ..._budgetValues(),
+      ..._incomesValues(),
       ..._fixedExpensesValues(),
       ..._spendingLogValues(),
       ..._spendingBreakdownValues(),
@@ -340,7 +344,7 @@ class TemplateService {
     final month = dateOut(DateTime(now.year, now.month));
     return [
       sheets.ValueRange(range: "'${SheetSchema.netWorth}'!A2:G2", values: [
-        [month, ...LiveMonth.inputs(2, income: 0, assets: 0)],
+        [month, ...LiveMonth.inputs(2, assets: 0)],
       ]),
       sheets.ValueRange(range: "'${SheetSchema.netWorth}'!I2", values: const [
         [LiveMonth.loans],
@@ -400,6 +404,158 @@ class TemplateService {
         ],
       ),
       _fixedTotalValues(),
+    ];
+  }
+
+  static String _incomeType(int r) =>
+      '=IF(C$r="","",IF(A$r="","Recurring","One-off"))';
+
+  List<sheets.ValueRange> _incomesValues() => [
+        _formulaColumn(SheetSchema.incomes, 3, incomeRows, _incomeType),
+      ];
+
+  // =====================================================================
+  // Template 2026.11.0: Incomes table
+  // =====================================================================
+
+  /// The Incomes sheet to add to an existing spreadsheet, next to Budget.
+  sheets.Request addIncomesSheetRequest() => sheets.Request(
+        addSheet: sheets.AddSheetRequest(
+          properties: sheets.SheetProperties(
+            title: SheetSchema.incomes,
+            index: 5,
+            tabColor: _hex('4A9FFF'),
+            gridProperties: sheets.GridProperties(
+              rowCount: incomeRows + 10,
+              columnCount: 6,
+            ),
+          ),
+        ),
+      );
+
+  /// Named range, formats, frozen header and widths of the Incomes sheet.
+  /// Repeatable. Settings_MonthlyIncome is deleted in
+  /// [incomesHandOverRequests], once its value is in the table.
+  List<sheets.Request> incomesRequests(sheets.Spreadsheet meta) {
+    final id = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.incomes)
+        .properties!
+        .sheetId!;
+    final existing = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
+      (nr) => nr.name == SheetSchema.rangeIncomesTable,
+      orElse: sheets.NamedRange.new,
+    );
+    final range = _range(id,
+        r1: 1,
+        r2: 1 + incomeRows,
+        c1: 0,
+        c2: SheetSchema.incomesTable.columns.length - 1);
+    return [
+      sheets.Request(
+        addNamedRange: existing.namedRangeId == null
+            ? sheets.AddNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                  name: SheetSchema.rangeIncomesTable,
+                  range: range,
+                ),
+              )
+            : null,
+        updateNamedRange: existing.namedRangeId != null
+            ? sheets.UpdateNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                  namedRangeId: existing.namedRangeId,
+                  name: SheetSchema.rangeIncomesTable,
+                  range: range,
+                ),
+                fields: 'range',
+              )
+            : null,
+      ),
+      for (var col = 0; col < SheetSchema.incomesTable.columns.length; col++)
+        ..._columnFormats(
+            id, SheetSchema.incomes, SheetSchema.incomesTable, col),
+      sheets.Request(
+        updateSheetProperties: sheets.UpdateSheetPropertiesRequest(
+          properties: sheets.SheetProperties(
+            sheetId: id,
+            gridProperties: sheets.GridProperties(frozenRowCount: 1),
+          ),
+          fields: 'gridProperties.frozenRowCount',
+        ),
+      ),
+      sheets.Request(
+        updateDimensionProperties: sheets.UpdateDimensionPropertiesRequest(
+          range: sheets.DimensionRange(
+            sheetId: id,
+            dimension: 'COLUMNS',
+            startIndex: 0,
+            endIndex: 4,
+          ),
+          properties: sheets.DimensionProperties(pixelSize: 130),
+          fields: 'pixelSize',
+        ),
+      ),
+    ];
+  }
+
+  /// Header, Type formulas, the old monthly income as a recurring source and
+  /// the open month's income as a formula. [monthlyIncome] is the old
+  /// Settings value, [openIncome] the open month's income as it was; the
+  /// difference (a one-off adjustment) stays as a dated row. Idempotent.
+  List<sheets.ValueRange> incomesValues({
+    required double monthlyIncome,
+    required double openIncome,
+    required DateTime openMonth,
+    required int openRow,
+  }) {
+    final difference = openIncome - monthlyIncome;
+    final rows = <List<Object>>[
+      if (monthlyIncome > 0.005) ['', 'Income', monthlyIncome],
+      if (difference.abs() > 0.005)
+        [dateOut(openMonth), 'Adjustment', difference],
+    ];
+    return [
+      sheets.ValueRange(
+        range: "'${SheetSchema.incomes}'!A1",
+        values: [SheetSchema.incomesTable.headers],
+      ),
+      ..._incomesValues(),
+      if (rows.isNotEmpty)
+        sheets.ValueRange(
+          range: "'${SheetSchema.incomes}'!A2:C${1 + rows.length}",
+          values: rows,
+        ),
+      sheets.ValueRange(
+        range: "'${SheetSchema.netWorth}'!B$openRow",
+        values: [
+          [LiveMonth.income(openRow)],
+        ],
+      ),
+    ];
+  }
+
+  /// Retires the Settings income cell: its label, value and named range, in
+  /// one request. [namedRangeId] is null when the name is already gone.
+  List<sheets.Request> incomesHandOverRequests(
+      sheets.Spreadsheet meta, String? namedRangeId) {
+    final settingsId = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.settings)
+        .properties!
+        .sheetId!;
+    return [
+      if (namedRangeId != null)
+        sheets.Request(
+          deleteNamedRange: sheets.DeleteNamedRangeRequest(
+            namedRangeId: namedRangeId,
+          ),
+        ),
+      sheets.Request(
+        repeatCell: sheets.RepeatCellRequest(
+          range: _range(settingsId, r1: 3, r2: 3, c1: 3, c2: 4),
+          cell: sheets.CellData(),
+          fields: 'userEnteredValue',
+        ),
+      ),
     ];
   }
 
@@ -735,10 +891,8 @@ class TemplateService {
           for (final cat in defaultSpendingCategories) [cat],
         ],
       ),
-      ..._settingsIncomeLabels(),
-      sheets.ValueRange(range: "'$sheet'!E3:E4", values: const [
-        [0],
-        [0],
+      sheets.ValueRange(range: "'$sheet'!D4:E4", values: const [
+        ['Opening savings', 0],
       ]),
       sheets.ValueRange(range: "'$sheet'!D6", values: [
         ['Fixed categories'],
@@ -747,7 +901,9 @@ class TemplateService {
     ];
   }
 
-  List<sheets.ValueRange> _settingsIncomeLabels() => [
+  /// Only for the in-place upgrade of older sheets, which hand the income
+  /// over to the Incomes table through this cell (template 2026.11.0).
+  List<sheets.ValueRange> _legacyIncomeLabels() => [
         sheets.ValueRange(
           range: "'${SheetSchema.settings}'!D3:D4",
           values: const [
@@ -1201,8 +1357,8 @@ class TemplateService {
       ['QUICK START'],
       ['1. Open Settings and pick your currency and starting month.'],
       [
-        '2. In Budget, enter this month\'s income and how you want to split '
-            'it (savings / investments / fixed expenses %).'
+        '2. In Incomes, list your income sources, then in Budget choose how to '
+            'split it (savings / investments %).'
       ],
       [
         '3. Log day-to-day spending in Spending Log — pick a category from '
@@ -1229,6 +1385,10 @@ class TemplateService {
       ['Settings — currency, starting month, spending categories.'],
       ['Net Worth — monthly snapshot of balances; net worth is computed.'],
       ['Budget — plan each month\'s income split.'],
+      [
+        'Incomes — your income sources. A row without a date repeats every '
+            'month; a dated row counts once, in its month.'
+      ],
       [
         'Fixed Expenses — recurring monthly costs (rent, phone…). Loan '
             'payments and goal savings are pulled in automatically.'
@@ -2005,10 +2165,15 @@ class TemplateService {
       ..._netWorthValues(),
       if (plan.closedLoans.isNotEmpty) column(nw, 8, plan.closedLoans),
       sheets.ValueRange(range: "'$nw'!B$open:G$open", values: [
-        LiveMonth.inputs(open,
-            income: plan.income,
-            assets: plan.assets,
-            savingsCorrection: plan.savingsCorrection),
+        // The Incomes table doesn't exist yet; its upgrade step turns this
+        // value into the live formula.
+        [
+          plan.income,
+          ...LiveMonth.inputs(open,
+                  assets: plan.assets,
+                  savingsCorrection: plan.savingsCorrection)
+              .skip(1),
+        ],
       ]),
       sheets.ValueRange(range: "'$nw'!I$open", values: const [
         [LiveMonth.loans],
@@ -2026,7 +2191,7 @@ class TemplateService {
           [newBudget[2]],
         ]),
       ],
-      ..._settingsIncomeLabels(),
+      ..._legacyIncomeLabels(),
       sheets.ValueRange(range: "'${SheetSchema.settings}'!E3:E4", values: [
         [plan.income],
         [plan.openingSavings],
@@ -2307,6 +2472,8 @@ class TemplateService {
         return netWorthRows;
       case SheetSchema.budget:
         return budgetRows;
+      case SheetSchema.incomes:
+        return incomeRows;
       case SheetSchema.fixedExpenses:
         return fixedExpenseRows;
       case SheetSchema.spendingLog:
@@ -2365,8 +2532,6 @@ class TemplateService {
         _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 0, c2: 0));
     add(SheetSchema.rangeSettingsFixedCategories,
         _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 3, c2: 3));
-    add(SheetSchema.rangeSettingsMonthlyIncome,
-        _range(settingsId, r1: 3, r2: 3, c1: 4, c2: 4));
     add(SheetSchema.rangeSettingsOpeningSavings,
         _range(settingsId, r1: 4, r2: 4, c1: 4, c2: 4));
 
@@ -2859,6 +3024,7 @@ class TemplateService {
     for (final title in const [
       SheetSchema.netWorth,
       SheetSchema.budget,
+      SheetSchema.incomes,
       SheetSchema.fixedExpenses,
       SheetSchema.spendingLog,
       SheetSchema.goals,
