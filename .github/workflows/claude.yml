@@ -39,6 +39,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          # checkout v6+ keeps its read-only GITHUB_TOKEN in a separate git
+          # credentials file that claude-code-action does not clear, so pushes
+          # used that token and failed. Claude configures its own token.
+          persist-credentials: false
 
       - uses: subosito/flutter-action@v2
         with:
