@@ -15,6 +15,8 @@ class FixedExpensesService {
   factory FixedExpensesService() => _instance;
   FixedExpensesService._internal();
 
+  static const String loanPaymentsRow = 'Loan payments (auto)';
+
   final SheetsClient _client = SheetsClient();
 
   Future<Map<String, double>?> fetchFixedExpensesFromFinances() async {
@@ -73,7 +75,23 @@ class FixedExpensesService {
         autoRows.add([asText(row[0]), amount, asText(cellAt(row, 2))]);
       }
     }
-    final autoNames = autoRows.map((row) => row[0]).toSet();
+    var autoNames = autoRows.map((row) => asText(row[0])).toSet();
+
+    // Repair: a sheet that lost the loan row (or never had it) would leave
+    // loan installments out of the fixed total. Restore the formula.
+    if (!autoNames.contains(loanPaymentsRow)) {
+      final loansLoc = await _client.namedRange(SheetSchema.rangeLoansTable);
+      if (loansLoc != null) {
+        final first = loansLoc.firstDataRow1;
+        final last = first + loansLoc.dataRowCount - 1;
+        autoRows.insert(0, [
+          loanPaymentsRow,
+          "=SUM('${SheetSchema.loans}'!H$first:H$last)",
+          '',
+        ]);
+        autoNames = {...autoNames, loanPaymentsRow};
+      }
+    }
 
     final data = <List<Object?>>[
       for (final entry in expenses.entries)
