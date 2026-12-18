@@ -30,6 +30,7 @@ class TemplateService {
   static const int fixedExpenseRows = 28;
   static const int spendingLogRows = 500;
   static const int goalRows = 30;
+  static const int assetRows = 40;
   static const int loanRows = 20;
   static const int portfolioRows = 40;
   static const int contributionRows = 300;
@@ -43,7 +44,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.11.0';
+  static const String templateVersion = '2026.12.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -260,16 +261,19 @@ class TemplateService {
         sheet(SheetSchema.spendingLog, 7,
             tab: orange, rows: spendingLogRows + 10, cols: 12),
         sheet(SheetSchema.goals, 8, tab: purple, rows: goalRows + 10, cols: 10),
-        sheet(SheetSchema.loans, 9, tab: purple, rows: loanRows + 10, cols: 11),
-        sheet(SheetSchema.portfolio, 10,
+        sheet(SheetSchema.assets, 9,
+            tab: purple, rows: assetRows + 10, cols: 10),
+        sheet(SheetSchema.loans, 10,
+            tab: purple, rows: loanRows + 10, cols: 11),
+        sheet(SheetSchema.portfolio, 11,
             tab: green, rows: portfolioRows + 10, cols: 14),
-        sheet(SheetSchema.contributions, 11,
+        sheet(SheetSchema.contributions, 12,
             tab: green, rows: contributionRows + 10, cols: 14),
-        sheet(SheetSchema.performance, 12,
+        sheet(SheetSchema.performance, 13,
             tab: blue, rows: performanceRows + 10, cols: 18),
-        sheet(SheetSchema.projection, 13,
+        sheet(SheetSchema.projection, 14,
             tab: green, rows: projectionRows + 10, cols: 18),
-        sheet(SheetSchema.appMeta, 14, rows: 20, cols: 4, hidden: true),
+        sheet(SheetSchema.appMeta, 15, rows: 20, cols: 4, hidden: true),
       ],
     );
   }
@@ -285,6 +289,7 @@ class TemplateService {
       ..._firstMonthValues(),
       ..._budgetValues(),
       ..._incomesValues(),
+      ..._assetsValues(),
       ..._fixedExpensesValues(),
       ..._spendingLogValues(),
       ..._spendingBreakdownValues(),
@@ -344,7 +349,7 @@ class TemplateService {
     final month = dateOut(DateTime(now.year, now.month));
     return [
       sheets.ValueRange(range: "'${SheetSchema.netWorth}'!A2:G2", values: [
-        [month, ...LiveMonth.inputs(2, assets: 0)],
+        [month, ...LiveMonth.inputs(2)],
       ]),
       sheets.ValueRange(range: "'${SheetSchema.netWorth}'!I2", values: const [
         [LiveMonth.loans],
@@ -558,6 +563,127 @@ class TemplateService {
       ),
     ];
   }
+
+  // =====================================================================
+  // Template 2026.12.0: Assets table
+  // =====================================================================
+
+  static String _assetFormula(int col, int r) =>
+      SheetSchema.assetsTable.columns[col].formulaTemplate!
+          .replaceAll('{row}', '$r');
+
+  List<sheets.ValueRange> _assetsValues() => [
+        for (final col in const [6, 7, 8])
+          _formulaColumn(
+              SheetSchema.assets, col, assetRows, (r) => _assetFormula(col, r)),
+      ];
+
+  /// The Assets sheet to add to an existing spreadsheet, before Loans.
+  sheets.Request addAssetsSheetRequest() => sheets.Request(
+        addSheet: sheets.AddSheetRequest(
+          properties: sheets.SheetProperties(
+            title: SheetSchema.assets,
+            index: 9,
+            tabColor: _hex('B084CC'),
+            gridProperties: sheets.GridProperties(
+              rowCount: assetRows + 10,
+              columnCount: 10,
+            ),
+          ),
+        ),
+      );
+
+  /// Named range, formats, frozen header and widths of the Assets sheet.
+  /// Repeatable.
+  List<sheets.Request> assetsRequests(sheets.Spreadsheet meta) {
+    final id = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.assets)
+        .properties!
+        .sheetId!;
+    final existing = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
+      (nr) => nr.name == SheetSchema.rangeAssetsTable,
+      orElse: sheets.NamedRange.new,
+    );
+    final range = _range(id,
+        r1: 1,
+        r2: 1 + assetRows,
+        c1: 0,
+        c2: SheetSchema.assetsTable.columns.length - 1);
+    return [
+      sheets.Request(
+        addNamedRange: existing.namedRangeId == null
+            ? sheets.AddNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                  name: SheetSchema.rangeAssetsTable,
+                  range: range,
+                ),
+              )
+            : null,
+        updateNamedRange: existing.namedRangeId != null
+            ? sheets.UpdateNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                  namedRangeId: existing.namedRangeId,
+                  name: SheetSchema.rangeAssetsTable,
+                  range: range,
+                ),
+                fields: 'range',
+              )
+            : null,
+      ),
+      for (var col = 0; col < SheetSchema.assetsTable.columns.length; col++)
+        ..._columnFormats(id, SheetSchema.assets, SheetSchema.assetsTable, col),
+      sheets.Request(
+        updateSheetProperties: sheets.UpdateSheetPropertiesRequest(
+          properties: sheets.SheetProperties(
+            sheetId: id,
+            gridProperties: sheets.GridProperties(frozenRowCount: 1),
+          ),
+          fields: 'gridProperties.frozenRowCount',
+        ),
+      ),
+      sheets.Request(
+        updateDimensionProperties: sheets.UpdateDimensionPropertiesRequest(
+          range: sheets.DimensionRange(
+            sheetId: id,
+            dimension: 'COLUMNS',
+            startIndex: 0,
+            endIndex: 9,
+          ),
+          properties: sheets.DimensionProperties(pixelSize: 130),
+          fields: 'pixelSize',
+        ),
+      ),
+    ];
+  }
+
+  /// Header and formulas of the Assets sheet. The open month's manual Assets
+  /// value ([openAssets], 0 when there was none) becomes a row named
+  /// "Assets", so net worth stays the same. Net Worth's open cell turns into
+  /// the formula. Idempotent.
+  List<sheets.ValueRange> assetsValues({
+    required double openAssets,
+    required int openRow,
+  }) =>
+      [
+        sheets.ValueRange(
+          range: "'${SheetSchema.assets}'!A1",
+          values: [SheetSchema.assetsTable.headers],
+        ),
+        ..._assetsValues(),
+        if (openAssets.abs() > 0.005)
+          sheets.ValueRange(
+            range: "'${SheetSchema.assets}'!A2:C2",
+            values: [
+              ['Assets', openAssets, openAssets],
+            ],
+          ),
+        sheets.ValueRange(
+          range: "'${SheetSchema.netWorth}'!E$openRow",
+          values: const [
+            [LiveMonth.assets],
+          ],
+        ),
+      ];
 
   List<sheets.ValueRange> _spendingLogValues() {
     const sheet = SheetSchema.spendingLog;
@@ -1397,6 +1523,10 @@ class TemplateService {
       [
         'Goals — what you\'re saving for; required monthly saving is '
             'computed.'
+      ],
+      [
+        'Assets — what you own (a flat, a car); link a loan and net worth '
+            'counts only the part you have paid off.'
       ],
       ['Loans — what you\'re paying off; outstanding amount is computed.'],
       [
@@ -2480,6 +2610,8 @@ class TemplateService {
         return spendingLogRows;
       case SheetSchema.goals:
         return goalRows;
+      case SheetSchema.assets:
+        return assetRows;
       case SheetSchema.loans:
         return loanRows;
       case SheetSchema.portfolio:
@@ -3028,6 +3160,7 @@ class TemplateService {
       SheetSchema.fixedExpenses,
       SheetSchema.spendingLog,
       SheetSchema.goals,
+      SheetSchema.assets,
       SheetSchema.loans,
       SheetSchema.portfolio,
       SheetSchema.performance,

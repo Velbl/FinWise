@@ -36,9 +36,6 @@ class AppLocalizationsSr extends AppLocalizations {
   String get navPortfolio => 'Portfolio';
 
   @override
-  String get assetsPlaceholder => 'Imovina stiže uskoro.';
-
-  @override
   String get navInvest => 'Ulaganja';
 
   @override
@@ -2306,4 +2303,86 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get incomeDeleteTitle => 'Obrisati ovaj prihod?';
+
+  @override
+  String get assetsLoadError => 'Učitavanje imovine nije uspelo.';
+
+  @override
+  String get assetsEmpty =>
+      'Još nema imovine. Dodaj stan, auto ili bilo šta što posedujete.';
+
+  @override
+  String get assetsAdd => 'Dodaj imovinu';
+
+  @override
+  String get assetsEditTitle => 'Izmeni imovinu';
+
+  @override
+  String get assetsPotential => 'Potencijal';
+
+  @override
+  String get assetsPotentialInfoTitle => 'Šta je potencijal?';
+
+  @override
+  String get assetsPotentialInfo =>
+      'Potencijal je ono što bi vam ostalo da danas prodate imovinu: njena vrednost sada, minus preostala glavnica povezanog kredita, minus troškovi prodaje.';
+
+  @override
+  String get assetsNetWorthNote =>
+      'Neto vrednost računa vrednost svake imovine umanjenu za povezani kredit; imovina bez kredita računa se u celosti.';
+
+  @override
+  String get assetsTotalPotential => 'Ukupan potencijal';
+
+  @override
+  String get assetsTotalValue => 'Ukupna vrednost';
+
+  @override
+  String get assetsLoansLinked => 'Povezani krediti';
+
+  @override
+  String get assetsPaid => 'Plaćeno';
+
+  @override
+  String get assetsValueNow => 'Vrednost sada';
+
+  @override
+  String get assetsPurchaseCosts => 'Troškovi kupovine (opciono)';
+
+  @override
+  String get assetsSellingCost => 'Troškovi prodaje % (opciono)';
+
+  @override
+  String get assetsLinkedLoan => 'Povezani kredit';
+
+  @override
+  String get assetsNoLoan => 'Nema';
+
+  @override
+  String get assetsLoanOutstanding => 'Preostali kredit';
+
+  @override
+  String get assetsSellingCosts => 'Troškovi prodaje';
+
+  @override
+  String get assetsProfit => 'Dobit / gubitak';
+
+  @override
+  String get assetsProfitExclInterest => 'Dobit / gubitak (bez kamate)';
+
+  @override
+  String get assetsDeleteTitle => 'Obrisati ovu imovinu?';
+
+  @override
+  String get assetsSaveFailed =>
+      'Čuvanje imovine nije uspelo. Pokušajte ponovo.';
+
+  @override
+  String get assetsFull => 'Tabela imovine je puna.';
+
+  @override
+  String get assetsEditHint => 'Promenite vrednosti ili povezani kredit';
+
+  @override
+  String get assetsDeleteHint => 'Uklonite je iz tabele imovine';
 }

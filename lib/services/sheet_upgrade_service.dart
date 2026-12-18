@@ -155,6 +155,11 @@ class SheetUpgradeService {
     notes.add('Incomes: your monthly income is now a recurring source in the '
         'Incomes sheet; the open month adds up that table.');
 
+    // 2026.12.0: the Assets table; net worth nets linked loans.
+    await _upgradeAssets(api, id, template);
+    notes.add('Assets: a new Assets sheet. Your open month\'s assets became '
+        'a row named "Assets"; the open month adds up that table.');
+
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'RAW',
@@ -253,6 +258,59 @@ class SheetUpgradeService {
     SheetsClient().invalidate();
   }
 
+  /// Adds the Assets sheet and turns the open month's Assets cell into the
+  /// formula over it. Needed while the sheet is missing or that cell is
+  /// still a plain value, so an interrupted run is repeated safely.
+  Future<void> _upgradeAssets(
+    sheets.SheetsApi api,
+    String id,
+    TemplateService template,
+  ) async {
+    var meta = await _metadata(api, id);
+    final hasSheet = _sheetTitles(meta).contains(SheetSchema.assets);
+
+    final nw = await api.spreadsheets.values.get(
+      id,
+      "'${SheetSchema.netWorth}'!A2:E",
+      valueRenderOption: 'FORMULA',
+      dateTimeRenderOption: 'SERIAL_NUMBER',
+    );
+    final months = nw.values ?? const <List<Object?>>[];
+    final count = firstFreeIndex(months);
+    if (count == 0) throw Exception('Net Worth has no month.');
+    final cell = cellAt(months[count - 1], 4);
+    final isFormula = cell is String && cell.startsWith('=');
+    if (hasSheet && isFormula) return;
+
+    final openAssets = isFormula ? 0.0 : asDouble(cell) ?? 0.0;
+    if (!hasSheet) {
+      await api.spreadsheets.batchUpdate(
+        sheets.BatchUpdateSpreadsheetRequest(
+          requests: [template.addAssetsSheetRequest()],
+        ),
+        id,
+      );
+      meta = await _metadata(api, id);
+    }
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: template.assetsRequests(meta),
+      ),
+      id,
+    );
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: template.assetsValues(
+          openAssets: openAssets,
+          openRow: count + 1,
+        ),
+      ),
+      id,
+    );
+    SheetsClient().invalidate();
+  }
+
   /// The sheet's `_App` TemplateVersion, or null when it has none. A failed
   /// read throws: guessing would run the wrong steps.
   Future<String?> _templateVersion(sheets.SheetsApi api, String id) async {
@@ -292,7 +350,9 @@ class SheetUpgradeService {
     final titles = _sheetTitles(meta);
     for (final title in SheetSchema.sheetOrder) {
       // Added if missing.
-      if (title == SheetSchema.contributions || title == SheetSchema.incomes) {
+      if (title == SheetSchema.contributions ||
+          title == SheetSchema.incomes ||
+          title == SheetSchema.assets) {
         continue;
       }
       if (!titles.contains(title)) errors.add('Sheet "$title" is missing.');

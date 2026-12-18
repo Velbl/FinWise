@@ -167,7 +167,7 @@ class _MainNavigationState extends State<MainNavigation>
                 const IncomesPage(), // 0 Incomes
                 _buildOutcomesTab(), // 1 Outcomes
                 const DashboardHomePage(), // 2 Home (control-room dashboard)
-                const AssetsPage(), // 3 Assets (placeholder)
+                const AssetsPage(), // 3 Assets
                 _buildPortfolioTab(), // 4 Portfolio
               ],
             ),

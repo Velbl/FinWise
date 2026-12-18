@@ -11,6 +11,20 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.12.0 — assets table
+- New sheet **Assets** (before Loans), `Assets_Table`: Name, Paid, Value now,
+  Purchase costs, Selling cost %, Linked loan (inputs), Loan outstanding,
+  Potential and Profit / loss (formulas). Potential = Value now − linked
+  loan's outstanding principal − selling costs.
+- The open month's Assets in Net Worth is now a formula: the sum of Value now
+  minus the sum of Loan outstanding. Loans (I) still stands beside net worth.
+  The month close freezes the netted value. The Monthly update page no longer
+  edits Assets.
+- In-place upgrade (minTemplateVersion 2026.12.0): after a backup, the Assets
+  sheet is added, the open month's old Assets value becomes a row named
+  "Assets" (Paid = Value now, so net worth is unchanged) and the Net Worth
+  cell becomes the formula. Closed months keep their values. Repeatable.
+
 ## 2026.11.0 — incomes table
 - New sheet **Incomes** (after Budget), `Incomes_Table`: Date (empty =
   recurring source, a date = one-off), Source, Amount, Type (formula).

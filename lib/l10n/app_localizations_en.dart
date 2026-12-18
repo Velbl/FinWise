@@ -36,9 +36,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navPortfolio => 'Portfolio';
 
   @override
-  String get assetsPlaceholder => 'Assets are coming soon.';
-
-  @override
   String get navInvest => 'Invest';
 
   @override
@@ -2301,4 +2298,85 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get incomeDeleteTitle => 'Delete this income?';
+
+  @override
+  String get assetsLoadError => 'Could not load assets.';
+
+  @override
+  String get assetsEmpty =>
+      'No assets yet. Add a flat, a car or anything you own.';
+
+  @override
+  String get assetsAdd => 'Add asset';
+
+  @override
+  String get assetsEditTitle => 'Edit asset';
+
+  @override
+  String get assetsPotential => 'Potential';
+
+  @override
+  String get assetsPotentialInfoTitle => 'What is Potential?';
+
+  @override
+  String get assetsPotentialInfo =>
+      'Potential is what you would keep if you sold the asset today: its value now, minus the outstanding principal of the linked loan, minus the selling costs.';
+
+  @override
+  String get assetsNetWorthNote =>
+      'Net worth counts each asset\'s value minus its linked loan; assets without a loan count in full.';
+
+  @override
+  String get assetsTotalPotential => 'Total potential';
+
+  @override
+  String get assetsTotalValue => 'Total value';
+
+  @override
+  String get assetsLoansLinked => 'Linked loans';
+
+  @override
+  String get assetsPaid => 'Paid';
+
+  @override
+  String get assetsValueNow => 'Value now';
+
+  @override
+  String get assetsPurchaseCosts => 'Purchase costs (optional)';
+
+  @override
+  String get assetsSellingCost => 'Selling cost % (optional)';
+
+  @override
+  String get assetsLinkedLoan => 'Linked loan';
+
+  @override
+  String get assetsNoLoan => 'None';
+
+  @override
+  String get assetsLoanOutstanding => 'Loan outstanding';
+
+  @override
+  String get assetsSellingCosts => 'Selling costs';
+
+  @override
+  String get assetsProfit => 'Profit / loss';
+
+  @override
+  String get assetsProfitExclInterest => 'Profit / loss (excl. interest)';
+
+  @override
+  String get assetsDeleteTitle => 'Delete this asset?';
+
+  @override
+  String get assetsSaveFailed => 'Could not save the asset. Please try again.';
+
+  @override
+  String get assetsFull => 'The Assets table is full.';
+
+  @override
+  String get assetsEditHint => 'Change the values or the linked loan';
+
+  @override
+  String get assetsDeleteHint => 'Remove it from the Assets table';
 }

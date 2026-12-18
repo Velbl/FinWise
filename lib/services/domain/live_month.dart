@@ -16,6 +16,12 @@ class LiveMonth {
   static const String loansOutstanding =
       "SUM('${SheetSchema.loans}'!\$G\$2:\$G\$21)";
 
+  /// Value of every asset minus the outstanding principal of the loans linked
+  /// to them. Rows are the seeded ones (`TemplateService.assetRows`).
+  static const String assetsNetted =
+      "SUM('${SheetSchema.assets}'!\$C\$2:\$C\$41)"
+      "-SUM('${SheetSchema.assets}'!\$G\$2:\$G\$41)";
+
   static const String _goalContributions =
       "SUMIF('${SheetSchema.fixedExpenses}'!\$A\$2:\$A,"
       '"$goalContributionsRow",'
@@ -53,6 +59,7 @@ class LiveMonth {
   static const String portfolio = '=$portfolioTotal';
   static const String fixedExpenses = '=$fixedTotal';
   static String variableExpenses(int row) => '=${spendingInMonth(row)}';
+  static const String assets = '=$assetsNetted';
   static const String loans = '=$loansOutstanding';
 
   /// Fixed expenses of a Budget row: the same month's Net Worth Fixed (live
@@ -64,17 +71,19 @@ class LiveMonth {
   /// Loans (I) stand beside net worth; they are not subtracted.
   static String netWorth(int row) => '=IF(\$A$row="","",C$row+D$row+E$row)';
 
-  /// Columns B..G of an open row.
+  /// Columns B..G of an open row. Assets is the formula over the Assets
+  /// table unless a [assets] value is given (sheets that don't have the
+  /// table yet).
   static List<Object> inputs(
     int row, {
-    required double assets,
+    double? assets,
     double savingsCorrection = 0,
   }) =>
       [
         income(row),
         savings(row, correction: savingsCorrection),
         portfolio,
-        assets,
+        assets ?? LiveMonth.assets,
         fixedExpenses,
         variableExpenses(row),
       ];

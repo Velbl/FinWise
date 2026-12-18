@@ -1,5 +1,6 @@
 import '../models/compounding_data.dart';
 import '../models/goal.dart';
+import '../models/asset.dart';
 import '../models/income_entry.dart';
 import '../models/loan.dart';
 import '../models/networth_data.dart';
@@ -9,6 +10,7 @@ import 'domain/budget_service.dart';
 import 'domain/categories_service.dart';
 import 'domain/fixed_expenses_service.dart';
 import 'domain/goals_service.dart';
+import 'domain/assets_service.dart';
 import 'domain/incomes_service.dart';
 import 'domain/ledger.dart';
 import 'domain/loans_service.dart';
@@ -48,6 +50,7 @@ class FinanceRepository {
   final FixedExpensesService _fixedExpenses = FixedExpensesService();
   final GoalsService _goals = GoalsService();
   final LoansService _loans = LoansService();
+  final AssetsService _assets = AssetsService();
   final PortfolioService _portfolio = PortfolioService();
   final ProjectionService _projection = ProjectionService();
 
@@ -274,6 +277,21 @@ class FinanceRepository {
   Future<bool> addGoal(Goal goal) => _goals.addGoal(goal);
 
   Future<bool> deleteGoal(Goal goal) => _goals.deleteGoal(goal);
+
+  // -------------------------------------------------------------------
+  // Assets
+  // -------------------------------------------------------------------
+
+  /// The Assets table. The open month's Assets in Net Worth is a formula over
+  /// it (value minus the linked loans' outstanding principal).
+  Future<List<Asset>?> fetchAssets() => _assets.fetchAssets();
+
+  Future<bool> addAsset(Asset asset) => _assets.addAsset(asset);
+
+  Future<bool> updateAsset(Asset old, Asset asset) =>
+      _assets.replaceAsset(old, asset);
+
+  Future<bool> deleteAsset(Asset asset) => _assets.deleteAsset(asset);
 
   // -------------------------------------------------------------------
   // Loans

@@ -393,7 +393,7 @@ List<CellBlock> monthCloseWrites(
     CellBlock(netWorthRange, newIndex, 0, [
       [
         month,
-        ...LiveMonth.inputs(newRow1, assets: plan.assets),
+        ...LiveMonth.inputs(newRow1),
       ],
     ]),
     CellBlock(netWorthRange, newIndex, 8, const [
