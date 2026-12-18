@@ -498,15 +498,26 @@ class TemplateService {
   /// Formats the new Interest paid (J) and Interest rate % (K) columns and
   /// widens `Loans_Table` to A:K. Repeatable.
   List<sheets.Request> loanInterestRequests(sheets.Spreadsheet meta) {
-    final loansId = (meta.sheets ?? <sheets.Sheet>[])
+    final loansProps = (meta.sheets ?? <sheets.Sheet>[])
         .firstWhere((s) => s.properties?.title == SheetSchema.loans)
-        .properties!
-        .sheetId!;
+        .properties!;
+    final loansId = loansProps.sheetId!;
+    final missingCols = 12 - (loansProps.gridProperties?.columnCount ?? 0);
     final named = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
       (nr) => nr.name == SheetSchema.rangeLoansTable,
       orElse: sheets.NamedRange.new,
     );
     return [
+      // Older sheets have a narrower grid (e.g. 11 columns): formatting L
+      // would exceed the grid limits.
+      if (missingCols > 0)
+        sheets.Request(
+          appendDimension: sheets.AppendDimensionRequest(
+            sheetId: loansId,
+            dimension: 'COLUMNS',
+            length: missingCols,
+          ),
+        ),
       _cellFormat(
         _range(loansId, r1: 2, r2: loanRows + 1, c1: 9, c2: 9),
         numberPattern: _pattern(CellFormat.currency),
