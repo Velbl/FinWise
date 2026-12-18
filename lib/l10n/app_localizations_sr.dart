@@ -42,7 +42,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get navInvest => 'Ulaganja';
 
   @override
-  String get segSpending => 'Promenljivi';
+  String get segSpending => 'Dnevni';
 
   @override
   String get segFixed => 'Fiksni';
