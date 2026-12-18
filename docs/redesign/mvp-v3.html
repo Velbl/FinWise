@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinWise MVP v3 (mock data)</title>
+<style>
+:root{--bg:#141824;--card:#1e2432;--line:#2d3748;--tx:#e8ecf4;--mut:#8b95a8;--mint:#4ade9a;--red:#ff6b6b;--blue:#5ea8ff;--pur:#b084cc;--amb:#ffb84d}
+*{box-sizing:border-box}body{margin:0;background:#0b0e16;color:var(--tx);font:14px system-ui,sans-serif;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;padding:20px}
+.side{max-width:400px}.side h1{font-size:18px;margin:0 0 8px}.side p,.side li{color:var(--mut);line-height:1.45}
+.phone{width:380px;height:780px;background:var(--bg);border:8px solid #000;border-radius:34px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.screen{flex:1;overflow:auto;padding:16px}
+nav{display:flex;border-top:1px solid var(--line);background:var(--card)}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 0;font-size:11px;cursor:pointer}
+nav button.on{color:var(--mint)}nav i{display:block;font-style:normal;font-size:18px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+h3{font-size:12px;color:var(--mut);margin:0 0 6px;text-transform:uppercase;letter-spacing:.05em}
+.big{font-size:26px;font-weight:700}.row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);gap:8px}.row:last-child{border:0}
+.g{color:var(--mint)}.r{color:var(--red)}.b{color:var(--blue)}.p{color:var(--pur)}.m{color:var(--mut)}.sm{font-size:12px}
+.seg{display:flex;background:var(--card);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--mut);padding:7px;border-radius:8px;cursor:pointer}.seg button.on{background:var(--line);color:var(--tx)}
+.tag{font-size:11px;padding:2px 7px;border-radius:8px;background:var(--line);color:var(--mut)}
+.btn{background:var(--mint);color:#06291a;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--line);color:var(--tx)}.btn.del{background:none;color:var(--red);border:1px solid var(--red)}
+.link{cursor:pointer}.link:hover{background:#252d3f}
+.fab{position:absolute;right:18px;bottom:78px;width:50px;height:50px;border-radius:25px;font-size:26px;padding:0}
+.ph{border:1px dashed var(--amb);color:var(--amb);border-radius:10px;padding:8px;font-size:12px;margin-bottom:12px}
+.sheet{position:absolute;inset:0;background:#000a;display:flex;align-items:flex-end}
+.sheet>div{background:var(--card);width:100%;border-radius:18px 18px 0 0;padding:16px;max-height:90%;overflow:auto}
+.sheet .btn{width:100%;margin-top:8px}
+label{display:block;color:var(--mut);font-size:12px;margin-top:8px}
+input,select{background:var(--bg);border:1px solid var(--line);color:var(--tx);border-radius:8px;padding:8px;width:100%}
+.bars{display:flex;gap:5px;align-items:flex-end;height:46px;margin-top:8px}.bars div{flex:1;background:var(--mint);border-radius:3px 3px 0 0;opacity:.8}
+</style></head><body>
+<div class="side">
+<h1>FinWise MVP v3 (mock data)</h1>
+<p>Nothing is read from or written to a sheet. Only the changes you asked for are shown; everything else is a labelled placeholder.</p>
+<ul>
+<li><b>Tabs:</b> Incomes · Outcomes · Home · Assets · Portfolio</li>
+<li><b>Home:</b> placeholder, <u>not</u> a design. The real Home page stays as it is. Only the net worth line, the Trends/Goals/Budget links and the renamed <b>Close this month</b> button are shown.</li>
+<li><b>Incomes</b> and <b>Outcomes</b> share one layout (summary, segments, tap to edit/delete, + button).</li>
+<li><b>Outcomes:</b> Variable | Fixed | Loans. Fixed shows one read-only line per loan (not copied into the Fixed table).</li>
+<li><b>Loans:</b> Principal (glavnica), Principal paid, optional Interest paid (kamata) and optional rate.</li>
+<li><b>Assets:</b> like Portfolio. Headline = "Potential" (with an info note). Loan balance is a small grey line. Interest is read from the linked loan; empty means "excl. interest".</li>
+<li><b>Net worth</b> = Savings + Portfolio + Σ(asset value − linked loan outstanding) + unlinked assets. Unlinked loans appear only as monthly payments.</li>
+</ul></div>
+<div class="phone"><div class="screen" id="s"></div><nav id="nav"></nav><div id="ov"></div></div>
+<script>
+const eur=n=>(n<0?'−':'')+'€'+Math.abs(Math.round(n)).toLocaleString('en');
+const sum=a=>a.reduce((x,y)=>x+y,0),cls=n=>n>=0?'g':'r';
+const S={tab:'home',seg:{income:'Recurring',outcome:'Variable',assets:'all'},
+ incomes:[{n:'Salary',t:'Recurring',a:3200},{n:'Freelance',t:'Recurring',a:600},{n:'Garage rent',t:'Recurring',a:150},{n:'Bonus',t:'One-off',a:800}],
+ hist:[3900,3950,3950,4750,3950,3950],
+ variable:[{n:'Groceries',a:64},{n:'Fuel',a:52},{n:'Restaurant',a:41}],
+ fixed:[{n:'Utilities',a:180},{n:'Phone',a:25},{n:'Insurance',a:60}],
+ loans:[{n:'Mortgage',p:140000,pp:36000,ip:6800,rate:3.4,m:720},{n:'Loan from friend',p:2000,pp:500,ip:0,rate:null,m:100}],
+ assets:[{n:'Apartment',paid:168000,costs:3500,val:165000,sell:3,loan:'Mortgage'},{n:'Car',paid:12000,costs:0,val:9000,sell:0,loan:''}],
+ savings:14200,portfolio:22800};
+const out=l=>l.p-l.pp, loanOf=n=>S.loans.find(l=>l.n==n);
+const inc=()=>sum(S.incomes.map(i=>i.a));
+const fixedAll=()=>[...S.fixed.map(f=>({...f,loan:0})),...S.loans.map(l=>({n:l.n,a:l.m,loan:1}))];
+const nw=()=>S.savings+S.portfolio+sum(S.assets.map(a=>a.val-(loanOf(a.loan)?out(loanOf(a.loan)):0)));
+function pl(a){const l=loanOf(a.loan),hasI=l&&l.ip>0,sellC=a.val*a.sell/100;
+ return{v:(a.val-a.paid)-(hasI?l.ip:0)-a.costs-sellC,excl:!hasI,after:a.val-(l?out(l):0)-sellC}}
+function seg(k,o){return `<div class="seg">${o.map(x=>`<button class="${S.seg[k]==x?'on':''}" onclick="S.seg['${k}']='${x}';R()">${x}</button>`).join('')}</div>`}
+const rows=(arr,fn)=>arr.map((x,i)=>fn(x,i)).join('')||'<div class="m sm">Nothing here yet.</div>';
+const bars=h=>`<div class="bars">${h.map(v=>`<div style="height:${v/Math.max(...h)*100}%" title="${eur(v)}"></div>`).join('')}</div><div class="m sm" style="margin-top:4px">Last 6 months</div>`;
+const V={
+home(){return `<div class="ph">Placeholder. The real Home page (current graphics, budget configuration, Goals, Trends) stays unchanged.</div>
+<h3>Net worth</h3><div class="big">${eur(nw())}</div>
+<div class="m sm" style="margin-bottom:12px">Linked asset and loan are netted. Unlinked loans are not subtracted.</div>
+<div class="card link" onclick="alert('Mock: opens Trends')"><h3>Main graph → Trends</h3>${bars([60,64,66,71,74,78])}</div>
+<div class="card link" onclick="alert('Mock: opens Goals')"><h3>Goals</h3>Emergency fund</div>
+<div class="card link" onclick="alert('Mock: opens Budget configuration (as now)')"><h3>Budget</h3>Configured here, as now</div>
+<button class="btn" style="width:100%" onclick="closeMonth()">Close this month</button>`},
+income(){const o=S.seg.income,L=S.incomes.filter(i=>i.t==o);
+ return seg('income',['Recurring','One-off'])+`<div class="card"><h3>Total monthly income</h3><div class="big g">${eur(inc())}</div>
+ <div class="row sm"><span>Recurring</span><b>${eur(sum(S.incomes.filter(i=>i.t=='Recurring').map(i=>i.a)))}</b></div>
+ <div class="row sm"><span>One-off</span><b>${eur(sum(S.incomes.filter(i=>i.t!='Recurring').map(i=>i.a)))}</b></div>
+ <div class="row sm"><span>Sources</span><b>${S.incomes.length}</b></div>${bars(S.hist)}</div>
+ <div class="card">${rows(L,i=>`<div class="row link" onclick="edit('incomes',${S.incomes.indexOf(i)})"><span>${i.n}</span><b class="g">${eur(i.a)}</b></div>`)}</div>
+ <button class="btn fab" onclick="add('incomes')">+</button>`},
+outcome(){const o=S.seg.outcome;let list;
+ if(o=='Variable')list=rows(S.variable,(x,i)=>`<div class="row link" onclick="edit('variable',${i})"><span>${x.n}</span><b class="r">${eur(x.a)}</b></div>`);
+ else if(o=='Fixed')list=rows(fixedAll(),(x,i)=>x.loan?`<div class="row link" onclick="S.seg.outcome='Loans';R()"><span>${x.n} <span class="tag">Loan, edit in Loans</span></span><b class="r">${eur(x.a)}</b></div>`:`<div class="row link" onclick="edit('fixed',${S.fixed.indexOf(x)})"><span>${x.n}</span><b class="r">${eur(x.a)}</b></div>`);
+ else list=rows(S.loans,(l,i)=>`<div class="row link" onclick="edit('loans',${i})"><span>${l.n}<br><span class="m sm">Principal ${eur(l.p)} · paid ${eur(l.pp)}${l.ip?' · interest '+eur(l.ip):''}${l.rate?' · '+l.rate+'%':''}</span></span><span style="text-align:right"><b class="r">${eur(l.m)}/mo</b><br><span class="m sm">Outstanding ${eur(out(l))}</span></span></div>`);
+ const v=sum(S.variable.map(x=>x.a)),f=sum(fixedAll().map(x=>x.a));
+ return seg('outcome',['Variable','Fixed','Loans'])+`<div class="card"><h3>Total monthly outcome</h3><div class="big r">${eur(v+f)}</div>
+ <div class="row sm"><span>Variable</span><b>${eur(v)}</b></div><div class="row sm"><span>Fixed (incl. loans)</span><b>${eur(f)}</b></div>
+ <div class="row sm"><span>of which loans</span><b>${eur(sum(S.loans.map(l=>l.m)))}</b></div>${bars([2100,2200,2150,2300,2250,v+f])}</div><div class="card">${list}</div>
+ <button class="btn fab" onclick="add('${o=='Variable'?'variable':o=='Fixed'?'fixed':'loans'}')">+</button>`},
+assets(){const A=S.assets,paid=sum(A.map(a=>a.paid)),val=sum(A.map(a=>a.val));
+ return `<div class="card"><h3>Assets</h3><div class="row"><span>Paid</span><b>${eur(paid)}</b></div><div class="row"><span>Value now</span><b class="b">${eur(val)}</b></div>
+ <div class="row"><span>Gain / loss</span><b class="${cls(val-paid)}">${eur(val-paid)} (${((val-paid)/paid*100).toFixed(1)}%)</b></div></div>`+
+ rows(A,(a,i)=>{const l=loanOf(a.loan),p=pl(a);return `<div class="card link" onclick="assetMenu(${i})"><div class="row" style="border:0;padding:0"><b>${a.n}</b><b class="b">${eur(a.val)}</b></div>
+ <div class="m sm">Paid ${eur(a.paid)} · ${((a.val-a.paid)/a.paid*100).toFixed(1)}%</div>
+ <div style="margin-top:8px" class="m sm">Potential <span class="tag" style="cursor:pointer" onclick="event.stopPropagation();var n=this.parentNode.nextElementSibling.nextElementSibling;n.style.display=n.style.display=='none'?'block':'none'">i</span></div><div class="big ${cls(p.after)}">${eur(p.after)}</div>
+ <div class="m sm" style="display:none;margin:4px 0">What you would have in hand if you sold this asset today${l?' and repaid the linked loan':''}: value${l?' − outstanding principal':''} − selling costs.</div>
+ ${l?`<div class="m sm">Linked loan ${l.n}: ${eur(out(l))} outstanding</div>`:''}
+ <div class="m sm" style="margin-top:6px">Profit/loss ${eur(p.v)}${l&&p.excl?' (excl. interest)':''}</div></div>`})+
+ `<button class="btn fab" onclick="add('assets')">+</button>`},
+portfolio(){return `<div class="ph">Placeholder. Portfolio stays as it is today, with Projection inside it.</div><div class="card"><h3>Portfolio</h3><div class="big p">${eur(S.portfolio)}</div></div>`}};
+const T=[['income','Incomes','⬇'],['outcome','Outcomes','⬆'],['home','Home','⌂'],['assets','Assets','🏠'],['portfolio','Portfolio','📈']];
+function R(){const sc=document.getElementById('s');sc.innerHTML=V[S.tab]();
+ document.getElementById('nav').innerHTML=T.map(t=>`<button class="${t[0]==S.tab?'on':''}" onclick="S.tab='${t[0]}';R()"><i>${t[2]}</i>${t[1]}</button>`).join('')}
+// forms
+const F={incomes:[['n','Name','text'],['a','Amount','number'],['t','Type',['Recurring','One-off']]],
+ variable:[['n','Name','text'],['a','Amount','number']],fixed:[['n','Name','text'],['a','Amount','number']],
+ loans:[['n','Name (also shown in Fixed)','text'],['p','Principal (glavnica)','number'],['pp','Principal paid','number'],['ip','Interest paid (kamata, optional)','number'],['rate','Interest rate % (optional)','number'],['m','Monthly payment','number']],
+ assets:[['n','Name','text'],['paid','Paid','number'],['costs','Purchase costs (optional)','number'],['val','Value now','number'],['sell','Selling cost % (optional)','number'],['loan','Linked loan',()=>['',...S.loans.map(l=>l.n)]]]};
+const ov=h=>document.getElementById('ov').innerHTML=h?`<div class="sheet" onclick="if(event.target==this)ov('')"><div>${h}</div></div>`:'';
+function form(k,i){const o=i==null?{}:S[k][i];
+ return F[k].map(([f,lab,ty])=>{const opts=typeof ty=='function'?ty():ty,v=o[f]??'';
+  return `<label>${lab}${Array.isArray(opts)?`<select id="f_${f}">${opts.map(x=>`<option ${x==v?'selected':''} value="${x}">${x||'None'}</option>`).join('')}</select>`:`<input id="f_${f}" type="${ty}" value="${v}">`}</label>`}).join('')}
+function add(k){ov(`<h3>Add</h3>${form(k)}<button class="btn" onclick="save('${k}')">Save</button>`)}
+function edit(k,i){ov(`<h3>Edit</h3>${form(k,i)}<button class="btn" onclick="save('${k}',${i})">Save</button><button class="btn del" onclick="S['${k}'].splice(${i},1);ov('');R()">Delete</button>`)}
+function save(k,i){const o={};F[k].forEach(([f,,ty])=>{const e=document.getElementById('f_'+f).value;o[f]=ty=='number'?(e===''?null:+e):e});
+ if(k=='loans'){o.pp=o.pp||0;o.ip=o.ip||0}if(k=='assets'){o.costs=o.costs||0;o.sell=o.sell||0}
+ if(i==null)S[k].push(o);else Object.assign(S[k][i],o);ov('');R()}
+function assetMenu(i){const a=S.assets[i];ov(`<h3>${a.n}</h3>
+ <label>New value now<input id="nv" type="number" value="${a.val}"></label><button class="btn" onclick="S.assets[${i}].val=+nv.value;ov('');R()">Update value</button>
+ <label>Add purchase (increases Paid)<input id="np" type="number" value="1000"></label><button class="btn ghost" onclick="S.assets[${i}].paid+=+np.value;ov('');R()">Add purchase</button>
+ <button class="btn ghost" onclick="edit('assets',${i})">Edit</button><button class="btn del" onclick="S.assets.splice(${i},1);ov('');R()">Delete</button>`)}
+function closeMonth(){const one=S.incomes.filter(i=>i.t!='Recurring');
+ ov(`<h3>Close this month</h3><div class="m sm">Freezes this month and opens the next one.</div>
+ <div class="card" style="margin-top:10px"><h3>Income lines</h3>${S.incomes.map(i=>`<div class="row sm"><span>${i.n} <span class="tag">${i.t}</span></span><b>${eur(i.a)}</b></div>`).join('')}
+ <div class="m sm" style="margin-top:6px">Recurring stay. ${one.length} one-off line(s) are cleared.</div></div>
+ <div class="m sm">Variable outcomes are cleared. Fixed and loans stay. Loan payments of closed months are stored as values.</div>
+ <button class="btn" onclick="S.hist=[...S.hist.slice(1),inc()];S.incomes=S.incomes.filter(i=>i.t=='Recurring');S.variable=[];ov('');R()">Close month</button>
+ <button class="btn ghost" onclick="ov('')">Cancel</button>`)}
+R();
+</script></body></html>
