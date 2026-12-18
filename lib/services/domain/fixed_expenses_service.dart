@@ -19,7 +19,51 @@ class FixedExpensesService {
 
   final SheetsClient _client = SheetsClient();
 
+  /// Makes sure the "Loan payments (auto)" row exists and holds the formula
+  /// over the Loans table, so loan installments count in the fixed total.
+  /// Writes only when the row is missing or its amount is not a formula.
+  /// Returns false when the sheet could not be read or written.
+  Future<bool> ensureLoanPaymentsRow() async {
+    final loc = await _client.namedRange(SheetSchema.rangeFixedExpensesTable);
+    final loansLoc = await _client.namedRange(SheetSchema.rangeLoansTable);
+    if (loc == null || loansLoc == null) return false;
+    final rows = await _client.read(
+      SheetSchema.rangeFixedExpensesTable,
+      formulas: true,
+    );
+    if (rows == null || rows.isEmpty) return false;
+
+    int? target; // 0-based data row to write
+    int? firstEmpty;
+    for (var i = 1; i < rows.length; i++) {
+      final row = rows[i];
+      if (rowIsEmpty(row)) {
+        firstEmpty ??= i - 1;
+        continue;
+      }
+      if (asText(row[0]).toLowerCase() == loanPaymentsRow.toLowerCase()) {
+        if (asText(cellAt(row, 1)).startsWith('=')) return true;
+        target = i - 1;
+        break;
+      }
+    }
+    target ??= firstEmpty ??
+        (rows.length - 1 < loc.dataRowCount ? rows.length - 1 : null);
+    if (target == null) return false; // table full
+
+    final first = loansLoc.firstDataRow1;
+    final last = first + loansLoc.dataRowCount - 1;
+    final row1 = loc.firstDataRow1 + target;
+    return _client.write(
+      loc.a1(row1: row1, row2: row1, col1: 0, col2: 1),
+      [
+        [loanPaymentsRow, "=SUM('${SheetSchema.loans}'!H$first:H$last)"],
+      ],
+    );
+  }
+
   Future<Map<String, double>?> fetchFixedExpensesFromFinances() async {
+    await ensureLoanPaymentsRow();
     final rows = await _client.read(
       SheetSchema.rangeFixedExpensesTable,
       unformatted: true,

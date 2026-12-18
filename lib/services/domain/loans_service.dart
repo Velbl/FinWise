@@ -1,6 +1,7 @@
 import '../../models/loan.dart';
 import '../sheet_schema.dart';
 import '../sheets_client.dart';
+import 'fixed_expenses_service.dart';
 import 'sheet_values.dart';
 
 /// v2026.3 Loans sheet access (named range `Loans_Table`).
@@ -84,7 +85,7 @@ class LoansService {
     }
 
     final lastRow = loc.firstDataRow1 + inputBlock.length - 1;
-    return _client.writeBatch({
+    final ok = await _client.writeBatch({
       loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 0, col2: 3):
           inputBlock,
       loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 5, col2: 5):
@@ -92,6 +93,10 @@ class LoansService {
       loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 9, col2: 11):
           interestBlock,
     });
+    // Loan installments must count in the fixed total, even on sheets that
+    // never had (or lost) the "Loan payments (auto)" row.
+    if (ok) await FixedExpensesService().ensureLoanPaymentsRow();
+    return ok;
   }
 
   Future<bool> addLoan(Loan loan) async {
