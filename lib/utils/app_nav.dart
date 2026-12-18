@@ -7,11 +7,11 @@ import 'package:flutter/foundation.dart';
 class AppNav {
   AppNav._();
 
-  static const int home = 0;
-  static const int spending = 1; // 0 Spending Log · 1 Fixed
-  static const int budget = 2; // 0 Plan · 1 Trends
-  static const int loans = 3; // 0 Loans · 1 Goals
-  static const int invest = 4; // 0 Portfolio · 1 Projection
+  static const int incomes = 0;
+  static const int outcomes = 1; // 0 Variable · 1 Fixed · 2 Loans
+  static const int home = 2;
+  static const int assets = 3;
+  static const int portfolio = 4; // 0 Portfolio · 1 Projection
 
   static void Function(int tab, int? segment)? _handler;
 

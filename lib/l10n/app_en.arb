@@ -6,6 +6,11 @@
   "navBudget": "Budget",
   "navGoals": "Goals",
   "navLoans": "Loans",
+  "navIncomes": "Incomes",
+  "navOutcomes": "Outcomes",
+  "navAssets": "Assets",
+  "navPortfolio": "Portfolio",
+  "assetsPlaceholder": "Assets are coming soon.",
   "navInvest": "Invest",
 
   "segSpending": "Variable",

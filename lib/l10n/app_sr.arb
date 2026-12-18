@@ -6,6 +6,11 @@
   "navBudget": "Budžet",
   "navGoals": "Ciljevi",
   "navLoans": "Krediti",
+  "navIncomes": "Prihodi",
+  "navOutcomes": "Rashodi",
+  "navAssets": "Imovina",
+  "navPortfolio": "Portfolio",
+  "assetsPlaceholder": "Imovina stiže uskoro.",
   "navInvest": "Ulaganja",
 
   "segSpending": "Promenljivi",

@@ -33,6 +33,12 @@ class SegmentedDomainPage extends StatefulWidget {
   final IconData rightIcon;
   final Widget right;
   final GlobalKey? rightKey;
+
+  /// Optional third segment, shown after [right] (e.g. Variable | Fixed | Loans).
+  final String? thirdLabel;
+  final IconData? thirdIcon;
+  final Widget? third;
+  final GlobalKey? thirdKey;
   final int initialIndex;
 
   /// Optional external control of the selected segment (see AppNav).
@@ -48,6 +54,10 @@ class SegmentedDomainPage extends StatefulWidget {
     required this.rightIcon,
     required this.right,
     this.rightKey,
+    this.thirdLabel,
+    this.thirdIcon,
+    this.third,
+    this.thirdKey,
     this.initialIndex = 0,
     this.segment,
   });
@@ -87,7 +97,11 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
   }
 
   List<Widget> _activeActions() {
-    final key = _index == 0 ? widget.leftKey : widget.rightKey;
+    final key = _index == 0
+        ? widget.leftKey
+        : _index == 1
+            ? widget.rightKey
+            : widget.thirdKey;
     final Object? host = key?.currentState;
     if (host is SegmentActionHost) {
       return host.buildSegmentActions(context);
@@ -105,8 +119,8 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
   Widget build(BuildContext context) {
     final actions = _activeActions();
     // Icons would leave no room for the labels on a phone.
-    final showIcons =
-        actions.length < 2 || MediaQuery.of(context).size.width >= 480;
+    final showIcons = actions.length < 2 && widget.third == null ||
+        MediaQuery.of(context).size.width >= 480;
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -126,6 +140,14 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
               icon: showIcons ? Icon(widget.rightIcon, size: 18) : null,
               label: _label(widget.rightLabel),
             ),
+            if (widget.third != null)
+              ButtonSegment(
+                value: 2,
+                icon: showIcons && widget.thirdIcon != null
+                    ? Icon(widget.thirdIcon, size: 18)
+                    : null,
+                label: _label(widget.thirdLabel ?? ''),
+              ),
           ],
           selected: {_index},
           onSelectionChanged: (selection) {
@@ -156,7 +178,11 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
       ),
       body: IndexedStack(
         index: _index,
-        children: [widget.left, widget.right],
+        children: [
+          widget.left,
+          widget.right,
+          if (widget.third != null) widget.third!
+        ],
       ),
     );
   }

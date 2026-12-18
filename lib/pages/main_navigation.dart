@@ -2,19 +2,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
-import '../models/analytics_data.dart';
 import '../providers/finance_data_provider.dart';
 import 'dashboard_home_page.dart';
-import 'budget_config_page.dart';
+import 'assets_page.dart';
 import 'compounding_page.dart';
 import 'fixed_expenses_config_page.dart';
-import 'goals_page.dart';
+import 'incomes_page.dart';
 import 'life_expenses_page.dart';
 import 'loans_page.dart';
 import 'onboarding_page.dart';
 import 'portfolio_page.dart';
 import 'segmented_domain_page.dart';
-import 'statistics_page.dart';
 import '../utils/app_nav.dart';
 
 /// Main navigation container using IndexedStack for instant page switching
@@ -32,22 +30,20 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation>
     with WidgetsBindingObserver {
-  int _currentIndex = 0; // Start on Home (dashboard)
+  int _currentIndex = _homeIndex; // Start on Home (dashboard)
   bool _isInitialized = false;
 
   // Tab indices — mirror the v2026.3 sheet domains
-  static const int _homeIndex = 0;
-  static const int _spendingIndex = 1;
-  static const int _budgetIndex = 2;
-  static const int _goalsIndex = 3;
-  static const int _investIndex = 4;
+  static const int _incomesIndex = AppNav.incomes;
+  static const int _outcomesIndex = AppNav.outcomes;
+  static const int _homeIndex = AppNav.home;
+  static const int _assetsIndex = AppNav.assets;
+  static const int _portfolioIndex = AppNav.portfolio;
 
   // Selected segment of each segmented tab, so AppNav can switch it.
   final _segments = {
-    _spendingIndex: ValueNotifier<int>(0),
-    _budgetIndex: ValueNotifier<int>(0),
-    _goalsIndex: ValueNotifier<int>(0),
-    _investIndex: ValueNotifier<int>(0),
+    _outcomesIndex: ValueNotifier<int>(0),
+    _portfolioIndex: ValueNotifier<int>(0),
   };
 
   void _goTo(int tab, int? segment) {
@@ -168,11 +164,11 @@ class _MainNavigationState extends State<MainNavigation>
           : IndexedStack(
               index: _currentIndex,
               children: [
-                const DashboardHomePage(), // 0 Home (control-room dashboard)
-                _buildSpendingTab(), // 1 Spending
-                _buildBudgetTab(), // 2 Budget
-                _buildGoalsTab(), // 3 Goals
-                _buildInvestTab(), // 4 Invest
+                const IncomesPage(), // 0 Incomes
+                _buildOutcomesTab(), // 1 Outcomes
+                const DashboardHomePage(), // 2 Home (control-room dashboard)
+                const AssetsPage(), // 3 Assets (placeholder)
+                _buildPortfolioTab(), // 4 Portfolio
               ],
             ),
       bottomNavigationBar: _buildBottomNavBar(),
@@ -185,16 +181,14 @@ class _MainNavigationState extends State<MainNavigation>
   // actions) survives tab switches and stays resolvable by the container.
   final _spendingLogKey = GlobalKey();
   final _fixedKey = GlobalKey();
-  final _budgetPlanKey = GlobalKey();
-  final _goalsKey = GlobalKey();
   final _loansKey = GlobalKey();
   final _portfolioKey = GlobalKey();
   final _projectionKey = GlobalKey();
 
-  Widget _buildSpendingTab() {
+  Widget _buildOutcomesTab() {
     final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
-      segment: _segments[_spendingIndex],
+      segment: _segments[_outcomesIndex],
       leftLabel: t.segSpending,
       leftIcon: Icons.receipt_long,
       left: LifeExpensesPage(key: _spendingLogKey, embedded: true),
@@ -203,51 +197,17 @@ class _MainNavigationState extends State<MainNavigation>
       rightIcon: Icons.event_repeat,
       right: FixedExpensesConfigPage(key: _fixedKey, embedded: true),
       rightKey: _fixedKey,
+      thirdLabel: t.segLoans,
+      thirdIcon: Icons.account_balance,
+      third: LoansPage(key: _loansKey, embedded: true),
+      thirdKey: _loansKey,
     );
   }
 
-  Widget _buildBudgetTab() {
-    // Both peers need provider-loaded data; it is ready by the time the
-    // IndexedStack first builds (gated by _isInitialized). Re-read on each
-    // build so values stay current; State is preserved across tab switches.
-    final provider = context.read<FinanceDataProvider>();
-    final networth = provider.networthData ?? const [];
-    final analyticsData = AnalyticsData.fromNetworthData(networth);
-    final actualLife = provider.actualLifeExpenses ?? 0.0;
-    final t = AppLocalizations.of(context);
-
-    return SegmentedDomainPage(
-      segment: _segments[_budgetIndex],
-      leftLabel: t.segPlan,
-      leftIcon: Icons.tune,
-      left: BudgetConfigPage(
-          key: _budgetPlanKey, embedded: true, actualLife: actualLife),
-      leftKey: _budgetPlanKey,
-      rightLabel: t.segTrends,
-      rightIcon: Icons.insights,
-      right: StatisticsPage(embedded: true, analyticsData: analyticsData),
-    );
-  }
-
-  Widget _buildGoalsTab() {
+  Widget _buildPortfolioTab() {
     final t = AppLocalizations.of(context);
     return SegmentedDomainPage(
-      segment: _segments[_goalsIndex],
-      leftLabel: t.segLoans,
-      leftIcon: Icons.account_balance,
-      left: LoansPage(key: _loansKey, embedded: true),
-      leftKey: _loansKey,
-      rightLabel: t.segGoals,
-      rightIcon: Icons.flag,
-      right: GoalsPage(key: _goalsKey, embedded: true),
-      rightKey: _goalsKey,
-    );
-  }
-
-  Widget _buildInvestTab() {
-    final t = AppLocalizations.of(context);
-    return SegmentedDomainPage(
-      segment: _segments[_investIndex],
+      segment: _segments[_portfolioIndex],
       leftLabel: t.segPortfolio,
       leftIcon: Icons.pie_chart,
       left: PortfolioPage(key: _portfolioKey, embedded: true),
@@ -334,29 +294,29 @@ class _MainNavigationState extends State<MainNavigation>
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _buildNavItem(
+              index: _incomesIndex,
+              icon: Icons.payments,
+              label: t.navIncomes,
+            ),
+            _buildNavItem(
+              index: _outcomesIndex,
+              icon: Icons.shopping_cart,
+              label: t.navOutcomes,
+            ),
+            _buildNavItem(
               index: _homeIndex,
               icon: Icons.dashboard_rounded,
               label: t.navHome,
             ),
             _buildNavItem(
-              index: _spendingIndex,
-              icon: Icons.shopping_cart,
-              label: t.navSpending,
+              index: _assetsIndex,
+              icon: Icons.savings,
+              label: t.navAssets,
             ),
             _buildNavItem(
-              index: _budgetIndex,
-              icon: Icons.tune,
-              label: t.navBudget,
-            ),
-            _buildNavItem(
-              index: _goalsIndex,
-              icon: Icons.account_balance,
-              label: t.navLoans,
-            ),
-            _buildNavItem(
-              index: _investIndex,
+              index: _portfolioIndex,
               icon: Icons.trending_up,
-              label: t.navInvest,
+              label: t.navPortfolio,
             ),
           ],
         ),

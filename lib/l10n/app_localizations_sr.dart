@@ -24,6 +24,21 @@ class AppLocalizationsSr extends AppLocalizations {
   String get navLoans => 'Krediti';
 
   @override
+  String get navIncomes => 'Prihodi';
+
+  @override
+  String get navOutcomes => 'Rashodi';
+
+  @override
+  String get navAssets => 'Imovina';
+
+  @override
+  String get navPortfolio => 'Portfolio';
+
+  @override
+  String get assetsPlaceholder => 'Imovina stiže uskoro.';
+
+  @override
   String get navInvest => 'Ulaganja';
 
   @override

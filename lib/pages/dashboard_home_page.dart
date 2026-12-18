@@ -8,6 +8,8 @@ import '../services/app_settings_service.dart';
 import '../utils/app_nav.dart';
 import '../widgets/add_spending_sheet.dart';
 import '../widgets/settings_button.dart';
+import 'budget_config_page.dart';
+import 'goals_page.dart';
 import 'monthly_update_page.dart';
 import 'net_worth_breakdown_page.dart';
 import 'statistics_page.dart';
@@ -166,6 +168,12 @@ class DashboardHomePage extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 12),
+          _tile(
+            onTap: () => _push(context, BudgetConfigPage(actualLife: spent)),
+            child: _tileHeader(Icons.tune,
+                AppLocalizations.of(context).navBudget.toUpperCase(), _mint),
+          ),
           const SizedBox(height: 16),
           _monthlyUpdateButton(context),
         ],
@@ -274,7 +282,7 @@ class DashboardHomePage extends StatelessWidget {
           children: [
             Expanded(
               child: _stripCell(
-                onTap: () => AppNav.goTo(AppNav.spending, 0),
+                onTap: () => AppNav.goTo(AppNav.outcomes, 0),
                 title: t.dashSpentThisMonth,
                 bigValue: settings.formatCurrency(monthSpent),
                 barColor: burnColor,
@@ -295,7 +303,7 @@ class DashboardHomePage extends StatelessWidget {
             Expanded(
               child: _stripCell(
                 onTap: nw.isEmpty
-                    ? () => AppNav.goTo(AppNav.budget, 0)
+                    ? () => _push(context, BudgetConfigPage(actualLife: spent))
                     : () => _push(
                           context,
                           StatisticsPage(
@@ -414,7 +422,7 @@ class DashboardHomePage extends StatelessWidget {
     final profit = portfolio?.summary.absoluteProfit ?? 0.0;
     final pos = profit >= 0;
     return _tile(
-      onTap: () => AppNav.goTo(AppNav.invest, 0),
+      onTap: () => AppNav.goTo(AppNav.portfolio, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -534,7 +542,7 @@ class DashboardHomePage extends StatelessWidget {
         : goals.map((g) => g.progress as double).reduce((a, b) => a + b) /
             goals.length;
     return _tile(
-      onTap: () => AppNav.goTo(AppNav.loans, 1),
+      onTap: () => _push(context, const GoalsPage()),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -567,7 +575,7 @@ class DashboardHomePage extends StatelessWidget {
                 .reduce((a, b) => a + b) /
             loans.length;
     return _tile(
-      onTap: () => AppNav.goTo(AppNav.loans, 0),
+      onTap: () => AppNav.goTo(AppNav.outcomes, 2),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

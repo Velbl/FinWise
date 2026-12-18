@@ -24,6 +24,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navLoans => 'Loans';
 
   @override
+  String get navIncomes => 'Incomes';
+
+  @override
+  String get navOutcomes => 'Outcomes';
+
+  @override
+  String get navAssets => 'Assets';
+
+  @override
+  String get navPortfolio => 'Portfolio';
+
+  @override
+  String get assetsPlaceholder => 'Assets are coming soon.';
+
+  @override
   String get navInvest => 'Invest';
 
   @override
