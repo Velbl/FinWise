@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../l10n/app_localizations.dart';
 import '../models/networth_data.dart';
 import '../services/app_settings_service.dart';
+import '../utils/chart_range.dart';
 
 // Helper function to format numbers with euro symbol
 String _formatEuro(double number) {
@@ -97,41 +98,15 @@ class _MultiLineChartState extends State<MultiLineChart>
     }).toList();
   }
 
-  double _getMaxY() {
-    double max = 0;
-    for (var data in widget.data) {
-      final values = [
-        data.incomes,
-        data.savings,
-        data.portfolio,
-        data.assets,
-        data.expenses,
-        data.life,
-        data.networth,
-      ];
-      final dataMax = values.reduce((a, b) => a > b ? a : b);
-      if (dataMax > max) max = dataMax;
-    }
-    return max * 1.1;
-  }
-
-  double _getMinY() {
-    double min = double.infinity;
-    for (var data in widget.data) {
-      final values = [
-        data.incomes,
-        data.savings,
-        data.portfolio,
-        data.assets,
-        data.expenses,
-        data.life,
-        data.networth,
-      ];
-      final dataMin = values.reduce((a, b) => a < b ? a : b);
-      if (dataMin < min) min = dataMin;
-    }
-    return min * 0.9;
-  }
+  ChartRange get _range => robustRange(widget.data.expand((d) => [
+        d.incomes,
+        d.savings,
+        d.portfolio,
+        d.assets,
+        d.expenses,
+        d.life,
+        d.networth,
+      ]));
 
   @override
   Widget build(BuildContext context) {
@@ -149,8 +124,9 @@ class _MultiLineChartState extends State<MultiLineChart>
             borderData: FlBorderData(show: false),
             minX: 0,
             maxX: (widget.data.length - 1).toDouble(),
-            minY: _getMinY(),
-            maxY: _getMaxY(),
+            minY: _range.min,
+            maxY: _range.max,
+            clipData: const FlClipData.all(),
             lineBarsData: [
               // Incomes
               LineChartBarData(
