@@ -198,7 +198,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 LoanTermFields(
                   initial: _loan,
                   outstanding: _loan.outstandingBalance,
-                  onChanged: (value) => term = value,
+                  onChanged: (value) => setDialogState(() => term = value),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -223,31 +223,33 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: interestPaidController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context).loanInterestPaid,
-                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    prefixText: '${_getCurrencySymbol()} ',
-                    prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                if (term.mode == LoanTermMode.offer) ...[
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: interestPaidController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).loanInterestPaid,
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      prefixText: '${_getCurrencySymbol()} ',
+                      prefixStyle: const TextStyle(color: Color(0xFFFF6B6B)),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                TextField(
-                  controller: interestRateController,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context).loanInterestRate,
-                    labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
-                    suffixText: '%',
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: interestRateController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).loanInterestRate,
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      suffixText: '%',
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -262,8 +264,12 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
             TextButton(
               onPressed: () async {
                 final name = nameController.text.trim();
-                final interestPaid = parseAmount(interestPaidController.text);
-                final interestRate = parseAmount(interestRateController.text);
+                // Interest applies to option A only.
+                final isOffer = term.mode == LoanTermMode.offer;
+                final interestPaid =
+                    isOffer ? parseAmount(interestPaidController.text) : null;
+                final interestRate =
+                    isOffer ? parseAmount(interestRateController.text) : null;
                 final principal = parseAmount(principalController.text);
                 final totalPaid = parseAmount(totalPaidController.text);
 

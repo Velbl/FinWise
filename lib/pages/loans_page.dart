@@ -190,6 +190,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
   Future<void> _addLoan() async {
     final nameController = TextEditingController();
     final principalController = TextEditingController();
+    final principalPaidController = TextEditingController();
+    final interestPaidController = TextEditingController();
+    final interestRateController = TextEditingController();
     var term = const LoanTerm();
 
     // The dialog only builds the loan; the write uses this page's context
@@ -265,6 +268,49 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     outstanding: principalInEur ?? 0,
                     onChanged: (value) => setDialogState(() => term = value),
                   ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    key: const Key('loanAddPrincipalPaid'),
+                    controller: principalPaidController,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    style: const TextStyle(color: Colors.white),
+                    decoration: InputDecoration(
+                      labelText: AppLocalizations.of(context).loanTotalPaid,
+                      labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                      prefixText: '${_getCurrencySymbol()} ',
+                    ),
+                  ),
+                  if (term.mode == LoanTermMode.offer) ...[
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: const Key('loanAddInterestPaid'),
+                      controller: interestPaidController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText:
+                            AppLocalizations.of(context).loanInterestPaid,
+                        labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                        prefixText: '${_getCurrencySymbol()} ',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      key: const Key('loanAddInterestRate'),
+                      controller: interestRateController,
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText:
+                            AppLocalizations.of(context).loanInterestRate,
+                        labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+                        suffixText: '%',
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -279,7 +325,23 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
               TextButton(
                 onPressed: !canAdd
                     ? null
-                    : () => Navigator.pop(
+                    : () {
+                        final settings = AppSettingsService();
+                        final paid = parseAmount(principalPaidController.text);
+                        final paidEur = paid != null && paid > 0
+                            ? settings
+                                .convertToEur(paid)
+                                .clamp(0.0, principalInEur)
+                            : 0.0;
+                        // Interest applies to option A only.
+                        final isOffer = term.mode == LoanTermMode.offer;
+                        final interest = isOffer
+                            ? parseAmount(interestPaidController.text)
+                            : null;
+                        final rate = isOffer
+                            ? parseAmount(interestRateController.text)
+                            : null;
+                        Navigator.pop(
                           dialogContext,
                           Loan(
                             id: '${name}_${DateTime.now().millisecondsSinceEpoch}',
@@ -289,10 +351,16 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                             installment: term.installment,
                             termMonths: term.months,
                             monthlyPayment: term.installment ?? 0.0,
-                            outstandingBalance: principalInEur,
-                            totalPaymentsMade: 0.0,
+                            outstandingBalance: principalInEur - paidEur,
+                            totalPaymentsMade: paidEur,
+                            interestPaid: interest != null && interest > 0
+                                ? settings.convertToEur(interest)
+                                : null,
+                            interestRate:
+                                rate != null && rate > 0 ? rate : null,
                           ),
-                        ),
+                        );
+                      },
                 child: Text(
                   AppLocalizations.of(context).commonAdd,
                   style: TextStyle(
@@ -309,6 +377,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     );
     nameController.dispose();
     principalController.dispose();
+    principalPaidController.dispose();
+    interestPaidController.dispose();
+    interestRateController.dispose();
     if (newLoan == null || !mounted) return;
 
     final provider = context.read<FinanceDataProvider>();

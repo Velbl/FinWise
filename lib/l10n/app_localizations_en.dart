@@ -1082,6 +1082,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get loanOptionSavingTitle => 'Option C: I set aside a fixed amount';
+
+  @override
+  String get loanOptionSavingHint =>
+      'No interest. The payoff date is calculated from the amount.';
+
+  @override
+  String loanSavingPreview(int months, String date) {
+    return 'Paid off in $months months · $date';
+  }
+
+  @override
   String get loanTermInstallment => 'Installment';
 
   @override

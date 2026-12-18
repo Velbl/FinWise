@@ -1087,6 +1087,18 @@ class AppLocalizationsSr extends AppLocalizations {
   }
 
   @override
+  String get loanOptionSavingTitle => 'Opcija C: odvajam fiksan iznos mesečno';
+
+  @override
+  String get loanOptionSavingHint =>
+      'Bez kamate. Datum otplate se izračunava iz iznosa.';
+
+  @override
+  String loanSavingPreview(int months, String date) {
+    return 'Otplaćeno za $months meseci · $date';
+  }
+
+  @override
   String get loanTermInstallment => 'Rata';
 
   @override

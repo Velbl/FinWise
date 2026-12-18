@@ -6,20 +6,44 @@ import '../services/app_settings_service.dart';
 import '../utils/amount_input.dart';
 import '../utils/month_date.dart';
 
-/// The two ways to give a loan's repayment term. The user picks one.
-enum LoanTermMode { offer, endDate }
+/// The three ways to give a loan's repayment term. The user picks one.
+/// [saving] is a fixed amount set aside each month until the loan is repaid.
+enum LoanTermMode { offer, endDate, saving }
 
-/// The term a [LoanTermFields] describes. Either an [installment] with the
-/// number of [months] (the bank's offer) or a [targetDate]; never both.
+/// The term a [LoanTermFields] describes: an [installment] with the number of
+/// [months] (the bank's offer), a [targetDate], or an [installment] alone
+/// (saving); never a mix.
 class LoanTerm {
   final double? installment;
   final int? months;
   final DateTime? targetDate;
 
-  const LoanTerm({this.installment, this.months, this.targetDate});
+  /// The selected option; null derives it from the values.
+  final LoanTermMode? selected;
 
-  bool get isComplete =>
-      (installment != null && months != null) || targetDate != null;
+  const LoanTerm(
+      {this.installment, this.months, this.targetDate, this.selected});
+
+  LoanTermMode? get mode {
+    if (selected != null) return selected;
+    if (targetDate != null) return LoanTermMode.endDate;
+    if (installment != null && months != null) return LoanTermMode.offer;
+    if (installment != null) return LoanTermMode.saving;
+    return null;
+  }
+
+  bool get isComplete {
+    switch (mode) {
+      case LoanTermMode.offer:
+        return installment != null && months != null;
+      case LoanTermMode.saving:
+        return installment != null;
+      case LoanTermMode.endDate:
+        return targetDate != null;
+      case null:
+        return false;
+    }
+  }
 }
 
 /// Term inputs of the add/edit loan dialogs: two cards, of which the user
@@ -52,6 +76,7 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
   late LoanTermMode _mode;
   final _installmentController = TextEditingController();
   final _monthsController = TextEditingController();
+  final _savingController = TextEditingController();
   DateTime? _endDate;
 
   @override
@@ -59,13 +84,15 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
     super.initState();
     final loan = widget.initial;
     final settings = AppSettingsService();
-    if (loan?.installment != null) {
+    if (loan?.installment != null && loan?.termMonths == null) {
+      _mode = LoanTermMode.saving;
+      _savingController.text =
+          settings.convertFromEur(loan!.installment!).toStringAsFixed(2);
+    } else if (loan?.installment != null) {
       _mode = LoanTermMode.offer;
       _installmentController.text =
           settings.convertFromEur(loan!.installment!).toStringAsFixed(2);
-      if (loan.termMonths != null) {
-        _monthsController.text = '${loan.termMonths}';
-      }
+      _monthsController.text = '${loan.termMonths}';
     } else if (loan?.targetDate != null) {
       _mode = LoanTermMode.endDate;
       _endDate = loan!.targetDate;
@@ -78,6 +105,7 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
   void dispose() {
     _installmentController.dispose();
     _monthsController.dispose();
+    _savingController.dispose();
     super.dispose();
   }
 
@@ -91,9 +119,18 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
               ? AppSettingsService().convertToEur(amount)
               : null,
           months: months != null && months > 0 ? months : null,
+          selected: LoanTermMode.offer,
         );
       case LoanTermMode.endDate:
-        return LoanTerm(targetDate: _endDate);
+        return LoanTerm(targetDate: _endDate, selected: LoanTermMode.endDate);
+      case LoanTermMode.saving:
+        final amount = parseAmount(_savingController.text);
+        return LoanTerm(
+          installment: amount != null && amount > 0
+              ? AppSettingsService().convertToEur(amount)
+              : null,
+          selected: LoanTermMode.saving,
+        );
     }
   }
 
@@ -128,6 +165,16 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
   /// Option A: months and payoff month. Option B: the calculated installment.
   String? _preview(AppLocalizations t) {
     final term = _term;
+    if (_mode == LoanTermMode.saving) {
+      final pay = term.installment;
+      if (pay == null || widget.outstanding <= 0) return null;
+      final months = monthsToRepay(widget.outstanding, pay);
+      final now = DateTime.now();
+      return t.loanSavingPreview(
+        months,
+        monthYearLabel(DateTime(now.year, now.month + months, 1), t.localeName),
+      );
+    }
     if (_mode == LoanTermMode.offer) {
       final months = term.months;
       if (months == null) return null;
@@ -313,6 +360,29 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
                     ],
                   ),
                 ),
+              ),
+              previewText,
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        _card(
+          key: const Key('loanTermSaving'),
+          mode: LoanTermMode.saving,
+          title: t.loanOptionSavingTitle,
+          hint: t.loanOptionSavingHint,
+          inputs: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                key: const Key('loanSavingAmount'),
+                controller: _savingController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: Colors.white),
+                decoration:
+                    _decoration(t.loanInstallmentLabel, prefix: '$symbol '),
+                onChanged: (_) => _changed(),
               ),
               previewText,
             ],

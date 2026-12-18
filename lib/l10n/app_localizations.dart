@@ -1868,6 +1868,24 @@ abstract class AppLocalizations {
   /// **'Monthly installment: {amount}'**
   String loanOptionDateResult(String amount);
 
+  /// No description provided for @loanOptionSavingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Option C: I set aside a fixed amount'**
+  String get loanOptionSavingTitle;
+
+  /// No description provided for @loanOptionSavingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No interest. The payoff date is calculated from the amount.'**
+  String get loanOptionSavingHint;
+
+  /// No description provided for @loanSavingPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid off in {months} months · {date}'**
+  String loanSavingPreview(int months, String date);
+
   /// No description provided for @loanTermInstallment.
   ///
   /// In en, this message translates to:
