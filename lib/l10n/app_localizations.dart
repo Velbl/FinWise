@@ -323,7 +323,7 @@ abstract class AppLocalizations {
   /// No description provided for @dashMonthlyUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Monthly Update'**
+  /// **'Close this month'**
   String get dashMonthlyUpdate;
 
   /// No description provided for @dashVsLastMonth.
@@ -797,7 +797,7 @@ abstract class AppLocalizations {
   /// No description provided for @monthCloseTitle.
   ///
   /// In en, this message translates to:
-  /// **'Monthly update'**
+  /// **'Close this month'**
   String get monthCloseTitle;
 
   /// No description provided for @monthCloseIntro.
@@ -1013,7 +1013,7 @@ abstract class AppLocalizations {
   /// No description provided for @spendingLogFull.
   ///
   /// In en, this message translates to:
-  /// **'The Spending Log is full. Run the monthly update or delete entries in the sheet.'**
+  /// **'The Spending Log is full. Close the month or delete entries in the sheet.'**
   String get spendingLogFull;
 
   /// No description provided for @categoriesTitle.
@@ -1913,7 +1913,7 @@ abstract class AppLocalizations {
   /// No description provided for @budgetMonthlyUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Monthly Update'**
+  /// **'Close this month'**
   String get budgetMonthlyUpdate;
 
   /// No description provided for @budgetMonthlyIncomes.
