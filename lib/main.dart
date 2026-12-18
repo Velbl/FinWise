@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'theme/fw_theme.dart';
 import 'package:provider/provider.dart';
 import 'services/google_auth_service.dart';
@@ -13,6 +14,8 @@ void main() async {
   // Initialize services
   await GoogleAuthService().init();
   await AppSettingsService().initialize();
+  // Loads date symbols for every locale, including the Latin-script `sr_Latn`.
+  await initializeDateFormatting();
 
   runApp(const MyApp());
 }

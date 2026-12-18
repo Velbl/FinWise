@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import '../utils/month_date.dart';
 import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../l10n/app_localizations.dart';
@@ -154,7 +155,7 @@ class _LoanCalculatorPageState extends State<LoanCalculatorPage>
 
     // Format as "index - Month Year" (e.g., "1 - August 2025")
     final monthName =
-        DateFormat.MMMM(Localizations.localeOf(context).toString())
+        DateFormat.MMMM(dateLocale(Localizations.localeOf(context).toString()))
             .format(targetDate);
 
     return '$month - $monthName ${targetDate.year}';
@@ -2168,7 +2169,8 @@ class _InteractiveBalanceChartState extends State<InteractiveBalanceChart> {
   }
 
   String _getMonthName(int month) {
-    return DateFormat.MMM(Localizations.localeOf(context).toString())
+    return DateFormat.MMM(
+            dateLocale(Localizations.localeOf(context).toString()))
         .format(DateTime(2000, month, 1));
   }
 }

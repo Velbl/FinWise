@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'package:provider/provider.dart';
+import '../utils/month_date.dart';
 import 'package:intl/intl.dart';
 import '../providers/finance_data_provider.dart';
 import '../services/finance_repository.dart';
@@ -763,8 +764,9 @@ class _GoalDetailPageState extends State<GoalDetailPage> {
                             Expanded(
                               child: _buildInfoColumn(
                                 t.goalTargetDate,
-                                DateFormat.yMMMd(Localizations.localeOf(context)
-                                        .toString())
+                                DateFormat.yMMMd(dateLocale(
+                                        Localizations.localeOf(context)
+                                            .toString()))
                                     .format(_goal.deadline!),
                               ),
                             ),
