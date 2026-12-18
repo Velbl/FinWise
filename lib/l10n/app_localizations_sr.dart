@@ -1066,7 +1066,25 @@ class AppLocalizationsSr extends AppLocalizations {
   String get projActual => 'Ostvareno';
 
   @override
-  String get loanTermLabel => 'Rok otplate';
+  String get loanTermLabel => 'Rok otplate: izaberite jednu opciju';
+
+  @override
+  String get loanOptionOfferTitle => 'Opcija A: znam mesečnu ratu';
+
+  @override
+  String get loanOptionOfferHint =>
+      'Iz ponude banke. Rata ostaje onakva kakvu unesete.';
+
+  @override
+  String get loanOptionDateTitle => 'Opcija B: moram da vratim do datuma';
+
+  @override
+  String get loanOptionDateHint => 'Aplikacija sama izračunava mesečnu ratu.';
+
+  @override
+  String loanOptionDateResult(String amount) {
+    return 'Mesečna rata: $amount';
+  }
 
   @override
   String get loanTermInstallment => 'Rata';

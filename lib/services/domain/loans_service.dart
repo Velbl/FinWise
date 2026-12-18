@@ -5,9 +5,9 @@ import 'sheet_values.dart';
 
 /// v2026.3 Loans sheet access (named range `Loans_Table`).
 ///
-/// Input columns: A Name, B Principal, C Installment (optional), D Target
-/// Payoff Date, F Principal paid, J Interest paid and K Interest rate % (both
-/// optional, reference only). E/G/H/I are seeded formulas (months left,
+/// Input columns: A Name, B Principal, C Installment with L Term (months), or
+/// D Target Payoff Date (one of the two), F Principal paid, J Interest paid
+/// and K Interest rate % (optional). E/G/H/I are seeded formulas (months left,
 /// outstanding, monthly payment, progress %); an installment in C drives E
 /// and H, otherwise the date in D does. All inputs live on the [Loan]
 /// model, so updates rewrite the whole input surface with blank padding.
@@ -44,6 +44,7 @@ class LoansService {
         totalPaymentsMade: asDouble(cellAt(row, 5)) ?? 0.0,
         interestPaid: _positive(asDouble(cellAt(row, 9))),
         interestRate: _positive(asDouble(cellAt(row, 10))),
+        termMonths: _positive(asDouble(cellAt(row, 11)))?.round(),
         outstandingBalance: asDouble(cellAt(row, 6)) ?? 0.0,
         monthlyPayment: asDouble(cellAt(row, 7)) ?? 0.0,
         completedFromExcel: asDouble(cellAt(row, 8)),
@@ -70,12 +71,16 @@ class LoansService {
     ];
     final interestBlock = <List<Object?>>[
       for (final loan in loans)
-        [loan.interestPaid ?? '', loan.interestRate ?? ''],
+        [
+          loan.interestPaid ?? '',
+          loan.interestRate ?? '',
+          loan.termMonths ?? '',
+        ],
     ];
     while (inputBlock.length < loc.dataRowCount) {
       inputBlock.add(['', '', '', '']);
       paidBlock.add(['']);
-      interestBlock.add(['', '']);
+      interestBlock.add(['', '', '']);
     }
 
     final lastRow = loc.firstDataRow1 + inputBlock.length - 1;
@@ -84,7 +89,7 @@ class LoansService {
           inputBlock,
       loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 5, col2: 5):
           paidBlock,
-      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 9, col2: 10):
+      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 9, col2: 11):
           interestBlock,
     });
   }

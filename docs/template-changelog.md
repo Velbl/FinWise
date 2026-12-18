@@ -11,6 +11,19 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.9.0 — loans: term in months
+- Loans: new optional input column **Term (months)** (L). A loan is given
+  either by the bank's offer (**Installment** C + **Term (months)** L; the
+  installment stays as entered) or by a **Target Payoff Date** (D; the
+  monthly payment is calculated). Never both.
+- Months Left (E) uses `NPER` at the Interest rate % (K) when set, else at
+  the rate implied by C, L and Principal (`RATE(L,-C,B)`). The month close
+  splits the installment into interest (J) and principal (F) with the same
+  rate. `Loans_Table` now spans A:L.
+- In-place upgrade (minTemplateVersion 2026.9.0): the L header and format,
+  the widened named range and the Months Left formula are written; the
+  steps are repeatable and the earlier ones run first.
+
 ## 2026.8.0 — loans: principal and interest
 - Loans: **Total Paid** (F) is now **Principal paid** (glavnica);
   Outstanding (G) = Principal − Principal paid, as before. New optional

@@ -137,7 +137,7 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.8.0';
+  static const String minTemplateVersion = '2026.9.0';
 
   /// First template with the live open month (the large in-place upgrade).
   static const String liveMonthTemplateVersion = '2026.6.0';
@@ -344,8 +344,9 @@ class SheetSchema {
       ColumnSpec(3, 'Target Payoff Date', CellRole.input, CellFormat.date),
       ColumnSpec(4, 'Months Left', CellRole.formula, CellFormat.integer,
           formulaTemplate: '=IF(C{row}>0,IF(G{row}<=0,0,'
-              'IF(N(K{row})>0,IFERROR(ROUNDUP(NPER(K{row}/1200,-C{row},'
-              'G{row}),0),""),ROUNDUP(G{row}/C{row},0))),IF(D{row}="","",'
+              'IFERROR(ROUNDUP(NPER(IF(N(K{row})>0,K{row}/1200,'
+              'IF(N(L{row})>0,IFERROR(RATE(L{row},-C{row},B{row}),0),0)),'
+              '-C{row},G{row}),0),"")),IF(D{row}="","",'
               'MAX(0,DATEDIF(TODAY(),D{row},"M"))))'),
       // Principal paid (glavnica); renamed from Total Paid in template 2026.8.0.
       ColumnSpec(5, 'Principal paid', CellRole.input, CellFormat.currency),
@@ -360,6 +361,9 @@ class SheetSchema {
       // annual nominal rate refines Months Left and the app's month close.
       ColumnSpec(9, 'Interest paid', CellRole.input, CellFormat.currency),
       ColumnSpec(10, 'Interest rate %', CellRole.input, CellFormat.percent),
+      // Number of installments of the bank's offer, with the Installment
+      // (template 2026.9.0). Empty when the term is a Target Payoff Date.
+      ColumnSpec(11, 'Term (months)', CellRole.input, CellFormat.integer),
     ],
   );
 

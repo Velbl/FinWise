@@ -13,7 +13,7 @@ Three independent version numbers — don't confuse them:
 | What | Where | Current |
 |---|---|---|
 | Schema contract (app ↔ sheet) | `SheetSchema.version` | `2026.3` |
-| Published template | `TemplateService.templateVersion` | `2026.8.0` |
+| Published template | `TemplateService.templateVersion` | `2026.9.0` |
 | App package | `pubspec.yaml` | `1.0.0+3` (bump the build number after `+` on every install) |
 
 Releases are quarterly: tag `vYYYY.Q` (`v2026.4` = Q4 2026, the last of that year) on the last master commit of the quarter: changes made after a quarter's tag but before the quarter ends still belong to it, so the tag is moved forward (delete and re-push it). There are no `vX.Y.Z` tags. The app version follows the tags: each year is one major version, closed by its Q4 release (`v2026.4` = `1.0.0`, `v2027.4` = `2.0.0`); Q1–Q3 releases raise the minor (`v2027.1` = `1.1.0`, `v2027.2` = `1.2.0`, `v2027.3` = `1.3.0`); small changes between releases raise the patch (`1.1.1`, `1.1.2`, …).
@@ -131,7 +131,7 @@ Sheets: Dashboard, Start Here, Settings, Net Worth, Budget, Fixed Expenses, Spen
 - **Income** of a new month comes from `Settings_MonthlyIncome`; `setMonthlyIncome` also shifts the open month by the difference.
 - **Categories** live in Settings (30 slots each). Deleting log entries clears cells; never delete sheet rows.
 - **Budget:** Savings % and Investments % are inputs, amounts are formulas; Variable % is the remainder. Fixed Expenses (H) is not planned: it is the same month's Net Worth Fixed (live for the open month) and Fixed % (G) follows from it (template 2026.6.1; older sheets have G as an input).
-- **Loans:** Total Paid is **Principal paid** (F; Outstanding = Principal − F); optional Interest paid (J) and Interest rate % (K) are reference only and feed no formula (template 2026.8.0). The Fixed segment lists loans read-only; their payments are counted once, in the "Loan payments (auto)" row. The term is either the Installment (C, a fixed monthly payment) or the Target Payoff Date (D); the app writes one and leaves the other empty (`LoanTermFields`). Months Left (E) and Monthly Payment (H) follow whichever is set (template 2026.7.0; C was Interest Rate % before, and loans have no interest rate any more).
+- **Loans:** the term is either the Installment (C, a fixed monthly payment) or the Target Payoff Date (D); the app writes one and leaves the other empty (`LoanTermFields`: the user picks installment + Term (months) L, or the date, never both). Months Left (E) and Monthly Payment (H) follow whichever is set (template 2026.7.0; C was Interest Rate % before, and loans have no interest rate any more).
 - **Locale:** generated sheets use `TemplateService.sheetLocale` (en_GB). Formulas are written in English syntax, which a decimal-comma locale can't parse (`#ERROR!` everywhere).
 - **Percent values are whole numbers** (40 = 40%) everywhere.
 - **Spending Log** is dated entries. Editing a category total appends a delta adjustment row; the month close removes entries.

@@ -100,6 +100,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
     );
     var term = LoanTerm(
       installment: _loan.installment,
+      months: _loan.termMonths,
       targetDate: _loan.installment == null ? _loan.targetDate : null,
     );
 
@@ -284,6 +285,8 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       clearTargetDate: term.targetDate == null,
                       installment: term.installment,
                       clearInstallment: term.installment == null,
+                      termMonths: term.months,
+                      clearTermMonths: term.months == null,
                       totalPaymentsMade: totalPaidInEur,
                       interestPaid: interestPaid != null && interestPaid > 0
                           ? settings.convertToEur(interestPaid)

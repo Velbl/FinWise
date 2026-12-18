@@ -25,6 +25,7 @@ void main() {
         '2026.5.1',
         '2026.6.1',
         '2026.7.0',
+        '2026.8.0',
         '2025.9.9',
         'x.y.z'
       ]) {
@@ -32,7 +33,7 @@ void main() {
             SheetCompatibility.outdated,
             reason: '$template');
       }
-      for (final template in ['2026.8.0', '2026.10.0', '2027.0.0']) {
+      for (final template in ['2026.9.0', '2026.10.0', '2027.0.0']) {
         expect(classify('2026.3', SheetSchema.sheetOrder, template: template),
             SheetCompatibility.current,
             reason: template);

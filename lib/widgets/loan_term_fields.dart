@@ -6,26 +6,31 @@ import '../services/app_settings_service.dart';
 import '../utils/amount_input.dart';
 import '../utils/month_date.dart';
 
-/// How a loan's repayment term is given.
-enum LoanTermMode { installment, endDate, months }
+/// The two ways to give a loan's repayment term. The user picks one.
+enum LoanTermMode { offer, endDate }
 
-/// The term a [LoanTermFields] describes. Exactly one of [installment]
-/// (EUR per month) and [targetDate] is set when the term is complete.
+/// The term a [LoanTermFields] describes. Either an [installment] with the
+/// number of [months] (the bank's offer) or a [targetDate]; never both.
 class LoanTerm {
   final double? installment;
+  final int? months;
   final DateTime? targetDate;
 
-  const LoanTerm({this.installment, this.targetDate});
+  const LoanTerm({this.installment, this.months, this.targetDate});
 
-  bool get isComplete => installment != null || targetDate != null;
+  bool get isComplete =>
+      (installment != null && months != null) || targetDate != null;
 }
 
-/// Term inputs of the add/edit loan dialogs: a fixed monthly installment, the
-/// month of the last installment, or a number of months. The sheet stores
-/// the installment (Loans!C) or the payoff date (Loans!D); months become a
-/// date. A preview shows the months left and the payoff month.
+/// Term inputs of the add/edit loan dialogs: two cards, of which the user
+/// selects exactly one.
+///
+/// - Option A: the monthly installment and number of months of the bank's
+///   offer. The installment is kept as entered.
+/// - Option B: the date by which the loan must be repaid. The sheet
+///   calculates the monthly installment from it.
 class LoanTermFields extends StatefulWidget {
-  /// Amount still owed (EUR), for the preview of the installment mode.
+  /// Amount still owed (EUR), for the installment preview of option B.
   final double outstanding;
   final Loan? initial;
   final ValueChanged<LoanTerm> onChanged;
@@ -55,14 +60,17 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
     final loan = widget.initial;
     final settings = AppSettingsService();
     if (loan?.installment != null) {
-      _mode = LoanTermMode.installment;
+      _mode = LoanTermMode.offer;
       _installmentController.text =
           settings.convertFromEur(loan!.installment!).toStringAsFixed(2);
+      if (loan.termMonths != null) {
+        _monthsController.text = '${loan.termMonths}';
+      }
     } else if (loan?.targetDate != null) {
       _mode = LoanTermMode.endDate;
       _endDate = loan!.targetDate;
     } else {
-      _mode = LoanTermMode.installment;
+      _mode = LoanTermMode.offer;
     }
   }
 
@@ -75,27 +83,29 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
 
   LoanTerm get _term {
     switch (_mode) {
-      case LoanTermMode.installment:
+      case LoanTermMode.offer:
         final amount = parseAmount(_installmentController.text);
+        final months = int.tryParse(_monthsController.text.trim());
         return LoanTerm(
           installment: amount != null && amount > 0
               ? AppSettingsService().convertToEur(amount)
               : null,
+          months: months != null && months > 0 ? months : null,
         );
       case LoanTermMode.endDate:
         return LoanTerm(targetDate: _endDate);
-      case LoanTermMode.months:
-        final months = int.tryParse(_monthsController.text.trim());
-        return LoanTerm(
-          targetDate:
-              months != null && months > 0 ? dateFromMonths(months) : null,
-        );
     }
   }
 
   void _changed() {
     setState(() {});
     widget.onChanged(_term);
+  }
+
+  void _select(LoanTermMode mode) {
+    if (_mode == mode) return;
+    _mode = mode;
+    _changed();
   }
 
   Future<void> _pickEndDate() async {
@@ -115,30 +125,32 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
     _changed();
   }
 
+  /// Option A: months and payoff month. Option B: the calculated installment.
   String? _preview(AppLocalizations t) {
     final term = _term;
-    int? months;
-    DateTime? payoff;
-    if (term.installment != null) {
-      months = monthsToRepay(widget.outstanding, term.installment!);
+    if (_mode == LoanTermMode.offer) {
+      final months = term.months;
+      if (months == null) return null;
       final now = DateTime.now();
-      payoff = DateTime(now.year, now.month + months, 1);
-    } else if (term.targetDate != null) {
-      payoff = term.targetDate;
-      months = monthsUntil(payoff!);
+      return t.loanTermPreview(
+        months,
+        monthYearLabel(DateTime(now.year, now.month + months, 1), t.localeName),
+      );
     }
-    if (months == null || payoff == null) return null;
-    return t.loanTermPreview(months, monthYearLabel(payoff, t.localeName));
+    final date = term.targetDate;
+    if (date == null || widget.outstanding <= 0) return null;
+    final months = monthsUntil(date);
+    if (months <= 0) return null;
+    return t.loanOptionDateResult(
+        AppSettingsService().formatCurrency(widget.outstanding / months));
   }
 
-  InputDecoration _decoration(String label, {String? prefix, String? suffix}) {
+  InputDecoration _decoration(String label, {String? prefix}) {
     return InputDecoration(
       labelText: label,
       labelStyle: const TextStyle(color: Color(0xFF9CA3AF)),
       prefixText: prefix,
       prefixStyle: TextStyle(color: widget.accent),
-      suffixText: suffix,
-      suffixStyle: TextStyle(color: widget.accent),
       enabledBorder: UnderlineInputBorder(
         borderSide: BorderSide(color: widget.accent),
       ),
@@ -148,55 +160,90 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
     );
   }
 
-  Widget _input(AppLocalizations t) {
-    final symbol = AppSettingsService().currency.symbol;
-    switch (_mode) {
-      case LoanTermMode.installment:
-        return TextField(
-          key: const Key('loanInstallment'),
-          controller: _installmentController,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: const TextStyle(color: Colors.white),
-          decoration: _decoration(t.loanInstallmentLabel, prefix: '$symbol '),
-          onChanged: (_) => _changed(),
-        );
-      case LoanTermMode.endDate:
-        return InkWell(
-          key: const Key('loanEndDate'),
-          onTap: _pickEndDate,
-          child: InputDecorator(
-            decoration: _decoration(t.loanEndDatePick),
-            child: Row(
+  /// A selectable card; its inputs show only while it is selected, the other
+  /// card stays collapsed so the choice is visible.
+  Widget _card({
+    required Key key,
+    required LoanTermMode mode,
+    required String title,
+    required String hint,
+    required Widget inputs,
+  }) {
+    final selected = _mode == mode;
+    return InkWell(
+      key: key,
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _select(mode),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected
+              ? widget.accent.withValues(alpha: 0.10)
+              : const Color(0xFF14161F),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? widget.accent : const Color(0xFF3A3F50),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
+                Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: selected ? widget.accent : const Color(0xFF6B7280),
+                  size: 20,
+                ),
+                const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    _endDate == null
-                        ? '—'
-                        : monthYearLabel(_endDate!, t.localeName),
-                    style: const TextStyle(color: Colors.white),
+                    title,
+                    style: TextStyle(
+                      color: selected ? Colors.white : const Color(0xFF9CA3AF),
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                Icon(Icons.calendar_month, color: widget.accent, size: 18),
               ],
             ),
-          ),
-        );
-      case LoanTermMode.months:
-        return TextField(
-          key: const Key('loanMonths'),
-          controller: _monthsController,
-          keyboardType: TextInputType.number,
-          style: const TextStyle(color: Colors.white),
-          decoration: _decoration(t.loanMonthsLabel),
-          onChanged: (_) => _changed(),
-        );
-    }
+            Padding(
+              padding: const EdgeInsets.only(left: 28, top: 2),
+              child: Text(
+                hint,
+                style: const TextStyle(color: Color(0xFF6B7280), fontSize: 12),
+              ),
+            ),
+            if (selected) ...[const SizedBox(height: 8), inputs],
+          ],
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final symbol = AppSettingsService().currency.symbol;
     final preview = _preview(t);
+
+    final previewText = preview == null
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              preview,
+              style: TextStyle(
+                color: widget.accent,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,45 +254,70 @@ class _LoanTermFieldsState extends State<LoanTermFields> {
           style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
         ),
         const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<LoanTermMode>(
-            key: const Key('loanTermMode'),
-            showSelectedIcon: false,
-            style: SegmentedButton.styleFrom(
-              foregroundColor: Colors.white,
-              selectedForegroundColor: Colors.white,
-              selectedBackgroundColor: widget.accent.withValues(alpha: 0.35),
-              side: const BorderSide(color: Color(0xFF3A3F50)),
-              textStyle: const TextStyle(fontSize: 12),
-              visualDensity: VisualDensity.compact,
-            ),
-            segments: [
-              ButtonSegment(
-                  value: LoanTermMode.installment,
-                  label: Text(t.loanTermInstallment)),
-              ButtonSegment(
-                  value: LoanTermMode.endDate, label: Text(t.loanTermEndDate)),
-              ButtonSegment(
-                  value: LoanTermMode.months, label: Text(t.loanTermMonths)),
+        _card(
+          key: const Key('loanTermOffer'),
+          mode: LoanTermMode.offer,
+          title: t.loanOptionOfferTitle,
+          hint: t.loanOptionOfferHint,
+          inputs: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                key: const Key('loanInstallment'),
+                controller: _installmentController,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: Colors.white),
+                decoration:
+                    _decoration(t.loanInstallmentLabel, prefix: '$symbol '),
+                onChanged: (_) => _changed(),
+              ),
+              TextField(
+                key: const Key('loanMonths'),
+                controller: _monthsController,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: Colors.white),
+                decoration: _decoration(t.loanMonthsLabel),
+                onChanged: (_) => _changed(),
+              ),
+              previewText,
             ],
-            selected: {_mode},
-            onSelectionChanged: (s) {
-              _mode = s.first;
-              _changed();
-            },
           ),
         ),
         const SizedBox(height: 8),
-        _input(t),
-        if (preview != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              preview,
-              style: const TextStyle(color: Color(0xFF9CA3AF), fontSize: 12),
-            ),
+        _card(
+          key: const Key('loanTermEndDate'),
+          mode: LoanTermMode.endDate,
+          title: t.loanOptionDateTitle,
+          hint: t.loanOptionDateHint,
+          inputs: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              InkWell(
+                key: const Key('loanEndDate'),
+                onTap: _pickEndDate,
+                child: InputDecorator(
+                  decoration: _decoration(t.loanEndDatePick),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _endDate == null
+                              ? '—'
+                              : monthYearLabel(_endDate!, t.localeName),
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ),
+                      Icon(Icons.calendar_month,
+                          color: widget.accent, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+              previewText,
+            ],
           ),
+        ),
       ],
     );
   }

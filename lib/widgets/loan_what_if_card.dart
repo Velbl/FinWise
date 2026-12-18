@@ -45,7 +45,7 @@ class _LoanWhatIfCardState extends State<LoanWhatIfCard> {
     final paidOff = balance <= 0.01;
     final canModel = !paidOff && basePay > 0;
 
-    final rate = loan.interestRate;
+    final rate = loan.effectiveRate;
     final baseMonths = monthsToRepay(balance, basePay, ratePercent: rate);
     final extraMonths =
         monthsToRepay(balance, basePay + _extra, ratePercent: rate);

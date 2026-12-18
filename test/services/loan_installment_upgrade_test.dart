@@ -22,8 +22,8 @@ void main() {
     expect(h, hasLength(rows));
     expect(
         e.first.single,
-        '=IF(\$A2="","",IF(C2>0,IF(G2<=0,0,IF(N(K2)>0,'
-        'IFERROR(ROUNDUP(NPER(K2/1200,-C2,G2),0),""),ROUNDUP(G2/C2,0))),'
+        '=IF(\$A2="","",IF(C2>0,IF(G2<=0,0,IFERROR(ROUNDUP(NPER(IF(N(K2)>0,'
+        'K2/1200,IF(N(L2)>0,IFERROR(RATE(L2,-C2,B2),0),0)),-C2,G2),0),"")),'
         'IF(D2="","",MAX(0,DATEDIF(TODAY(),D2,"M")))))');
     expect(h.last.single,
         '=IF(\$A${rows + 1}="","",IF(C${rows + 1}>0,MIN(C${rows + 1},MAX(0,G${rows + 1})),IF(N(E${rows + 1})>0,G${rows + 1}/E${rows + 1},0)))');
@@ -33,7 +33,7 @@ void main() {
     final columns = SheetSchema.loansTable.columns;
     expect(columns[2].header, 'Installment');
     expect(columns[2].role, CellRole.input);
-    expect(columns[4].formulaTemplate, contains('NPER(K{row}/1200,-C{row},'));
+    expect(columns[4].formulaTemplate, contains('RATE(L{row},-C{row},B{row})'));
     expect(columns[7].formulaTemplate, contains('MIN(C{row},MAX(0,G{row}))'));
   });
 
@@ -61,9 +61,13 @@ void interestTests() {
     expect(byRange["'Loans'!J1:K1"], [
       ['Interest paid', 'Interest rate %']
     ]);
+    expect(byRange["'Loans'!L1"], [
+      ['Term (months)']
+    ]);
     final columns = SheetSchema.loansTable.columns;
-    expect(columns, hasLength(11));
+    expect(columns, hasLength(12));
     expect(columns[9].role, CellRole.input);
     expect(columns[10].role, CellRole.input);
+    expect(columns[11].role, CellRole.input);
   });
 }

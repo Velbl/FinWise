@@ -1835,8 +1835,38 @@ abstract class AppLocalizations {
   /// No description provided for @loanTermLabel.
   ///
   /// In en, this message translates to:
-  /// **'Repayment term'**
+  /// **'Repayment term: choose one option'**
   String get loanTermLabel;
+
+  /// No description provided for @loanOptionOfferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Option A: I know the installment'**
+  String get loanOptionOfferTitle;
+
+  /// No description provided for @loanOptionOfferHint.
+  ///
+  /// In en, this message translates to:
+  /// **'From the bank\'s offer. The installment stays as you enter it.'**
+  String get loanOptionOfferHint;
+
+  /// No description provided for @loanOptionDateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Option B: I must repay by a date'**
+  String get loanOptionDateTitle;
+
+  /// No description provided for @loanOptionDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The app calculates the monthly installment for you.'**
+  String get loanOptionDateHint;
+
+  /// No description provided for @loanOptionDateResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly installment: {amount}'**
+  String loanOptionDateResult(String amount);
 
   /// No description provided for @loanTermInstallment.
   ///

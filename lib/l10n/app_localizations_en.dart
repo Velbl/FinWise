@@ -1060,7 +1060,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projActual => 'Actual';
 
   @override
-  String get loanTermLabel => 'Repayment term';
+  String get loanTermLabel => 'Repayment term: choose one option';
+
+  @override
+  String get loanOptionOfferTitle => 'Option A: I know the installment';
+
+  @override
+  String get loanOptionOfferHint =>
+      'From the bank\'s offer. The installment stays as you enter it.';
+
+  @override
+  String get loanOptionDateTitle => 'Option B: I must repay by a date';
+
+  @override
+  String get loanOptionDateHint =>
+      'The app calculates the monthly installment for you.';
+
+  @override
+  String loanOptionDateResult(String amount) {
+    return 'Monthly installment: $amount';
+  }
 
   @override
   String get loanTermInstallment => 'Installment';

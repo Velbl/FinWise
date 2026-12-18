@@ -42,7 +42,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.8.0';
+  static const String templateVersion = '2026.9.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -437,8 +437,8 @@ class TemplateService {
   /// Target Payoff Date (D).
   static String _loanMonthsLeft(int r) => _guarded(
       r,
-      'IF(C$r>0,IF(G$r<=0,0,IF(N(K$r)>0,'
-      'IFERROR(ROUNDUP(NPER(K$r/1200,-C$r,G$r),0),""),ROUNDUP(G$r/C$r,0))),'
+      'IF(C$r>0,IF(G$r<=0,0,IFERROR(ROUNDUP(NPER(IF(N(K$r)>0,K$r/1200,'
+      'IF(N(L$r)>0,IFERROR(RATE(L$r,-C$r,B$r),0),0)),-C$r,G$r),0),"")),'
       'IF(D$r="","",MAX(0,DATEDIF(TODAY(),D$r,"M"))))');
 
   /// Monthly Payment (H): the Installment (C), at most what is still owed;
@@ -515,9 +515,13 @@ class TemplateService {
         _range(loansId, r1: 2, r2: loanRows + 1, c1: 10, c2: 10),
         numberPattern: _pattern(CellFormat.percent),
       ),
+      _cellFormat(
+        _range(loansId, r1: 2, r2: loanRows + 1, c1: 11, c2: 11),
+        numberPattern: _pattern(CellFormat.integer),
+      ),
       if (named.namedRangeId != null &&
           named.range != null &&
-          (named.range!.endColumnIndex ?? 0) < 11)
+          (named.range!.endColumnIndex ?? 0) < 12)
         sheets.Request(
           updateNamedRange: sheets.UpdateNamedRangeRequest(
             namedRange: sheets.NamedRange(
@@ -528,7 +532,7 @@ class TemplateService {
                 startRowIndex: named.range!.startRowIndex,
                 endRowIndex: named.range!.endRowIndex,
                 startColumnIndex: 0,
-                endColumnIndex: 11,
+                endColumnIndex: 12,
               ),
             ),
             fields: 'range',
@@ -537,9 +541,16 @@ class TemplateService {
     ];
   }
 
-  /// Renames F (Total Paid → Principal paid; its values stay) and adds the
-  /// J/K headers.
+  /// Renames F (Total Paid → Principal paid; its values stay), adds the
+  /// J/K/L headers. (Months Left (E), which uses the term in L, is rewritten
+  /// by the 2026.7.0 step that runs before.)
   List<sheets.ValueRange> loanInterestValues() => [
+        sheets.ValueRange(
+          range: "'${SheetSchema.loans}'!L1",
+          values: [
+            [SheetSchema.loansTable.columns[11].header],
+          ],
+        ),
         sheets.ValueRange(
           range: "'${SheetSchema.loans}'!F1",
           values: [

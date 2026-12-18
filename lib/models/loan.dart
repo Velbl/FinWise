@@ -19,8 +19,14 @@ class Loan {
   /// Optional interest paid so far (kamata, Loans!J). Reference only.
   final double? interestPaid;
 
-  /// Optional interest rate in percent (Loans!K). Reference only.
+  /// Optional annual nominal rate in percent (Loans!K). Overrides the rate
+  /// derived from the installment and [termMonths] (e.g. after a change of a
+  /// variable rate).
   final double? interestRate;
+
+  /// Number of installments of the bank's offer (Loans!L), with the
+  /// [installment]. Null for loans given by a payoff date.
+  final int? termMonths;
   final double?
       completedFromExcel; // From Excel "Completed" column (percentage)
 
@@ -36,8 +42,21 @@ class Loan {
     required this.totalPaymentsMade,
     this.interestPaid,
     this.interestRate,
+    this.termMonths,
     this.completedFromExcel,
   });
+
+  /// Annual nominal rate used for interest: the entered rate, else the one
+  /// implied by the installment, the number of months and the principal.
+  double? get effectiveRate {
+    final entered = interestRate;
+    if (entered != null && entered > 0) return entered;
+    final months = termMonths;
+    final pay = installment;
+    if (months == null || months <= 0 || pay == null || pay <= 0) return null;
+    final implied = impliedAnnualRate(principalAmount, pay, months);
+    return implied > 0 ? implied : null;
+  }
 
   /// Use Excel's completed percentage if available, otherwise calculate from principal/outstanding
   int get completionPercentage {
@@ -87,6 +106,7 @@ class Loan {
       totalPaymentsMade: (map['totalPaymentsMade'] as num).toDouble(),
       interestPaid: (map['interestPaid'] as num?)?.toDouble(),
       interestRate: (map['interestRate'] as num?)?.toDouble(),
+      termMonths: map['termMonths'] as int?,
       completedFromExcel: map['completedFromExcel'] != null
           ? (map['completedFromExcel'] as num).toDouble()
           : null,
@@ -106,6 +126,7 @@ class Loan {
       'totalPaymentsMade': totalPaymentsMade,
       'interestPaid': interestPaid,
       'interestRate': interestRate,
+      'termMonths': termMonths,
       'completedFromExcel': completedFromExcel,
     };
   }
@@ -128,6 +149,8 @@ class Loan {
     bool clearInterestPaid = false,
     double? interestRate,
     bool clearInterestRate = false,
+    int? termMonths,
+    bool clearTermMonths = false,
     double? completedFromExcel,
   }) {
     return Loan(
@@ -144,6 +167,7 @@ class Loan {
           clearInterestPaid ? null : interestPaid ?? this.interestPaid,
       interestRate:
           clearInterestRate ? null : interestRate ?? this.interestRate,
+      termMonths: clearTermMonths ? null : termMonths ?? this.termMonths,
       completedFromExcel: completedFromExcel ?? this.completedFromExcel,
     );
   }
@@ -179,12 +203,34 @@ int monthsToRepay(double outstanding, double installment,
   return (n - 1e-9).ceil();
 }
 
+/// Annual nominal rate (percent) at which [months] installments of
+/// [installment] repay [principal] (the sheet's RATE). 0 when the installments
+/// only add up to the principal or less.
+double impliedAnnualRate(double principal, double installment, int months) {
+  if (principal <= 0 || installment <= 0 || months <= 0) return 0;
+  if (installment * months <= principal) return 0;
+  // Present value of the installments at monthly rate r, minus the principal.
+  double gap(double r) =>
+      installment * (1 - math.pow(1 + r, -months)) / r - principal;
+  var low = 1e-9;
+  var high = 1.0;
+  for (var i = 0; i < 200; i++) {
+    final mid = (low + high) / 2;
+    if (gap(mid) > 0) {
+      low = mid;
+    } else {
+      high = mid;
+    }
+  }
+  return (low + high) / 2 * 1200;
+}
+
 /// What closing a month adds to a loan: the installment minus the month's
 /// interest is principal (at most what is left). Null when the loan has no
-/// installment or rate, or nothing is owed.
+/// installment or rate (entered or implied by its term), or nothing is owed.
 LoanMonthSplit? loanMonthAccrual(Loan loan) {
   final installment = loan.installment;
-  final rate = loan.interestRate;
+  final rate = loan.effectiveRate;
   if (installment == null || installment <= 0) return null;
   if (rate == null || rate <= 0 || loan.outstandingBalance <= 0) return null;
   final interest = monthlyInterest(loan.outstandingBalance, rate);

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fin_wise/models/loan.dart';
 import 'package:fin_wise/services/domain/month_close.dart';
 import 'package:fin_wise/services/domain/sheet_values.dart';
@@ -261,6 +263,31 @@ void loanAccrualTests() {
     expect(low.principal, 0);
     expect(loanMonthAccrual(loan(installment: 658, rate: 4.5, outstanding: 0)),
         isNull);
+  });
+
+  test('the rate is implied by the installment and the number of months', () {
+    // 100000 over 360 months at 4.5% nominal.
+    const r = 0.045 / 12;
+    final pay = 100000 * r / (1 - math.pow(1 + r, -360));
+    expect(impliedAnnualRate(100000, pay, 360), closeTo(4.5, 1e-6));
+    expect(impliedAnnualRate(1000, 100, 10), 0);
+
+    final loan = Loan(
+      id: 'l',
+      name: 'Mortgage',
+      principalAmount: 100000,
+      installment: pay,
+      termMonths: 360,
+      outstandingBalance: 100000,
+      totalPaymentsMade: 0,
+      monthlyPayment: pay,
+    );
+    expect(loan.effectiveRate, closeTo(4.5, 1e-6));
+    final split = loanMonthAccrual(loan)!;
+    expect(split.interest, closeTo(375, 1e-4));
+    expect(split.principal, closeTo(pay - 375, 1e-4));
+    // An entered rate (variable-rate change) wins over the implied one.
+    expect(loan.copyWith(interestRate: 6).effectiveRate, 6);
   });
 
   test('months to repay follow the rate', () {

@@ -287,6 +287,7 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                             principalAmount: principalInEur,
                             targetDate: term.targetDate,
                             installment: term.installment,
+                            termMonths: term.months,
                             monthlyPayment: term.installment ?? 0.0,
                             outstandingBalance: principalInEur,
                             totalPaymentsMade: 0.0,
