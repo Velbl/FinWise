@@ -109,10 +109,13 @@ class _SegmentedDomainPageState extends State<SegmentedDomainPage> {
     return const [];
   }
 
-  /// Labels never wrap; a narrow phone shrinks them instead.
-  Widget _label(String text) => FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Text(text, maxLines: 1, softWrap: false),
+  /// One fixed size for every segment, so the labels look equal; they never wrap.
+  Widget _label(String text) => Text(
+        text,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.fade,
+        style: const TextStyle(fontSize: 13),
       );
 
   @override
