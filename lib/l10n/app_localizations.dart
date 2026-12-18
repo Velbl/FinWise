@@ -128,6 +128,36 @@ abstract class AppLocalizations {
   /// **'Loans'**
   String get navLoans;
 
+  /// No description provided for @navIncomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomes'**
+  String get navIncomes;
+
+  /// No description provided for @navOutcomes.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcomes'**
+  String get navOutcomes;
+
+  /// No description provided for @navAssets.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get navAssets;
+
+  /// No description provided for @navPortfolio.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get navPortfolio;
+
+  /// No description provided for @assetsPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets are coming soon.'**
+  String get assetsPlaceholder;
+
   /// No description provided for @navInvest.
   ///
   /// In en, this message translates to:
