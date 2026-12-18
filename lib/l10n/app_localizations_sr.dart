@@ -128,7 +128,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get dashOverBudget => 'Preko budžeta';
 
   @override
-  String get dashMonthlyUpdate => 'Mesečni unos';
+  String get dashMonthlyUpdate => 'Zatvori mesec';
 
   @override
   String get dashVsLastMonth => 'u odnosu na prošli mesec';
@@ -393,7 +393,7 @@ class AppLocalizationsSr extends AppLocalizations {
       'Nadogradnja nije završena. Ako je ispod navedena rezervna kopija, u njoj su podaci od pre nadogradnje. Možete pokušati ponovo.';
 
   @override
-  String get monthCloseTitle => 'Mesečno ažuriranje';
+  String get monthCloseTitle => 'Zatvori mesec';
 
   @override
   String monthCloseIntro(String month, String next) {
@@ -545,7 +545,7 @@ class AppLocalizationsSr extends AppLocalizations {
 
   @override
   String get spendingLogFull =>
-      'Dnevnik troškova je pun. Pokrenite mesečno ažuriranje ili obrišite stavke u tabeli.';
+      'Dnevnik troškova je pun. Zatvorite mesec ili obrišite stavke u tabeli.';
 
   @override
   String get categoriesTitle => 'Kategorije';
@@ -1107,7 +1107,7 @@ class AppLocalizationsSr extends AppLocalizations {
   String get budgetTitle => 'Podešavanje budžeta';
 
   @override
-  String get budgetMonthlyUpdate => 'Mesečno ažuriranje';
+  String get budgetMonthlyUpdate => 'Zatvori mesec';
 
   @override
   String get budgetMonthlyIncomes => 'Mesečni prihodi';

@@ -128,7 +128,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dashOverBudget => 'Over budget';
 
   @override
-  String get dashMonthlyUpdate => 'Monthly Update';
+  String get dashMonthlyUpdate => 'Close this month';
 
   @override
   String get dashVsLastMonth => 'vs last month';
@@ -392,7 +392,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The upgrade did not finish. If a backup is listed below, it holds your data from before the upgrade. You can try again.';
 
   @override
-  String get monthCloseTitle => 'Monthly update';
+  String get monthCloseTitle => 'Close this month';
 
   @override
   String monthCloseIntro(String month, String next) {
@@ -540,7 +540,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spendingLogFull =>
-      'The Spending Log is full. Run the monthly update or delete entries in the sheet.';
+      'The Spending Log is full. Close the month or delete entries in the sheet.';
 
   @override
   String get categoriesTitle => 'Categories';
@@ -1101,7 +1101,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get budgetTitle => 'Budget Configuration';
 
   @override
-  String get budgetMonthlyUpdate => 'Monthly Update';
+  String get budgetMonthlyUpdate => 'Close this month';
 
   @override
   String get budgetMonthlyIncomes => 'Monthly Incomes';
