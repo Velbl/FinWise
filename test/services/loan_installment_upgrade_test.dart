@@ -61,11 +61,12 @@ void interestTests() {
     expect(byRange["'Loans'!J1:K1"], [
       ['Interest paid', 'Interest rate %']
     ]);
-    expect(byRange["'Loans'!L1"], [
-      ['Term (months)']
+    expect(byRange["'Loans'!L1:M1"], [
+      ['Term (months)', 'Start date']
     ]);
     final columns = SheetSchema.loansTable.columns;
-    expect(columns, hasLength(12));
+    expect(columns, hasLength(13));
+    expect(columns[12].role, CellRole.input);
     expect(columns[9].role, CellRole.input);
     expect(columns[10].role, CellRole.input);
     expect(columns[11].role, CellRole.input);

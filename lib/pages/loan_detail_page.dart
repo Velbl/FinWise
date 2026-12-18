@@ -9,6 +9,7 @@ import '../l10n/app_localizations.dart';
 import '../models/loan.dart';
 import '../utils/amount_input.dart';
 import '../widgets/detail_action_bar.dart';
+import '../widgets/loan_start_date_field.dart';
 import '../widgets/loan_term_fields.dart';
 import '../widgets/loan_what_if_card.dart';
 import '../widgets/settings_button.dart';
@@ -103,6 +104,39 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       months: _loan.termMonths,
       targetDate: _loan.installment == null ? _loan.targetDate : null,
     );
+    DateTime? startDate = _loan.startDate;
+
+    // Fills the paid fields from the start month; they stay editable.
+    void estimatePaid() {
+      final start = startDate;
+      final pay = term.installment;
+      if (start == null || pay == null) return;
+      final typed = parseAmount(principalController.text);
+      final principalEur =
+          typed != null && typed > 0 ? settings.convertToEur(typed) : null;
+      if (principalEur == null) return;
+      final isOffer = term.mode == LoanTermMode.offer;
+      final entered = parseAmount(interestRateController.text);
+      final months = term.months;
+      final rate = !isOffer
+          ? null
+          : entered != null && entered > 0
+              ? entered
+              : months != null
+                  ? impliedAnnualRate(principalEur, pay, months)
+                  : null;
+      final estimate = estimateLoanPaid(
+        principal: principalEur,
+        installment: pay,
+        ratePercent: rate,
+        start: start,
+      );
+      totalPaidController.text =
+          settings.convertFromEur(estimate.principal).toStringAsFixed(2);
+      interestPaidController.text = isOffer
+          ? settings.convertFromEur(estimate.interest).toStringAsFixed(2)
+          : '';
+    }
 
     showDialog(
       context: context,
@@ -200,6 +234,17 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   outstanding: _loan.outstandingBalance,
                   onChanged: (value) => setDialogState(() => term = value),
                 ),
+                if (term.mode == LoanTermMode.offer ||
+                    term.mode == LoanTermMode.saving) ...[
+                  const SizedBox(height: 16),
+                  LoanStartDateField(
+                    value: startDate,
+                    onChanged: (value) => setDialogState(() {
+                      startDate = value;
+                      estimatePaid();
+                    }),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 TextField(
                   controller: totalPaidController,
@@ -293,6 +338,10 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                       clearInstallment: term.installment == null,
                       termMonths: term.months,
                       clearTermMonths: term.months == null,
+                      startDate:
+                          term.mode == LoanTermMode.endDate ? null : startDate,
+                      clearStartDate: term.mode == LoanTermMode.endDate ||
+                          startDate == null,
                       totalPaymentsMade: totalPaidInEur,
                       interestPaid: interestPaid != null && interestPaid > 0
                           ? settings.convertToEur(interestPaid)
@@ -775,6 +824,24 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                           ),
                           Expanded(
                             child: _buildInfoColumn(
+                              AppLocalizations.of(context).loanTotalPaid,
+                              _formatNumber(_loan.totalPaymentsMade),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildInfoColumn(
+                              AppLocalizations.of(context)
+                                  .loanSummaryInterestPaid,
+                              _formatNumber(_loan.interestPaid ?? 0),
+                            ),
+                          ),
+                          Expanded(
+                            child: _buildInfoColumn(
                               AppLocalizations.of(context).loanMonthlyPayment,
                               _formatNumber(_loan.monthlyPayment),
                             ),
@@ -786,7 +853,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         children: [
                           Expanded(
                             child: _buildInfoColumn(
-                              AppLocalizations.of(context).goalTargetDate,
+                              AppLocalizations.of(context).loanPayoffDate,
                               _payoffLabel(),
                             ),
                           ),
@@ -794,25 +861,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                             child: _buildInfoColumn(
                               AppLocalizations.of(context).goalMonthsLeft,
                               '${_loan.monthsUntilTarget}',
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _buildInfoColumn(
-                              AppLocalizations.of(context).loanTermInstallment,
-                              _loan.installment != null
-                                  ? _formatNumber(_loan.installment!)
-                                  : AppLocalizations.of(context).loanFromDate,
-                            ),
-                          ),
-                          Expanded(
-                            child: _buildInfoColumn(
-                              AppLocalizations.of(context).loanTotalPaid,
-                              _formatNumber(_loan.totalPaymentsMade),
                             ),
                           ),
                         ],

@@ -2330,6 +2330,30 @@ abstract class AppLocalizations {
   /// **'Interest rate % (optional)'**
   String get loanInterestRate;
 
+  /// No description provided for @loanStartDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Loan start month (optional)'**
+  String get loanStartDate;
+
+  /// No description provided for @loanStartDateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fills in principal and interest paid so far. You can still edit them.'**
+  String get loanStartDateHint;
+
+  /// No description provided for @loanSummaryInterestPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Interest paid'**
+  String get loanSummaryInterestPaid;
+
+  /// No description provided for @loanPayoffDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Payoff date'**
+  String get loanPayoffDate;
+
   /// No description provided for @fixedLoansHeader.
   ///
   /// In en, this message translates to:

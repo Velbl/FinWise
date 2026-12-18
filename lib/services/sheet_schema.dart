@@ -137,7 +137,7 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.9.0';
+  static const String minTemplateVersion = '2026.10.0';
 
   /// First template with the live open month (the large in-place upgrade).
   static const String liveMonthTemplateVersion = '2026.6.0';
@@ -364,6 +364,9 @@ class SheetSchema {
       // Number of installments of the bank's offer, with the Installment
       // (template 2026.9.0). Empty when the term is a Target Payoff Date.
       ColumnSpec(11, 'Term (months)', CellRole.input, CellFormat.integer),
+      // Optional first month of the loan (template 2026.10.0); the app only
+      // uses it to estimate Principal paid and Interest paid.
+      ColumnSpec(12, 'Start date', CellRole.input, CellFormat.date),
     ],
   );
 

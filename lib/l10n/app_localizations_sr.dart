@@ -1333,6 +1333,19 @@ class AppLocalizationsSr extends AppLocalizations {
   String get loanInterestRate => 'Kamatna stopa % (opciono)';
 
   @override
+  String get loanStartDate => 'Mesec početka kredita (opciono)';
+
+  @override
+  String get loanStartDateHint =>
+      'Popunjava plaćenu glavnicu i kamatu do sada. Možeš ih i dalje menjati.';
+
+  @override
+  String get loanSummaryInterestPaid => 'Plaćena kamata';
+
+  @override
+  String get loanPayoffDate => 'Datum otplate';
+
+  @override
   String get fixedLoansHeader => 'Krediti (uključeni u Rate kredita)';
 
   @override

@@ -11,6 +11,14 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.10.0 — loans: start date
+- Loans: new optional input column **Start date** (M). It feeds no formula:
+  the app uses it to estimate Principal paid (F) and Interest paid (J) from
+  the installments since that month; both stay editable. `Loans_Table` now
+  spans A:M.
+- In-place upgrade (minTemplateVersion 2026.10.0): the M header and date
+  format, the widened named range (and grid, if narrower). Repeatable.
+
 ## 2026.9.0 — loans: term in months
 - Loans: new optional input column **Term (months)** (L). A loan is given
   either by the bank's offer (**Installment** C + **Term (months)** L; the

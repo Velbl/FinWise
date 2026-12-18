@@ -6,6 +6,7 @@ import '../services/finance_repository.dart';
 import '../services/app_settings_service.dart';
 import '../models/loan.dart';
 import '../utils/amount_input.dart';
+import '../widgets/loan_start_date_field.dart';
 import '../widgets/loan_term_fields.dart';
 import '../widgets/settings_button.dart';
 import '../widgets/unsaved_changes_banner.dart';
@@ -194,6 +195,36 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
     final interestPaidController = TextEditingController();
     final interestRateController = TextEditingController();
     var term = const LoanTerm();
+    DateTime? startDate;
+
+    // Fills the paid fields from the start month; the user can still edit them.
+    void estimatePaid(double? principalEur) {
+      final start = startDate;
+      final pay = term.installment;
+      if (start == null || principalEur == null || pay == null) return;
+      final isOffer = term.mode == LoanTermMode.offer;
+      final entered = parseAmount(interestRateController.text);
+      final months = term.months;
+      final rate = !isOffer
+          ? null
+          : entered != null && entered > 0
+              ? entered
+              : months != null
+                  ? impliedAnnualRate(principalEur, pay, months)
+                  : null;
+      final estimate = estimateLoanPaid(
+        principal: principalEur,
+        installment: pay,
+        ratePercent: rate,
+        start: start,
+      );
+      final settings = AppSettingsService();
+      principalPaidController.text =
+          settings.convertFromEur(estimate.principal).toStringAsFixed(2);
+      interestPaidController.text = isOffer
+          ? settings.convertFromEur(estimate.interest).toStringAsFixed(2)
+          : '';
+    }
 
     // The dialog only builds the loan; the write uses this page's context
     // (the dialog's is gone once it closes).
@@ -268,6 +299,17 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                     outstanding: principalInEur ?? 0,
                     onChanged: (value) => setDialogState(() => term = value),
                   ),
+                  if (term.mode == LoanTermMode.offer ||
+                      term.mode == LoanTermMode.saving) ...[
+                    const SizedBox(height: 16),
+                    LoanStartDateField(
+                      value: startDate,
+                      onChanged: (value) => setDialogState(() {
+                        startDate = value;
+                        estimatePaid(principalInEur);
+                      }),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextField(
                     key: const Key('loanAddPrincipalPaid'),
@@ -350,6 +392,9 @@ class _LoansPageState extends State<LoansPage> implements SegmentActionHost {
                             targetDate: term.targetDate,
                             installment: term.installment,
                             termMonths: term.months,
+                            startDate: term.mode == LoanTermMode.endDate
+                                ? null
+                                : startDate,
                             monthlyPayment: term.installment ?? 0.0,
                             outstandingBalance: principalInEur - paidEur,
                             totalPaymentsMade: paidEur,

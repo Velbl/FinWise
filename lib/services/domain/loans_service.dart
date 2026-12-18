@@ -8,7 +8,7 @@ import 'sheet_values.dart';
 ///
 /// Input columns: A Name, B Principal, C Installment with L Term (months), or
 /// D Target Payoff Date (one of the two), F Principal paid, J Interest paid
-/// and K Interest rate % (optional). E/G/H/I are seeded formulas (months left,
+/// K Interest rate % and M Start date (optional). E/G/H/I are seeded formulas (months left,
 /// outstanding, monthly payment, progress %); an installment in C drives E
 /// and H, otherwise the date in D does. All inputs live on the [Loan]
 /// model, so updates rewrite the whole input surface with blank padding.
@@ -46,6 +46,7 @@ class LoansService {
         interestPaid: _positive(asDouble(cellAt(row, 9))),
         interestRate: _positive(asDouble(cellAt(row, 10))),
         termMonths: _positive(asDouble(cellAt(row, 11)))?.round(),
+        startDate: asDate(cellAt(row, 12)),
         outstandingBalance: asDouble(cellAt(row, 6)) ?? 0.0,
         monthlyPayment: asDouble(cellAt(row, 7)) ?? 0.0,
         completedFromExcel: asDouble(cellAt(row, 8)),
@@ -76,12 +77,13 @@ class LoansService {
           loan.interestPaid ?? '',
           loan.interestRate ?? '',
           loan.termMonths ?? '',
+          loan.startDate != null ? dateOut(loan.startDate!) : '',
         ],
     ];
     while (inputBlock.length < loc.dataRowCount) {
       inputBlock.add(['', '', '', '']);
       paidBlock.add(['']);
-      interestBlock.add(['', '', '']);
+      interestBlock.add(['', '', '', '']);
     }
 
     final lastRow = loc.firstDataRow1 + inputBlock.length - 1;
@@ -90,7 +92,7 @@ class LoansService {
           inputBlock,
       loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 5, col2: 5):
           paidBlock,
-      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 9, col2: 11):
+      loc.a1(row1: loc.firstDataRow1, row2: lastRow, col1: 9, col2: 12):
           interestBlock,
     });
     // Loan installments must count in the fixed total, even on sheets that

@@ -42,7 +42,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.9.0';
+  static const String templateVersion = '2026.10.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -502,7 +502,7 @@ class TemplateService {
         .firstWhere((s) => s.properties?.title == SheetSchema.loans)
         .properties!;
     final loansId = loansProps.sheetId!;
-    final missingCols = 12 - (loansProps.gridProperties?.columnCount ?? 0);
+    final missingCols = 13 - (loansProps.gridProperties?.columnCount ?? 0);
     final named = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
       (nr) => nr.name == SheetSchema.rangeLoansTable,
       orElse: sheets.NamedRange.new,
@@ -530,9 +530,13 @@ class TemplateService {
         _range(loansId, r1: 2, r2: loanRows + 1, c1: 11, c2: 11),
         numberPattern: _pattern(CellFormat.integer),
       ),
+      _cellFormat(
+        _range(loansId, r1: 2, r2: loanRows + 1, c1: 12, c2: 12),
+        numberPattern: _pattern(CellFormat.date),
+      ),
       if (named.namedRangeId != null &&
           named.range != null &&
-          (named.range!.endColumnIndex ?? 0) < 12)
+          (named.range!.endColumnIndex ?? 0) < 13)
         sheets.Request(
           updateNamedRange: sheets.UpdateNamedRangeRequest(
             namedRange: sheets.NamedRange(
@@ -543,7 +547,7 @@ class TemplateService {
                 startRowIndex: named.range!.startRowIndex,
                 endRowIndex: named.range!.endRowIndex,
                 startColumnIndex: 0,
-                endColumnIndex: 12,
+                endColumnIndex: 13,
               ),
             ),
             fields: 'range',
@@ -557,9 +561,12 @@ class TemplateService {
   /// by the 2026.7.0 step that runs before.)
   List<sheets.ValueRange> loanInterestValues() => [
         sheets.ValueRange(
-          range: "'${SheetSchema.loans}'!L1",
+          range: "'${SheetSchema.loans}'!L1:M1",
           values: [
-            [SheetSchema.loansTable.columns[11].header],
+            [
+              SheetSchema.loansTable.columns[11].header,
+              SheetSchema.loansTable.columns[12].header,
+            ],
           ],
         ),
         sheets.ValueRange(

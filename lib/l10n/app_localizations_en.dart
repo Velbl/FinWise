@@ -1328,6 +1328,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loanInterestRate => 'Interest rate % (optional)';
 
   @override
+  String get loanStartDate => 'Loan start month (optional)';
+
+  @override
+  String get loanStartDateHint =>
+      'Fills in principal and interest paid so far. You can still edit them.';
+
+  @override
+  String get loanSummaryInterestPaid => 'Interest paid';
+
+  @override
+  String get loanPayoffDate => 'Payoff date';
+
+  @override
   String get fixedLoansHeader => 'Loans (included in Loan payments)';
 
   @override

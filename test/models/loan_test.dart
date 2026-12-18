@@ -4,6 +4,38 @@ import 'package:fin_wise/models/loan.dart';
 import 'package:fin_wise/models/loan_data.dart';
 
 void main() {
+  group('estimateLoanPaid', () {
+    final start = DateTime(2026, 1, 1);
+    final now = DateTime(2026, 4, 15); // 3 installments since January
+
+    test('without a rate all of the installment is principal', () {
+      final e = estimateLoanPaid(
+          principal: 10000, installment: 500, start: start, now: now);
+      expect(e.principal, 1500);
+      expect(e.interest, 0);
+    });
+
+    test('with a rate the first month pays interest on the full principal', () {
+      final e = estimateLoanPaid(
+          principal: 100000,
+          installment: 658,
+          ratePercent: 4.5,
+          start: start,
+          now: DateTime(2026, 2, 1));
+      expect(e.interest, closeTo(375, 1e-9));
+      expect(e.principal, closeTo(283, 1e-9));
+    });
+
+    test('never more than the principal; nothing before the start', () {
+      final e = estimateLoanPaid(
+          principal: 1000, installment: 500, start: start, now: now);
+      expect(e.principal, 1000);
+      final future = estimateLoanPaid(
+          principal: 1000, installment: 500, start: now, now: start);
+      expect(future.principal, 0);
+    });
+  });
+
   group('Loan derived values', () {
     Loan makeLoan({
       double principalAmount = 10000,

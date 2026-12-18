@@ -27,6 +27,10 @@ class Loan {
   /// Number of installments of the bank's offer (Loans!L), with the
   /// [installment]. Null for loans given by a payoff date.
   final int? termMonths;
+
+  /// Optional first month of the loan (Loans!M). Only used to estimate the
+  /// principal and interest paid so far.
+  final DateTime? startDate;
   final double?
       completedFromExcel; // From Excel "Completed" column (percentage)
 
@@ -43,6 +47,7 @@ class Loan {
     this.interestPaid,
     this.interestRate,
     this.termMonths,
+    this.startDate,
     this.completedFromExcel,
   });
 
@@ -107,6 +112,9 @@ class Loan {
       interestPaid: (map['interestPaid'] as num?)?.toDouble(),
       interestRate: (map['interestRate'] as num?)?.toDouble(),
       termMonths: map['termMonths'] as int?,
+      startDate: map['startDate'] != null
+          ? DateTime.parse(map['startDate'] as String)
+          : null,
       completedFromExcel: map['completedFromExcel'] != null
           ? (map['completedFromExcel'] as num).toDouble()
           : null,
@@ -127,6 +135,7 @@ class Loan {
       'interestPaid': interestPaid,
       'interestRate': interestRate,
       'termMonths': termMonths,
+      'startDate': startDate?.toIso8601String(),
       'completedFromExcel': completedFromExcel,
     };
   }
@@ -151,6 +160,8 @@ class Loan {
     bool clearInterestRate = false,
     int? termMonths,
     bool clearTermMonths = false,
+    DateTime? startDate,
+    bool clearStartDate = false,
     double? completedFromExcel,
   }) {
     return Loan(
@@ -168,6 +179,7 @@ class Loan {
       interestRate:
           clearInterestRate ? null : interestRate ?? this.interestRate,
       termMonths: clearTermMonths ? null : termMonths ?? this.termMonths,
+      startDate: clearStartDate ? null : startDate ?? this.startDate,
       completedFromExcel: completedFromExcel ?? this.completedFromExcel,
     );
   }
@@ -237,6 +249,42 @@ LoanMonthSplit? loanMonthAccrual(Loan loan) {
   final principal =
       (installment - interest).clamp(0.0, loan.outstandingBalance).toDouble();
   return LoanMonthSplit(principal, interest);
+}
+
+/// Principal and interest paid since a loan's start month; a starting value
+/// the user can still edit.
+class LoanPaidEstimate {
+  final double principal;
+  final double interest;
+  const LoanPaidEstimate(this.principal, this.interest);
+}
+
+/// Estimates what was paid on [principal] since [start] with a monthly
+/// [installment]: one installment for each month from the start month to the
+/// current one. With the annual nominal [ratePercent] each installment first
+/// covers the month's interest; without it all of it is principal. Never more
+/// than [principal] in total.
+LoanPaidEstimate estimateLoanPaid({
+  required double principal,
+  required double installment,
+  double? ratePercent,
+  required DateTime start,
+  DateTime? now,
+}) {
+  if (principal <= 0 || installment <= 0) return const LoanPaidEstimate(0, 0);
+  final today = now ?? DateTime.now();
+  final elapsed = (today.year - start.year) * 12 + today.month - start.month;
+  var outstanding = principal;
+  var paidPrincipal = 0.0;
+  var paidInterest = 0.0;
+  for (var i = 0; i < elapsed && i < 1200 && outstanding > 0; i++) {
+    final interest = monthlyInterest(outstanding, ratePercent);
+    final part = (installment - interest).clamp(0.0, outstanding).toDouble();
+    outstanding -= part;
+    paidPrincipal += part;
+    paidInterest += interest;
+  }
+  return LoanPaidEstimate(paidPrincipal, paidInterest);
 }
 
 /// One month's split of an installment.
