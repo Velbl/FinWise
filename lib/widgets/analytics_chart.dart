@@ -58,7 +58,16 @@ class _AnalyticsChartState extends State<AnalyticsChart>
     super.dispose();
   }
 
-  ChartRange get _range => robustRange(widget.data.map((e) => e.y));
+  ChartRange get _range => fullRange(widget.data.map((e) => e.y));
+
+  List<FlSpot> _trendSpots() {
+    final avg = movingAverage(widget.data.map((e) => e.y).toList(),
+        window: trendWindow(widget.data.length));
+    return [
+      for (var i = 0; i < avg.length; i++)
+        FlSpot(widget.data[i].x, avg[i] * _animation.value),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -80,13 +89,15 @@ class _AnalyticsChartState extends State<AnalyticsChart>
             maxY: _range.max,
             clipData: const FlClipData.all(),
             lineBarsData: [
+              // Raw data: every peak and dip stays visible.
               LineChartBarData(
                 spots: widget.data
                     .map((point) => FlSpot(point.x, point.y * _animation.value))
                     .toList(),
                 isCurved: true,
-                color: widget.lineColor,
-                barWidth: 3,
+                preventCurveOverShooting: true,
+                color: widget.lineColor.withValues(alpha: 0.45),
+                barWidth: 1.5,
                 isStrokeCapRound: true,
                 dotData: const FlDotData(show: false),
                 belowBarData: BarAreaData(
@@ -100,6 +111,16 @@ class _AnalyticsChartState extends State<AnalyticsChart>
                     end: Alignment.bottomCenter,
                   ),
                 ),
+              ),
+              // Moving-average trendline.
+              LineChartBarData(
+                spots: _trendSpots(),
+                isCurved: true,
+                preventCurveOverShooting: true,
+                color: widget.lineColor,
+                barWidth: 3,
+                isStrokeCapRound: true,
+                dotData: const FlDotData(show: false),
               ),
             ],
             extraLinesData: ExtraLinesData(
@@ -124,6 +145,7 @@ class _AnalyticsChartState extends State<AnalyticsChart>
                 tooltipMargin: 8,
                 getTooltipItems: (List<LineBarSpot> touchedBarSpots) {
                   return touchedBarSpots.map((barSpot) {
+                    if (barSpot.barIndex != 0) return null;
                     final index = barSpot.x.toInt();
                     final amount =
                         barSpot.y / _animation.value; // Get original value
