@@ -2,21 +2,30 @@ import 'package:fin_wise/utils/chart_range.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('keeps full range without outliers', () {
-    final r = robustRange([10, 11, 12, 13, 14, 15, 16, 17, 18]);
-    expect(r.clipped, false);
-    expect(r.max, greaterThanOrEqualTo(18));
+  test('range always contains every value, including huge peaks', () {
+    final r = fullRange([10, 11, 12, 13, 14, 15, 16, 17, 10000]);
+    expect(r.max, greaterThanOrEqualTo(10000));
+    expect(r.min, 0);
   });
 
-  test('clips a huge peak', () {
-    final r = robustRange([10, 11, 12, 13, 14, 15, 16, 17, 10000]);
-    expect(r.clipped, true);
-    expect(r.max, lessThan(100));
-  });
-
-  test('handles empty and constant data', () {
-    expect(robustRange([]).max, greaterThan(robustRange([]).min));
-    final c = robustRange([5, 5, 5, 5, 5, 5, 5, 5]);
+  test('handles empty, constant and negative data', () {
+    expect(fullRange([]).max, greaterThan(fullRange([]).min));
+    final c = fullRange([5, 5, 5, 5]);
     expect(c.max, greaterThan(c.min));
+    final n = fullRange([-50, 20]);
+    expect(n.min, lessThan(-50));
+  });
+
+  test('moving average smooths a spike and keeps length and ends', () {
+    final out = movingAverage([0, 0, 30, 0, 0]);
+    expect(out.length, 5);
+    expect(out.first, 0);
+    expect(out.last, 0);
+    expect(out[2], 10);
+  });
+
+  test('moving average of short or flat data is unchanged', () {
+    expect(movingAverage([1, 2]), [1, 2]);
+    expect(movingAverage([4, 4, 4, 4]), [4, 4, 4, 4]);
   });
 }

@@ -1423,6 +1423,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                   LineChartBarData(
                     spots: balanceHistory.map((p) => FlSpot(p.x, p.y)).toList(),
                     isCurved: true,
+                    preventCurveOverShooting: true,
                     color: _portfolioColor,
                     barWidth: 3,
                     isStrokeCapRound: true,
@@ -1445,6 +1446,7 @@ class _PortfolioPageState extends State<PortfolioPage>
                       spots:
                           investedHistory.map((p) => FlSpot(p.x, p.y)).toList(),
                       isCurved: true,
+                      preventCurveOverShooting: true,
                       color: _investedBlueColor,
                       barWidth: 2,
                       isStrokeCapRound: true,

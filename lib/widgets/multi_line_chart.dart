@@ -64,6 +64,41 @@ class _MultiLineChartState extends State<MultiLineChart>
     super.dispose();
   }
 
+  static const _metrics = [
+    'incomes',
+    'savings',
+    'portfolio',
+    'assets',
+    'expenses',
+    'life',
+    'networth',
+  ];
+
+  LineChartBarData _rawBar(String metric) => LineChartBarData(
+        spots: _getSpots(metric),
+        isCurved: true,
+        preventCurveOverShooting: true,
+        color: _metricColors[metric]!.withValues(alpha: 0.4),
+        barWidth: 1.2,
+        isStrokeCapRound: true,
+        dotData: const FlDotData(show: false),
+      );
+
+  LineChartBarData _trendBar(String metric) {
+    final raw = _getSpots(metric);
+    final avg = movingAverage(raw.map((s) => s.y).toList(),
+        window: trendWindow(raw.length));
+    return LineChartBarData(
+      spots: [for (var i = 0; i < raw.length; i++) FlSpot(raw[i].x, avg[i])],
+      isCurved: true,
+      preventCurveOverShooting: true,
+      color: _metricColors[metric],
+      barWidth: metric == 'networth' ? 2.5 : 2,
+      isStrokeCapRound: true,
+      dotData: const FlDotData(show: false),
+    );
+  }
+
   List<FlSpot> _getSpots(String metric) {
     return widget.data.asMap().entries.map((entry) {
       final index = entry.key;
@@ -98,7 +133,7 @@ class _MultiLineChartState extends State<MultiLineChart>
     }).toList();
   }
 
-  ChartRange get _range => robustRange(widget.data.expand((d) => [
+  ChartRange get _range => fullRange(widget.data.expand((d) => [
         d.incomes,
         d.savings,
         d.portfolio,
@@ -128,69 +163,10 @@ class _MultiLineChartState extends State<MultiLineChart>
             maxY: _range.max,
             clipData: const FlClipData.all(),
             lineBarsData: [
-              // Incomes
-              LineChartBarData(
-                spots: _getSpots('incomes'),
-                isCurved: true,
-                color: _metricColors['incomes'],
-                barWidth: 2,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
-              // Savings
-              LineChartBarData(
-                spots: _getSpots('savings'),
-                isCurved: true,
-                color: _metricColors['savings'],
-                barWidth: 2,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
-              // Portfolio
-              LineChartBarData(
-                spots: _getSpots('portfolio'),
-                isCurved: true,
-                color: _metricColors['portfolio'],
-                barWidth: 2,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
-              // Assets
-              LineChartBarData(
-                spots: _getSpots('assets'),
-                isCurved: true,
-                color: _metricColors['assets'],
-                barWidth: 2,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
-              // Expenses
-              LineChartBarData(
-                spots: _getSpots('expenses'),
-                isCurved: true,
-                color: _metricColors['expenses'],
-                barWidth: 2,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
-              // Life
-              LineChartBarData(
-                spots: _getSpots('life'),
-                isCurved: true,
-                color: _metricColors['life'],
-                barWidth: 2,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
-              // Net Worth
-              LineChartBarData(
-                spots: _getSpots('networth'),
-                isCurved: true,
-                color: _metricColors['networth'],
-                barWidth: 2.5,
-                isStrokeCapRound: true,
-                dotData: const FlDotData(show: false),
-              ),
+              // Raw data (faint): every peak and dip stays visible.
+              for (final m in _metrics) _rawBar(m),
+              // Moving-average trendlines (bold).
+              for (final m in _metrics) _trendBar(m),
             ],
             extraLinesData: ExtraLinesData(
               verticalLines: widget.selectedIndex != null
