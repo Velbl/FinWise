@@ -74,8 +74,26 @@ class _MultiLineChartState extends State<MultiLineChart>
     'networth',
   ];
 
+  /// Each metric gets its own scale (0..1 of its own range), so one large
+  /// metric cannot flatten the others. Tooltips use the real values.
+  List<FlSpot> _scaledSpots(String metric, {bool trend = false}) {
+    final raw = _getSpots(metric);
+    final values = raw.map((s) => s.y).toList();
+    final range = fullRange(_values(metric));
+    final shown = trend
+        ? movingAverage(values, window: trendWindow(values.length))
+        : values;
+    return [
+      for (var i = 0; i < raw.length; i++)
+        FlSpot(raw[i].x, normalizeToRange(shown[i], range)),
+    ];
+  }
+
+  List<double> _values(String metric) =>
+      _getSpots(metric, animate: false).map((s) => s.y).toList();
+
   LineChartBarData _rawBar(String metric) => LineChartBarData(
-        spots: _getSpots(metric),
+        spots: _scaledSpots(metric),
         isCurved: true,
         preventCurveOverShooting: true,
         color: _metricColors[metric]!.withValues(alpha: 0.4),
@@ -85,11 +103,8 @@ class _MultiLineChartState extends State<MultiLineChart>
       );
 
   LineChartBarData _trendBar(String metric) {
-    final raw = _getSpots(metric);
-    final avg = movingAverage(raw.map((s) => s.y).toList(),
-        window: trendWindow(raw.length));
     return LineChartBarData(
-      spots: [for (var i = 0; i < raw.length; i++) FlSpot(raw[i].x, avg[i])],
+      spots: _scaledSpots(metric, trend: true),
       isCurved: true,
       preventCurveOverShooting: true,
       color: _metricColors[metric],
@@ -99,7 +114,7 @@ class _MultiLineChartState extends State<MultiLineChart>
     );
   }
 
-  List<FlSpot> _getSpots(String metric) {
+  List<FlSpot> _getSpots(String metric, {bool animate = true}) {
     return widget.data.asMap().entries.map((entry) {
       final index = entry.key;
       final data = entry.value;
@@ -129,19 +144,10 @@ class _MultiLineChartState extends State<MultiLineChart>
           break;
       }
 
-      return FlSpot(index.toDouble(), value * _animation.value);
+      return FlSpot(
+          index.toDouble(), animate ? value * _animation.value : value);
     }).toList();
   }
-
-  ChartRange get _range => fullRange(widget.data.expand((d) => [
-        d.incomes,
-        d.savings,
-        d.portfolio,
-        d.assets,
-        d.expenses,
-        d.life,
-        d.networth,
-      ]));
 
   @override
   Widget build(BuildContext context) {
@@ -159,8 +165,8 @@ class _MultiLineChartState extends State<MultiLineChart>
             borderData: FlBorderData(show: false),
             minX: 0,
             maxX: (widget.data.length - 1).toDouble(),
-            minY: _range.min,
-            maxY: _range.max,
+            minY: -0.05,
+            maxY: 1.05,
             clipData: const FlClipData.all(),
             lineBarsData: [
               // Raw data (faint): every peak and dip stays visible.

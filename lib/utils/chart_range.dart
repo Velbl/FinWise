@@ -43,3 +43,11 @@ List<double> movingAverage(List<double> values, {int window = 3}) {
 
 /// Window size for [length] points: wider for longer histories, 3 to 5.
 int trendWindow(int length) => length >= 24 ? 5 : 3;
+
+/// Maps [value] from [range] onto 0..1, so metrics of very different
+/// magnitude can share one chart, each on its own scale.
+double normalizeToRange(double value, ChartRange range) {
+  final span = range.max - range.min;
+  if (span <= 0 || !value.isFinite) return 0;
+  return (value - range.min) / span;
+}

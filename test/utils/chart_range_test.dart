@@ -28,4 +28,13 @@ void main() {
     expect(movingAverage([1, 2]), [1, 2]);
     expect(movingAverage([4, 4, 4, 4]), [4, 4, 4, 4]);
   });
+
+  test('normalizeToRange maps onto 0..1 and survives degenerate input', () {
+    const r = ChartRange(0, 200);
+    expect(normalizeToRange(0, r), 0);
+    expect(normalizeToRange(100, r), 0.5);
+    expect(normalizeToRange(200, r), 1);
+    expect(normalizeToRange(5, const ChartRange(3, 3)), 0);
+    expect(normalizeToRange(double.nan, r), 0);
+  });
 }
