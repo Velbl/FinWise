@@ -794,6 +794,78 @@ abstract class AppLocalizations {
   /// **'FinWise started you with a sensible budget. Review and adjust how much goes to savings, investments and spending — or keep the defaults and fine-tune later from the Budget tab.'**
   String get onboardBudgetBody;
 
+  /// No description provided for @tourIncomesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomes'**
+  String get tourIncomesTitle;
+
+  /// No description provided for @tourIncomesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your recurring salary and one-off income. It drives your budget and savings.'**
+  String get tourIncomesBody;
+
+  /// No description provided for @tourOutcomesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcomes'**
+  String get tourOutcomesTitle;
+
+  /// No description provided for @tourOutcomesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Log everyday spending, keep fixed expenses in order and follow your loans, all in one tab.'**
+  String get tourOutcomesBody;
+
+  /// No description provided for @tourHomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tourHomeTitle;
+
+  /// No description provided for @tourHomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your control room: net worth, budget, goals and trends at a glance. Tap a tile to open the details.'**
+  String get tourHomeBody;
+
+  /// No description provided for @tourAssetsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assets'**
+  String get tourAssetsTitle;
+
+  /// No description provided for @tourAssetsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Track what you own, such as property or a car, and the loan linked to each asset.'**
+  String get tourAssetsBody;
+
+  /// No description provided for @tourPortfolioTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Portfolio'**
+  String get tourPortfolioTitle;
+
+  /// No description provided for @tourPortfolioBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow investments, import IBKR trades, prepare the tax report and project future growth.'**
+  String get tourPortfolioBody;
+
+  /// No description provided for @tourDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get tourDone;
+
+  /// No description provided for @settingsTakeTour.
+  ///
+  /// In en, this message translates to:
+  /// **'Take the tour'**
+  String get settingsTakeTour;
+
   /// No description provided for @onboardReviewBudget.
   ///
   /// In en, this message translates to:

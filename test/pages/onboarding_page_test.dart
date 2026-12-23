@@ -16,6 +16,14 @@ Widget _app() => ListenableBuilder(
       ),
     );
 
+Future<void> _toIncomePage(WidgetTester tester) async {
+  // Welcome page, then the five tour cards.
+  for (var i = 0; i < 6; i++) {
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues({});
@@ -40,8 +48,7 @@ void main() {
 
   testWidgets('the income page picks the currency', (tester) async {
     await tester.pumpWidget(_app());
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
+    await _toIncomePage(tester);
 
     await tester.tap(find.text('RSD').first);
     await tester.pumpAndSettle();
@@ -59,8 +66,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(_app());
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
+    await _toIncomePage(tester);
 
     // A typical phone keyboard: 300 of the 640 px.
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -71,5 +77,24 @@ void main() {
     expect(tester.takeException(), isNull);
     final field = tester.getRect(find.byKey(const Key('onboardIncome')));
     expect(field.bottom, lessThanOrEqualTo(640 - 300));
+  });
+
+  testWidgets('the tour replays on its own and ends with Done', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: OnboardingPage(tourOnly: true),
+      ),
+    );
+    expect(find.text('Incomes'), findsOneWidget);
+    expect(find.byKey(const Key('onboardIncome')), findsNothing);
+
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Portfolio'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
   });
 }

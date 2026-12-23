@@ -14,7 +14,10 @@ import 'budget_config_page.dart';
 /// later. Nothing here is mandatory — closing it leaves the template defaults
 /// in place, and everything is reachable again from the normal tabs.
 class OnboardingPage extends StatefulWidget {
-  const OnboardingPage({super.key});
+  /// Replay mode (settings menu): only the feature tour, no setup steps.
+  final bool tourOnly;
+
+  const OnboardingPage({super.key, this.tourOnly = false});
 
   @override
   State<OnboardingPage> createState() => _OnboardingPageState();
@@ -32,7 +35,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
   bool _savingIncome = false;
   bool _incomeSaved = false;
 
-  static const _lastPage = 2;
+  /// Feature tour cards: same icons as the bottom navigation.
+  static const _tourCount = 5;
+
+  /// Page layout: welcome, tour cards, income, budget (tour only: cards).
+  int get _incomeIndex => 1 + _tourCount;
+  int get _lastPage => widget.tourOnly ? _tourCount - 1 : _tourCount + 2;
 
   @override
   void dispose() {
@@ -44,7 +52,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void _finish() => Navigator.of(context).maybePop();
 
   Future<void> _next() async {
-    if (_page == 1) {
+    if (!widget.tourOnly && _page == _incomeIndex) {
       await _saveIncome(); // persist before moving on / opening budget
     }
     if (_page >= _lastPage) {
@@ -119,9 +127,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
               controller: _controller,
               onPageChanged: (i) => setState(() => _page = i),
               children: [
-                _welcomePage(),
-                _incomePage(),
-                _budgetPage(),
+                if (!widget.tourOnly) _welcomePage(),
+                ..._tourPages(),
+                if (!widget.tourOnly) ...[_incomePage(), _budgetPage()],
               ],
             ),
           ),
@@ -175,7 +183,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 )
               : Text(
                   _page == _lastPage
-                      ? AppLocalizations.of(context).commonGetStarted
+                      ? (widget.tourOnly
+                          ? AppLocalizations.of(context).tourDone
+                          : AppLocalizations.of(context).commonGetStarted)
                       : AppLocalizations.of(context).commonContinue,
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.w700),
@@ -254,6 +264,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
         selectedBackgroundColor: _accent,
         side: const BorderSide(color: Color(0xFF3A3F50)),
       );
+
+  List<Widget> _tourPages() {
+    final t = AppLocalizations.of(context);
+    final cards = [
+      _TourCard(Icons.payments, t.tourIncomesTitle, t.tourIncomesBody),
+      _TourCard(Icons.shopping_cart, t.tourOutcomesTitle, t.tourOutcomesBody),
+      _TourCard(Icons.dashboard_rounded, t.tourHomeTitle, t.tourHomeBody),
+      _TourCard(Icons.house, t.tourAssetsTitle, t.tourAssetsBody),
+      _TourCard(Icons.trending_up, t.tourPortfolioTitle, t.tourPortfolioBody),
+    ];
+    return [
+      for (final c in cards)
+        _scaffoldPage(icon: c.icon, title: c.title, subtitle: c.body),
+    ];
+  }
 
   Widget _welcomePage() {
     final t = AppLocalizations.of(context);
@@ -363,4 +388,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ),
     );
   }
+}
+
+class _TourCard {
+  final IconData icon;
+  final String title;
+  final String body;
+  const _TourCard(this.icon, this.title, this.body);
 }
