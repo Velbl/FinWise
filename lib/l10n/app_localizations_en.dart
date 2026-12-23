@@ -390,6 +390,47 @@ class AppLocalizationsEn extends AppLocalizations {
       'FinWise started you with a sensible budget. Review and adjust how much goes to savings, investments and spending — or keep the defaults and fine-tune later from the Budget tab.';
 
   @override
+  String get tourIncomesTitle => 'Incomes';
+
+  @override
+  String get tourIncomesBody =>
+      'Add your recurring salary and one-off income. It drives your budget and savings.';
+
+  @override
+  String get tourOutcomesTitle => 'Outcomes';
+
+  @override
+  String get tourOutcomesBody =>
+      'Log everyday spending, keep fixed expenses in order and follow your loans, all in one tab.';
+
+  @override
+  String get tourHomeTitle => 'Home';
+
+  @override
+  String get tourHomeBody =>
+      'Your control room: net worth, budget, goals and trends at a glance. Tap a tile to open the details.';
+
+  @override
+  String get tourAssetsTitle => 'Assets';
+
+  @override
+  String get tourAssetsBody =>
+      'Track what you own, such as property or a car, and the loan linked to each asset.';
+
+  @override
+  String get tourPortfolioTitle => 'Portfolio';
+
+  @override
+  String get tourPortfolioBody =>
+      'Follow investments, import IBKR trades, prepare the tax report and project future growth.';
+
+  @override
+  String get tourDone => 'Done';
+
+  @override
+  String get settingsTakeTour => 'Take the tour';
+
+  @override
   String get onboardReviewBudget => 'Review & adjust budget';
 
   @override

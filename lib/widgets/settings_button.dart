@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../services/app_settings_service.dart';
 import '../services/finance_repository.dart';
+import '../pages/onboarding_page.dart';
 import '../services/template_service.dart';
 
 /// Settings button widget for top-right corner
@@ -223,6 +224,34 @@ class SettingsButton extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(),
+        PopupMenuItem<String>(
+          enabled: false,
+          child: InkWell(
+            onTap: () {
+              Navigator.pop(context);
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  fullscreenDialog: true,
+                  builder: (_) => const OnboardingPage(tourOnly: true),
+                ),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+              child: Row(
+                children: [
+                  const Icon(Icons.explore_outlined,
+                      color: Colors.white, size: 20),
+                  const SizedBox(width: 12),
+                  Text(
+                    t.settingsTakeTour,
+                    style: const TextStyle(color: Colors.white, fontSize: 14),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
         PopupMenuItem<String>(
           enabled: false,
           child: InkWell(

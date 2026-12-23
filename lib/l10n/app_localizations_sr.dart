@@ -391,6 +391,47 @@ class AppLocalizationsSr extends AppLocalizations {
       'FinWise vam je postavio razuman budžet. Pregledajte i prilagodite koliko ide na štednju, ulaganja i troškove — ili zadržite podrazumevane vrednosti i podesite kasnije u kartici Budžet.';
 
   @override
+  String get tourIncomesTitle => 'Prihodi';
+
+  @override
+  String get tourIncomesBody =>
+      'Dodajte redovnu platu i jednokratne prihode. Oni određuju budžet i štednju.';
+
+  @override
+  String get tourOutcomesTitle => 'Rashodi';
+
+  @override
+  String get tourOutcomesBody =>
+      'Beležite svakodnevnu potrošnju, uredite fiksne troškove i pratite kredite, sve na jednom mestu.';
+
+  @override
+  String get tourHomeTitle => 'Početna';
+
+  @override
+  String get tourHomeBody =>
+      'Vaša kontrolna soba: neto vrednost, budžet, ciljevi i trendovi na jednom mestu. Dodirnite karticu za detalje.';
+
+  @override
+  String get tourAssetsTitle => 'Imovina';
+
+  @override
+  String get tourAssetsBody =>
+      'Pratite šta posedujete, na primer nekretninu ili automobil, i kredit povezan sa svakom stavkom.';
+
+  @override
+  String get tourPortfolioTitle => 'Portfolio';
+
+  @override
+  String get tourPortfolioBody =>
+      'Pratite ulaganja, uvezite IBKR transakcije, pripremite poresku prijavu i projektujte budući rast.';
+
+  @override
+  String get tourDone => 'Gotovo';
+
+  @override
+  String get settingsTakeTour => 'Obilazak aplikacije';
+
+  @override
   String get onboardReviewBudget => 'Pregledaj i prilagodi budžet';
 
   @override
