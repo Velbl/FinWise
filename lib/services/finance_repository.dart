@@ -409,7 +409,9 @@ class FinanceRepository {
       final month = parsePeriod(row.period);
       if (month != null) closed.add(ClosedMonthPortfolio(month, row.portfolio));
     }
+    final open = netWorth.isEmpty ? null : parsePeriod(netWorth.last.period);
     return _projection.backfillActuals(
+      liveYear: open?.year,
       closedMonths: closed,
       ledger: [for (final t in ledger) LedgerAmount(t.date, t.amount)],
       now: DateTime.now(),

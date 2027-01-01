@@ -1,3 +1,5 @@
+import '../sheet_schema.dart';
+import 'live_month.dart';
 import 'sheet_values.dart';
 
 /// A Projection row as far as the backfill needs it. Actual cells are null
@@ -117,3 +119,45 @@ List<ActualYearFill> computeActualBackfill({
 
 /// Reads the optional Actual cell of a Projection row.
 double? actualCell(dynamic cell) => isBlank(cell) ? null : asDouble(cell);
+
+/// True for a cell that holds a formula (read with `formulas: true`).
+bool isFormulaCell(dynamic cell) => cell is String && cell.startsWith('=');
+
+/// Like [actualCell], but a formula counts as blank: the live row of the
+/// current year is replaced by plain values when the year ends.
+double? actualInputCell(dynamic cell) =>
+    isFormulaCell(cell) ? null : actualCell(cell);
+
+/// Formulas of the live Actual cells (K–N) of the year being lived.
+///
+/// [row] is the 1-based sheet row, [previousValue] a reference or number for
+/// the value the year started from ('0' when unknown).
+class LiveActualFormulas {
+  final String annual;
+  final String returnPct;
+  final String invested;
+  final String value;
+  const LiveActualFormulas({
+    required this.annual,
+    required this.returnPct,
+    required this.invested,
+    required this.value,
+  });
+
+  factory LiveActualFormulas.forYear({
+    required int year,
+    required int row,
+    required String previousValue,
+  }) {
+    final c = "'${SheetSchema.contributions}'";
+    final start = 'DATE($year,1,1)';
+    final end = 'DATE(${year + 1},1,1)';
+    return LiveActualFormulas(
+      annual: '=SUMIFS($c!\$C\$2:\$C,$c!\$A\$2:\$A,">="&$start,'
+          '$c!\$A\$2:\$A,"<"&$end)',
+      invested: '=SUMIFS($c!\$C\$2:\$C,$c!\$A\$2:\$A,"<"&$end)',
+      value: '=${LiveMonth.portfolioTotal}',
+      returnPct: '=IFERROR((N$row-$previousValue-K$row)/$previousValue*100,0)',
+    );
+  }
+}

@@ -41,10 +41,11 @@ class ProjectionService {
   static const int _colActualInterest = 14;
   static const int _colActualRoi = 15;
 
-  Future<List<List<dynamic>>?> _dataRows() async {
+  Future<List<List<dynamic>>?> _dataRows({bool formulas = false}) async {
     final rows = await _client.read(
       SheetSchema.rangeProjectionTable,
       unformatted: true,
+      formulas: formulas,
     );
     if (rows == null || rows.isEmpty) return null;
     return rows.skip(1).toList(growable: false);
@@ -225,9 +226,10 @@ class ProjectionService {
     required List<ClosedMonthPortfolio> closedMonths,
     required List<LedgerAmount> ledger,
     required DateTime now,
+    int? liveYear,
   }) async {
     final loc = await _client.namedRange(SheetSchema.rangeProjectionTable);
-    final rows = await _dataRows();
+    final rows = await _dataRows(formulas: true);
     if (loc == null || rows == null) return null;
 
     final parsed = <ProjectionActualRow>[];
@@ -239,10 +241,10 @@ class ProjectionService {
       indexOfYear[year] = i;
       parsed.add(ProjectionActualRow(
         year: year,
-        annual: actualCell(cellAt(rows[i], _colActualAnnual)),
-        returnPct: actualCell(cellAt(rows[i], _colActualReturn)),
-        invested: actualCell(cellAt(rows[i], _colActualInvested)),
-        value: actualCell(cellAt(rows[i], _colActualValue)),
+        annual: actualInputCell(cellAt(rows[i], _colActualAnnual)),
+        returnPct: actualInputCell(cellAt(rows[i], _colActualReturn)),
+        invested: actualInputCell(cellAt(rows[i], _colActualInvested)),
+        value: actualInputCell(cellAt(rows[i], _colActualValue)),
       ));
     }
 
@@ -250,9 +252,8 @@ class ProjectionService {
       rows: parsed,
       closedMonths: closedMonths,
       ledger: ledger,
-      currentYear: now.year,
+      currentYear: liveYear ?? now.year,
     );
-    if (fills.isEmpty) return 0;
 
     final writes = <String, List<List<Object?>>>{};
     for (final fill in fills) {
@@ -269,6 +270,47 @@ class ProjectionService {
       put(_colActualInvested, fill.invested);
       put(_colActualValue, fill.value);
     }
+
+    // The live row: blank Actual cells of the year in progress get formulas
+    // (annual/invested from the ledger, value = live Portfolio). They are
+    // replaced by values above once the year's December is closed.
+    final liveIndex = indexOfYear[liveYear ?? now.year];
+    if (liveIndex != null) {
+      final row1 = loc.firstDataRow1 + liveIndex;
+      final sheetRow = row1; // 1-based sheet row
+      final previousIndex = indexOfYear[(liveYear ?? now.year) - 1];
+      var previous = '0';
+      if (previousIndex != null &&
+          !isBlank(cellAt(rows[previousIndex], _colActualValue))) {
+        previous = 'N${loc.firstDataRow1 + previousIndex}';
+      } else {
+        for (final m in closedMonths) {
+          if (m.month.year == (liveYear ?? now.year) - 1 &&
+              m.month.month == 12 &&
+              m.portfolio > 0) {
+            previous = m.portfolio.toString();
+          }
+        }
+      }
+      final f = LiveActualFormulas.forYear(
+        year: liveYear ?? now.year,
+        row: sheetRow,
+        previousValue: previous,
+      );
+      void live(int col, String formula) {
+        if (!isBlank(cellAt(rows[liveIndex], col))) return;
+        writes[loc.a1(row1: row1, row2: row1, col1: col, col2: col)] = [
+          [formula],
+        ];
+      }
+
+      live(_colActualAnnual, f.annual);
+      live(_colActualReturn, f.returnPct);
+      live(_colActualInvested, f.invested);
+      live(_colActualValue, f.value);
+    }
+
+    if (writes.isEmpty) return 0;
     return await _client.writeBatch(writes) ? fills.length : null;
   }
 
