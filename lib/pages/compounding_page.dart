@@ -804,6 +804,7 @@ class _PlanTabState extends State<_PlanTab> {
   bool _isLoading = true;
   bool _isSaving = false;
   int? _selectedYearIndex;
+  bool? _rebase;
 
   @override
   void initState() {
@@ -814,10 +815,25 @@ class _PlanTabState extends State<_PlanTab> {
   Future<void> _loadPlanData() async {
     setState(() => _isLoading = true);
     final data = await _sheetsService.fetchCompoundingPlan();
+    final rebase = await _sheetsService.fetchProjectionRebase();
     setState(() {
       _planYears = data ?? [];
+      _rebase = rebase;
       _isLoading = false;
     });
+  }
+
+  Future<void> _setRebase(bool on) async {
+    final ok = await _sheetsService.setProjectionRebase(on);
+    if (!mounted) return;
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context).projRebaseFailed)),
+      );
+      return;
+    }
+    // The sheet's formulas recompute the projected values.
+    await _loadPlanData();
   }
 
   Future<void> _savePlanData() async {
@@ -1135,6 +1151,20 @@ class _PlanTabState extends State<_PlanTab> {
 
     return Column(
       children: [
+        if (_rebase != null)
+          SwitchListTile(
+            value: _rebase!,
+            onChanged: _setRebase,
+            activeThumbColor: const Color(0xFFB084CC),
+            title: Text(
+              AppLocalizations.of(context).projRebaseTitle,
+              style: const TextStyle(color: Colors.white),
+            ),
+            subtitle: Text(
+              AppLocalizations.of(context).projRebaseHint,
+              style: const TextStyle(color: Colors.white60, fontSize: 12),
+            ),
+          ),
         if (_planYears != null && _planYears!.isNotEmpty)
           _buildPlanSummaryChart(),
         Expanded(
@@ -1703,6 +1733,7 @@ class _PerformanceTabState extends State<_PerformanceTab> {
 
   Future<void> _loadData() async {
     setState(() => _isLoading = true);
+    await _sheetsService.backfillProjectionActuals();
     final perfData = await _sheetsService.fetchCompoundingPerformance();
     final planData = await _sheetsService.fetchCompoundingPlan();
     setState(() {

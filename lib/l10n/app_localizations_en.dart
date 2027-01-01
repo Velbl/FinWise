@@ -2114,6 +2114,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get projGeneratePlan => 'Generate plan';
 
   @override
+  String get projRebaseTitle => 'Start from actual value';
+
+  @override
+  String get projRebaseHint =>
+      'A plan year starts from last year\'s actual portfolio value when it is filled';
+
+  @override
+  String get projRebaseFailed => 'Could not change the setting';
+
+  @override
   String get projNoPlanTitle => 'No compounding plan yet';
 
   @override

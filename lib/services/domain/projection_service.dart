@@ -1,6 +1,7 @@
 import '../../models/compounding_data.dart';
 import '../sheet_schema.dart';
 import '../sheets_client.dart';
+import 'projection_backfill.dart';
 import 'sheet_values.dart';
 
 /// v2026.3 Projection sheet access (named range `Projection_Table`) — the
@@ -197,6 +198,78 @@ class ProjectionService {
         ['', '', '', ''],
       ],
     );
+  }
+
+  /// The "Projection from actuals" checkbox; null when the sheet has none.
+  Future<bool?> fetchRebase() async {
+    final rows = await _client.read(
+      SheetSchema.rangeSettingsProjectionRebase,
+      unformatted: true,
+    );
+    if (rows == null || rows.isEmpty) return null;
+    final cell = cellAt(rows.first, 0);
+    return cell == true || asText(cell).toUpperCase() == 'TRUE';
+  }
+
+  Future<bool> setRebase(bool on) => _client.write(
+        SheetSchema.rangeSettingsProjectionRebase,
+        [
+          [on],
+        ],
+      );
+
+  /// Fills the blank Actual cells of plan years that have ended (see
+  /// [computeActualBackfill]). Writes only blank input cells; returns the
+  /// number of years filled, or null when the sheet can't be read or written.
+  Future<int?> backfillActuals({
+    required List<ClosedMonthPortfolio> closedMonths,
+    required List<LedgerAmount> ledger,
+    required DateTime now,
+  }) async {
+    final loc = await _client.namedRange(SheetSchema.rangeProjectionTable);
+    final rows = await _dataRows();
+    if (loc == null || rows == null) return null;
+
+    final parsed = <ProjectionActualRow>[];
+    final indexOfYear = <int, int>{};
+    for (var i = 0; i < rows.length; i++) {
+      if (rowIsEmpty(rows[i])) continue;
+      final year = asInt(rows[i][_colYear]);
+      if (year == null) continue;
+      indexOfYear[year] = i;
+      parsed.add(ProjectionActualRow(
+        year: year,
+        annual: actualCell(cellAt(rows[i], _colActualAnnual)),
+        returnPct: actualCell(cellAt(rows[i], _colActualReturn)),
+        invested: actualCell(cellAt(rows[i], _colActualInvested)),
+        value: actualCell(cellAt(rows[i], _colActualValue)),
+      ));
+    }
+
+    final fills = computeActualBackfill(
+      rows: parsed,
+      closedMonths: closedMonths,
+      ledger: ledger,
+      currentYear: now.year,
+    );
+    if (fills.isEmpty) return 0;
+
+    final writes = <String, List<List<Object?>>>{};
+    for (final fill in fills) {
+      final row = loc.firstDataRow1 + indexOfYear[fill.year]!;
+      void put(int col, double? v) {
+        if (v == null) return;
+        writes[loc.a1(row1: row, row2: row, col1: col, col2: col)] = [
+          [v],
+        ];
+      }
+
+      put(_colActualAnnual, fill.annual);
+      put(_colActualReturn, fill.returnPct);
+      put(_colActualInvested, fill.invested);
+      put(_colActualValue, fill.value);
+    }
+    return await _client.writeBatch(writes) ? fills.length : null;
   }
 
   int _rowIndexOfYear(List<List<dynamic>> rows, int year) {

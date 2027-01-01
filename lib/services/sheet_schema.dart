@@ -137,7 +137,7 @@ class SheetSchema {
   static const String version = '2026.3';
 
   /// Oldest template layout the app can use without an in-place upgrade.
-  static const String minTemplateVersion = '2026.12.0';
+  static const String minTemplateVersion = '2026.13.0';
 
   /// First template with the live open month (the large in-place upgrade).
   static const String liveMonthTemplateVersion = '2026.6.0';
@@ -231,6 +231,11 @@ class SheetSchema {
   /// the Incomes table. Only the in-place upgrade still reads it.
   static const String rangeSettingsMonthlyIncome = 'Settings_MonthlyIncome';
   static const String rangeSettingsOpeningSavings = 'Settings_OpeningSavings';
+
+  /// Checkbox (Settings E5, template 2026.13.0): when on, a plan year starts
+  /// from the previous year's Actual portfolio value if it is filled.
+  static const String rangeSettingsProjectionRebase =
+      'Settings_ProjectionRebase';
   static const String rangeAppSchemaVersion = 'App_SchemaVersion';
   static const String rangeAppSyncState = 'App_SyncState';
 
@@ -562,7 +567,7 @@ class SheetSchema {
       ColumnSpec(
           8, 'Plan: Projected Value', CellRole.formula, CellFormat.currency,
           formulaTemplate:
-              '=IF(ROW()={firstDataRow},FV(POWER(1+F{row}/100,1/12)-1,12,-D{row},0,0),FV(POWER(1+F{row}/100,1/12)-1,12,-D{row},-I{prevRow},0))'),
+              '=IF(ROW()={firstDataRow},FV(POWER(1+F{row}/100,1/12)-1,12,-D{row},0,0),FV(POWER(1+F{row}/100,1/12)-1,12,-D{row},-IF(AND(Settings_ProjectionRebase=TRUE,ISNUMBER(N{prevRow})),N{prevRow},I{prevRow}),0))'),
       ColumnSpec(
           9, 'Plan: Projected Interest', CellRole.formula, CellFormat.currency,
           formulaTemplate: '=I{row}-H{row}'),

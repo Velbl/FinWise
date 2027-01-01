@@ -11,6 +11,18 @@ Versioning: `MAJOR.MINOR.PATCH`
 - **PATCH** is template-only polish that doesn't change the schema contract
   (copy, formatting, conditional rules, Dashboard charts, validation lists).
 
+## 2026.13.0 — projection from actuals
+- New checkbox **Settings!E5** (`Settings_ProjectionRebase`, off by default),
+  label "Projection from actuals" in D5. With it on, Plan Projected Value (I)
+  of a year starts from the previous year's Actual Portfolio Value (N) when
+  that is a number, otherwise from the previous projected value. With it off
+  the formula behaves as before.
+- The app fills the blank Actual cells (K–N) of ended plan years from the
+  closed December Net Worth row and the Contributions ledger.
+- In-place upgrade (minTemplateVersion 2026.13.0): after a backup, the name,
+  the checkbox and the new formulas are added. Repeatable; an existing
+  checkbox value is kept.
+
 ## 2026.12.0 — assets table
 - New sheet **Assets** (before Loans), `Assets_Table`: Name, Paid, Value now,
   Purchase costs, Selling cost %, Linked loan (inputs), Loan outstanding,
