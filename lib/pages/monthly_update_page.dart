@@ -125,28 +125,7 @@ class _MonthlyUpdatePageState extends State<MonthlyUpdatePage> {
 
   /// The reviewed plan with the correction applied, for the final comparison.
   MonthClosePlan _withSavings(MonthClosePlan plan, double? savings) =>
-      savings == null
-          ? plan
-          : MonthClosePlan(
-              month: plan.month,
-              index: plan.index,
-              income: plan.income,
-              savings: savings,
-              computedSavings: plan.computedSavings,
-              portfolio: plan.portfolio,
-              assets: plan.assets,
-              fixed: plan.fixed,
-              variable: plan.variable,
-              loans: plan.loans,
-              nextIncome: plan.nextIncome,
-              budgetIndex: plan.budgetIndex,
-              budgetPercents: plan.budgetPercents,
-              keptEntries: plan.keptEntries,
-              logRows: plan.logRows,
-              deletedEntries: plan.deletedEntries,
-              undatedEntries: plan.undatedEntries,
-              olderEntries: plan.olderEntries,
-            );
+      savings == null ? plan : plan.withSavings(savings);
 
   Future<bool> _confirm(MonthClosePlan plan) async {
     final t = AppLocalizations.of(context);
