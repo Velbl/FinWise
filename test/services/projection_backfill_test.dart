@@ -84,4 +84,21 @@ void main() {
     expect(fills.map((f) => f.returnPct), [0, closeTo(36.36, 0.01)]);
     expect(fills.last.invested, 2000);
   });
+  group('live row formulas', () {
+    test('build the current year from the ledger and live Portfolio', () {
+      final f =
+          LiveActualFormulas.forYear(year: 2027, row: 5, previousValue: 'N4');
+      expect(f.value, startsWith('=\'Portfolio\'!'));
+      expect(f.annual, contains('DATE(2027,1,1)'));
+      expect(f.annual, contains('DATE(2028,1,1)'));
+      expect(f.invested, isNot(contains('DATE(2027,1,1)')));
+      expect(f.returnPct, '=IFERROR((N5-N4-K5)/N4*100,0)');
+    });
+
+    test('formula cells count as blank so the year end can freeze them', () {
+      expect(actualInputCell('=SUM(A1)'), isNull);
+      expect(actualInputCell(12.5), 12.5);
+      expect(isFormulaCell('=A1'), isTrue);
+    });
+  });
 }
