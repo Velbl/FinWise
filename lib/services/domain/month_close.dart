@@ -394,6 +394,7 @@ List<CellBlock> monthCloseWrites(
   required String budgetRange,
   required String logRange,
   required int netWorthFirstRow1,
+  int? budgetFirstRow1,
   String? loansRange,
   String? incomesRange,
 }) {
@@ -401,6 +402,9 @@ List<CellBlock> monthCloseWrites(
   final newRow1 = netWorthFirstRow1 + newIndex;
   final month = dateSerial(plan.next);
   final budgetIndex = plan.budgetIndex;
+  final budgetRow1 =
+      budgetFirstRow1 == null ? null : budgetFirstRow1 + (budgetIndex ?? 0);
+  String guarded(int row, String body) => '=IF(\$A$row="","",$body)';
   return [
     // Closed month: values only.
     CellBlock(netWorthRange, plan.index, 1, [
@@ -426,6 +430,11 @@ List<CellBlock> monthCloseWrites(
     CellBlock(netWorthRange, newIndex, 8, const [
       [LiveMonth.loans],
     ]),
+    // The row's formula cells are rewritten too: a damaged one (#REF!, a
+    // typed value) would otherwise carry on into every following month.
+    CellBlock(netWorthRange, newIndex, 7, [
+      [LiveMonth.netWorth(newRow1)],
+    ]),
     if (budgetIndex != null) ...[
       CellBlock(budgetRange, budgetIndex, 0, [
         [month, plan.nextIncome, plan.budgetPercents[0]],
@@ -433,6 +442,21 @@ List<CellBlock> monthCloseWrites(
       CellBlock(budgetRange, budgetIndex, 4, [
         [plan.budgetPercents[1]],
       ]),
+      if (budgetRow1 != null) ...[
+        CellBlock(budgetRange, budgetIndex, 3, [
+          [guarded(budgetRow1, 'B$budgetRow1*C$budgetRow1/100')],
+        ]),
+        CellBlock(budgetRange, budgetIndex, 5, [
+          [
+            guarded(budgetRow1, 'B$budgetRow1*E$budgetRow1/100'),
+            guarded(budgetRow1,
+                'IF(B$budgetRow1>0,H$budgetRow1/B$budgetRow1*100,0)'),
+            guarded(budgetRow1, LiveMonth.budgetFixed(budgetRow1)),
+            guarded(budgetRow1, '100-C$budgetRow1-E$budgetRow1-G$budgetRow1'),
+            guarded(budgetRow1, 'B$budgetRow1*I$budgetRow1/100'),
+          ],
+        ]),
+      ],
     ],
     // Loans: principal and interest paid grow by this month's split.
     if (loansRange != null)

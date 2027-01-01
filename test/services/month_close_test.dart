@@ -108,12 +108,28 @@ void main() {
     expect(open.values.single[2], startsWith('=C2+B3-'));
     expect(open.values.single[4], LiveMonth.assets);
 
-    expect(blocks[4].range, 'B');
-    expect(blocks[4].row, 1);
-    expect(blocks[4].values.single, [serial(2026, 12), 1200, 20]);
-    expect(blocks[5].values.single, [10]);
-    // Fixed % is a formula; the month close leaves it alone.
-    expect(blocks.where((b) => b.range == 'B' && b.col == 6), isEmpty);
+    // Net Worth's own formula cell is rewritten, so a damaged one is healed.
+    expect(blocks[4].range, 'NW');
+    expect(blocks[4].col, 7);
+    expect(blocks[4].values.single, ['=IF(\$A3="","",C3+D3+E3)']);
+
+    expect(blocks[5].range, 'B');
+    expect(blocks[5].row, 1);
+    expect(blocks[5].values.single, [serial(2026, 12), 1200, 20]);
+    expect(blocks[6].values.single, [10]);
+    // Without the Budget's first row, its formula cells are left alone.
+    expect(blocks.where((b) => b.range == 'B' && b.col == 5), isEmpty);
+    final healed = monthCloseWrites(
+      p0,
+      netWorthRange: 'NW',
+      budgetRange: 'B',
+      logRange: 'L',
+      netWorthFirstRow1: 2,
+      budgetFirstRow1: 2,
+    ).where((b) => b.range == 'B' && b.col == 5).single;
+    expect(healed.values.single.length, 5);
+    expect(healed.values.single[1], contains('IF(B3>0,H3/B3*100,0)'));
+    expect(healed.values.single[4], contains('B3*I3/100'));
   });
 
   test('month close keeps recurring incomes and clears the month\'s one-offs',
