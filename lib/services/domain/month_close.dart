@@ -165,6 +165,33 @@ class MonthClosePlan {
   // Loans are shown beside net worth, not subtracted from it.
   double get netWorth => savings + portfolio + assets;
 
+  /// This plan with the user's corrected [savings]; everything else is kept,
+  /// so the final comparison against a fresh plan still matches.
+  MonthClosePlan withSavings(double savings) => MonthClosePlan(
+        month: month,
+        index: index,
+        income: income,
+        savings: savings,
+        computedSavings: computedSavings,
+        portfolio: portfolio,
+        assets: assets,
+        fixed: fixed,
+        variable: variable,
+        loans: loans,
+        nextIncome: nextIncome,
+        budgetIndex: budgetIndex,
+        budgetPercents: budgetPercents,
+        keptEntries: keptEntries,
+        logRows: logRows,
+        deletedEntries: deletedEntries,
+        undatedEntries: undatedEntries,
+        olderEntries: olderEntries,
+        keptIncomes: keptIncomes,
+        incomeRows: incomeRows,
+        deletedIncomes: deletedIncomes,
+        loanAccruals: loanAccruals,
+      );
+
   /// Whether [other] would write the same thing the user reviewed.
   bool sameOutcome(MonthClosePlan other) {
     // Live prices move between preview and confirmation; everything that

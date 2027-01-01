@@ -236,6 +236,12 @@ void main() {
     expect(writes(p)[2].values.single[4], LiveMonth.assets);
   });
 
+  test('a corrected-savings copy of the plan matches a fresh plan', () {
+    final reviewed = plan(log: mixedLog).withSavings(4321);
+    expect(plan(log: mixedLog, savings: 4321).sameOutcome(reviewed), isTrue);
+    expect(reviewed.savings, 4321);
+  });
+
   test('a new entry after the preview forces another review', () {
     expect(plan(log: mixedLog).sameOutcome(plan(log: mixedLog)), isTrue);
     expect(
