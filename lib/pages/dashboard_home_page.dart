@@ -465,7 +465,7 @@ class DashboardHomePage extends StatelessWidget {
                   portfolio: pf,
                   assets: assets,
                   analyticsData: AnalyticsData.fromNetworthData(List.from(nw)),
-                  selectedPeriod: TimePeriod.all,
+                  selectedPeriod: TimePeriod.sixMonths,
                 ),
               ),
       child: Column(
