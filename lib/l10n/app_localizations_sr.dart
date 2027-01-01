@@ -2118,6 +2118,16 @@ class AppLocalizationsSr extends AppLocalizations {
   String get projGeneratePlan => 'Napravi plan';
 
   @override
+  String get projRebaseTitle => 'Kreni od stvarne vrednosti';
+
+  @override
+  String get projRebaseHint =>
+      'Godina plana počinje od stvarne vrednosti portfolija prošle godine kada je uneta';
+
+  @override
+  String get projRebaseFailed => 'Podešavanje nije moguće promeniti';
+
+  @override
   String get projNoPlanTitle => 'Još nema plana složene kamate';
 
   @override

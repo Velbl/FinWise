@@ -160,6 +160,12 @@ class SheetUpgradeService {
     notes.add('Assets: a new Assets sheet. Your open month\'s assets became '
         'a row named "Assets"; the open month adds up that table.');
 
+    // 2026.13.0: the projection rebase checkbox and formula.
+    await _upgradeProjectionRebase(api, id, template);
+    notes.add('Projection: a new "Projection from actuals" checkbox in '
+        'Settings (off). Switched on, a plan year starts from the previous '
+        'year\'s actual value when it is filled.');
+
     await api.spreadsheets.values.batchUpdate(
       sheets.BatchUpdateValuesRequest(
         valueInputOption: 'RAW',
@@ -305,6 +311,36 @@ class SheetUpgradeService {
           openAssets: openAssets,
           openRow: count + 1,
         ),
+      ),
+      id,
+    );
+    SheetsClient().invalidate();
+  }
+
+  /// Adds the rebase checkbox and rewrites the Projected Value formulas.
+  /// The checkbox value is written only while its name is missing, so a
+  /// repeated run keeps the user's choice.
+  Future<void> _upgradeProjectionRebase(
+    sheets.SheetsApi api,
+    String id,
+    TemplateService template,
+  ) async {
+    final meta = await _metadata(api, id);
+    final hasName = (meta.namedRanges ?? <sheets.NamedRange>[])
+        .any((nr) => nr.name == SheetSchema.rangeSettingsProjectionRebase);
+    await api.spreadsheets.batchUpdate(
+      sheets.BatchUpdateSpreadsheetRequest(
+        requests: template.projectionRebaseRequests(meta),
+      ),
+      id,
+    );
+    await api.spreadsheets.values.batchUpdate(
+      sheets.BatchUpdateValuesRequest(
+        valueInputOption: 'USER_ENTERED',
+        data: [
+          if (!hasName) ...template.projectionRebaseSettingValues(),
+          ...template.projectionRebaseValues(),
+        ],
       ),
       id,
     );

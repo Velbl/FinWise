@@ -3734,6 +3734,24 @@ abstract class AppLocalizations {
   /// **'Generate plan'**
   String get projGeneratePlan;
 
+  /// No description provided for @projRebaseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start from actual value'**
+  String get projRebaseTitle;
+
+  /// No description provided for @projRebaseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A plan year starts from last year\'s actual portfolio value when it is filled'**
+  String get projRebaseHint;
+
+  /// No description provided for @projRebaseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the setting'**
+  String get projRebaseFailed;
+
   /// No description provided for @projNoPlanTitle.
   ///
   /// In en, this message translates to:

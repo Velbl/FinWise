@@ -18,8 +18,10 @@ import 'domain/month_close.dart';
 import 'domain/month_close_service.dart';
 import 'domain/net_worth_service.dart';
 import 'domain/portfolio_service.dart';
+import 'domain/projection_backfill.dart';
 import 'domain/projection_service.dart';
 import 'app_settings_service.dart';
+import 'domain/sheet_values.dart' show parsePeriod;
 import 'domain/spending_service.dart';
 import 'google_auth_service.dart';
 import 'tax/tax_profile.dart';
@@ -93,9 +95,14 @@ class FinanceRepository {
     double? savings,
     double? portfolio,
     double? assets,
-  }) =>
-      _monthClose.close(reviewed,
-          savings: savings, portfolio: portfolio, assets: assets);
+  }) async {
+    final block = await _monthClose.close(reviewed,
+        savings: savings, portfolio: portfolio, assets: assets);
+    // A December close ends a year: record its Actual values. Best effort;
+    // the Projection page retries when it opens.
+    if (block == null) await backfillProjectionActuals();
+    return block;
+  }
 
   // -------------------------------------------------------------------
   // Incomes / budget plan
@@ -384,4 +391,28 @@ class FinanceRepository {
 
   Future<bool> deleteCompoundingPerformanceYear(int year) =>
       _projection.deleteCompoundingPerformanceYear(year);
+
+  Future<bool?> fetchProjectionRebase() => _projection.fetchRebase();
+
+  Future<bool> setProjectionRebase(bool on) => _projection.setRebase(on);
+
+  /// Writes the Actual values of plan years that have ended from the closed
+  /// December Net Worth rows and the Contributions ledger; blank cells only.
+  /// Returns the number of years filled, null on a read/write failure.
+  Future<int?> backfillProjectionActuals() async {
+    final netWorth = await _netWorth.fetchNetworthData();
+    final ledger = await _portfolio.fetchLedger();
+    if (netWorth == null || ledger == null) return null;
+    final closed = <ClosedMonthPortfolio>[];
+    // The last row is the open month: not final yet.
+    for (final row in netWorth.take(netWorth.length - 1)) {
+      final month = parsePeriod(row.period);
+      if (month != null) closed.add(ClosedMonthPortfolio(month, row.portfolio));
+    }
+    return _projection.backfillActuals(
+      closedMonths: closed,
+      ledger: [for (final t in ledger) LedgerAmount(t.date, t.amount)],
+      now: DateTime.now(),
+    );
+  }
 }

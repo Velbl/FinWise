@@ -44,7 +44,7 @@ class TemplateService {
   /// template change and add a `docs/template-changelog.md` entry. Stored in
   /// `_App!TemplateVersion` and shown on the Start Here tab. Distinct from
   /// [SheetSchema.version], which is the app↔sheet schema contract.
-  static const String templateVersion = '2026.12.0';
+  static const String templateVersion = '2026.13.0';
 
   /// Currencies offered in Settings — must stay in sync with the app's
   /// `Currency` enum in app_settings_service.dart.
@@ -969,6 +969,87 @@ class TemplateService {
     ];
   }
 
+  /// Projected Value of a plan year (column I). With the rebase checkbox on,
+  /// a year starts from the previous year's Actual value when it is filled.
+  String _projectedValue(int r) {
+    const rate = 'POWER(1+F{r}/100,1/12)-1';
+    final thisRate = rate.replaceAll('{r}', '$r');
+    if (r == 2) return _guarded(r, 'FV($thisRate,12,-D$r,0,0)');
+    final p = r - 1;
+    return _guarded(
+        r,
+        'FV($thisRate,12,-D$r,'
+        '-IF(AND(${SheetSchema.rangeSettingsProjectionRebase}=TRUE,'
+        'ISNUMBER(N$p)),N$p,I$p),0)');
+  }
+
+  // =====================================================================
+  // Template 2026.13.0: projection rebase
+  // =====================================================================
+
+  /// Adds (or repoints) `Settings_ProjectionRebase` (Settings E5) with a
+  /// checkbox. Repeatable.
+  List<sheets.Request> projectionRebaseRequests(sheets.Spreadsheet meta) {
+    final settingsId = (meta.sheets ?? <sheets.Sheet>[])
+        .firstWhere((s) => s.properties?.title == SheetSchema.settings)
+        .properties!
+        .sheetId!;
+    final existing = (meta.namedRanges ?? <sheets.NamedRange>[]).firstWhere(
+      (nr) => nr.name == SheetSchema.rangeSettingsProjectionRebase,
+      orElse: sheets.NamedRange.new,
+    );
+    final range = _range(settingsId, r1: 5, r2: 5, c1: 4, c2: 4);
+    return [
+      sheets.Request(
+        addNamedRange: existing.namedRangeId == null
+            ? sheets.AddNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                  name: SheetSchema.rangeSettingsProjectionRebase,
+                  range: range,
+                ),
+              )
+            : null,
+        updateNamedRange: existing.namedRangeId != null
+            ? sheets.UpdateNamedRangeRequest(
+                namedRange: sheets.NamedRange(
+                  namedRangeId: existing.namedRangeId,
+                  name: SheetSchema.rangeSettingsProjectionRebase,
+                  range: range,
+                ),
+                fields: 'range',
+              )
+            : null,
+      ),
+      _projectionRebaseCheckbox(settingsId),
+    ];
+  }
+
+  sheets.Request _projectionRebaseCheckbox(int settingsId) => sheets.Request(
+        setDataValidation: sheets.SetDataValidationRequest(
+          range: _range(settingsId, r1: 5, r2: 5, c1: 4, c2: 4),
+          rule: sheets.DataValidationRule(
+            condition: sheets.BooleanCondition(type: 'BOOLEAN'),
+          ),
+        ),
+      );
+
+  /// The label and the checkbox value (off). Written only when the name
+  /// didn't exist yet, so a repeated upgrade keeps the user's choice.
+  List<sheets.ValueRange> projectionRebaseSettingValues() => [
+        sheets.ValueRange(
+          range: "'${SheetSchema.settings}'!D5:E5",
+          values: const [
+            ['Projection from actuals', false],
+          ],
+        ),
+      ];
+
+  /// The Projected Value column with the rebase formula. Repeatable.
+  List<sheets.ValueRange> projectionRebaseValues() => [
+        _formulaColumn(
+            SheetSchema.projection, 8, projectionRows, _projectedValue),
+      ];
+
   List<sheets.ValueRange> _projectionValues() {
     return [
       _formulaColumn(SheetSchema.projection, 4, projectionRows,
@@ -977,13 +1058,7 @@ class TemplateService {
           (r) => r == 2 ? _guarded(r, 'E$r') : _guarded(r, 'H${r - 1}+E$r')),
       // Monthly-contribution FV (see the schema comment on this column).
       _formulaColumn(
-          SheetSchema.projection,
-          8,
-          projectionRows,
-          (r) => r == 2
-              ? _guarded(r, 'FV(POWER(1+F$r/100,1/12)-1,12,-D$r,0,0)')
-              : _guarded(
-                  r, 'FV(POWER(1+F$r/100,1/12)-1,12,-D$r,-I${r - 1},0)')),
+          SheetSchema.projection, 8, projectionRows, _projectedValue),
       _formulaColumn(SheetSchema.projection, 9, projectionRows,
           (r) => _guarded(r, 'I$r-H$r')),
       _formulaColumn(SheetSchema.projection, 14, projectionRows,
@@ -1020,6 +1095,7 @@ class TemplateService {
       sheets.ValueRange(range: "'$sheet'!D4:E4", values: const [
         ['Opening savings', 0],
       ]),
+      ...projectionRebaseSettingValues(),
       sheets.ValueRange(range: "'$sheet'!D6", values: [
         ['Fixed categories'],
         for (final cat in defaultFixedCategories) [cat],
@@ -2068,6 +2144,8 @@ class TemplateService {
         _range(settingsId, r1: 3, r2: 3, c1: 4, c2: 4));
     name(SheetSchema.rangeSettingsOpeningSavings,
         _range(settingsId, r1: 4, r2: 4, c1: 4, c2: 4));
+    name(SheetSchema.rangeSettingsProjectionRebase,
+        _range(settingsId, r1: 5, r2: 5, c1: 4, c2: 4));
     // Both can be lost when row 2 of their sheet is deleted.
     name(SheetSchema.rangeSpendingLogMonthTotal,
         _range(ids[SheetSchema.spendingLog]!, r1: 2, r2: 2, c1: 5, c2: 5));
@@ -2666,6 +2744,9 @@ class TemplateService {
         _range(settingsId, r1: 7, r2: 6 + categoryRows, c1: 3, c2: 3));
     add(SheetSchema.rangeSettingsOpeningSavings,
         _range(settingsId, r1: 4, r2: 4, c1: 4, c2: 4));
+    add(SheetSchema.rangeSettingsProjectionRebase,
+        _range(settingsId, r1: 5, r2: 5, c1: 4, c2: 4));
+    requests.add(_projectionRebaseCheckbox(settingsId));
 
     add(SheetSchema.rangeFixedExpensesTotal,
         _range(ids[SheetSchema.fixedExpenses]!, r1: 2, r2: 2, c1: 3, c2: 3));
