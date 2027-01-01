@@ -94,12 +94,15 @@ class MonthCloseService {
     final requests = <sheets.Request>[];
     final netWorth = await _client.namedRange(SheetSchema.rangeNetWorthTable);
     if (netWorth == null) return MonthCloseBlock.unreadable;
+    final budget = await _client.namedRange(SheetSchema.rangeBudgetTable);
+    if (budget == null) return MonthCloseBlock.unreadable;
     final writes = monthCloseWrites(
       fresh,
       netWorthRange: SheetSchema.rangeNetWorthTable,
       budgetRange: SheetSchema.rangeBudgetTable,
       logRange: SheetSchema.rangeSpendingLogTable,
       netWorthFirstRow1: netWorth.firstDataRow1,
+      budgetFirstRow1: budget.firstDataRow1,
       loansRange: SheetSchema.rangeLoansTable,
       incomesRange: SheetSchema.rangeIncomesTable,
     );
